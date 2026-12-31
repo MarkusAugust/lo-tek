@@ -94,7 +94,7 @@ fun HTML.deliveryPage(content: FlowContent.() -> Unit) {
                   color: var(--lt-color-neutral-text);
                   font-family: system-ui, sans-serif;
                 }
-                main, form { display: flex; flex-direction: column; gap: var(--lt-spacing-5); }
+                main, form { display: flex; flex-direction: column; gap: var(--lt-spacing-6); }
                 main { max-inline-size: 26rem; padding: var(--lt-spacing-5); }
                 form > button { align-self: start; }
                 """.trimIndent()

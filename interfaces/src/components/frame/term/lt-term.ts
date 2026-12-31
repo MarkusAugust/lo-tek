@@ -3,6 +3,7 @@ import {
   defineElement,
   documentOf,
   HostElement,
+  hasWindow,
   hearStyleTaken,
   noteShownFrom,
   ownership,
@@ -917,7 +918,9 @@ export class LtTerm extends HostElement {
     entry.removeEventListener("pointerdown", this.handleCardPress, true)
     if (shownBy.get(entry) === this) shownBy.delete(entry)
     if (this.word && shownFrom(entry) === this.word) noteShownFrom(entry, null)
-    if (entry.matches(":popover-open")) entry.hidePopover()
+    // The app removed the iframe the card was open in: the card's timer or
+    // its IntersectionObserver closed it after, and the browser would throw.
+    if (entry.matches(":popover-open") && hasWindow(entry)) entry.hidePopover()
     if (this.addedPopover) setAttr(entry, "popover", null)
     // After `popover` is off and the entry is back in the flow, so the list
     // is never too short.

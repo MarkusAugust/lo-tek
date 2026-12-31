@@ -11,6 +11,7 @@ import {
   waitForPaint,
 } from "../../../testing/a11y"
 import { setAddress } from "../../../testing/address"
+import { color } from "../../../testing/color"
 import { attr } from "../../../testing/markup"
 import { recipePage } from "../../../testing/recipe-pages"
 import { blocks } from "../../../testing/recipes"
@@ -1935,5 +1936,34 @@ describe("lt-error-summary sent again while the user corrects a field", () => {
     await settle()
 
     expect(document.activeElement?.id).toBe("errors")
+  })
+})
+
+// A thick stripe in the danger colour along one edge is what generated
+// pages are known by. The surface says it, and a thin edge of the same
+// family holds it apart from the page.
+describe("the look of the summary", () => {
+  it("has one thin edge all round in the danger border colour", () => {
+    mount(
+      `<div class="lt-error-summary" id="look"><p>Two fields need an answer.</p></div>`,
+    )
+    const style = getComputedStyle(document.getElementById("look") as Element)
+
+    for (const side of ["Top", "Right", "Bottom", "Left"] as const) {
+      expect(style[`border${side}Width`]).toBe("1px")
+      expect(style[`border${side}Color`]).toBe(
+        color("--lt-color-danger-border"),
+      )
+    }
+  })
+
+  it("has a stripe as wide as --lt-error-summary-accent", () => {
+    mount(
+      `<div class="lt-error-summary" id="look" style="--lt-error-summary-accent: 4px"><p>Two fields need an answer.</p></div>`,
+    )
+    const style = getComputedStyle(document.getElementById("look") as Element)
+
+    expect(style.borderInlineStartWidth).toBe("4px")
+    expect(style.borderInlineEndWidth).toBe("1px")
   })
 })

@@ -140,6 +140,27 @@ pub fn comment_end(t: &[u16], start: usize) -> (usize, usize) {
     (t.len(), t.len())
 }
 
+/// Where a comment that begins at `i` ends, as HTML reads a page: `<!--` up
+/// to `-->`, and `<?`, `<!` or `</` without a name up to the first `>`,
+/// which HTML reads as a comment too (a "bogus comment"). So `<?x?>`,
+/// `<!x>` and `<![CDATA[x]]>` in a paragraph are no text. In SVG and MathML
+/// `<![CDATA[` holds text, which this does not see. `None` when no comment
+/// begins there.
+pub fn comment_at(t: &[u16], i: usize) -> Option<usize> {
+    if t.get(i) != Some(&LT) {
+        return None;
+    }
+    if starts_at(t, i, "<!--") {
+        return Some(comment_end(t, i).1);
+    }
+    let bogus = match t.get(i + 1) {
+        Some(&c) if c == b'!' as u16 || c == b'?' as u16 => true,
+        Some(&SLASH) => t.get(i + 2).is_some_and(|&c| !is_ascii_letter(c)),
+        _ => false,
+    };
+    bogus.then(|| find_unit(t, i + 2, GT).map_or(t.len(), |g| g + 1))
+}
+
 /// `indexOf`.
 pub fn find_at(t: &[u16], from: usize, pattern: &str) -> Option<usize> {
     let m = utf16(pattern);

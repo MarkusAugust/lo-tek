@@ -214,8 +214,10 @@ pub fn strings_with_html(source: &[u16]) -> (Vec<Markup>, bool) {
     while i < source.len() {
         let c = source[i];
         if in_text {
+            #[expect(clippy::expect_used, reason = "in_text is set with one open")]
             let template = open.last_mut().expect("the text of a template is in one");
             if c == BACKTICK {
+                #[expect(clippy::expect_used, reason = "in_text is set with one open")]
                 let mut done = open.pop().expect("the text of a template is in one");
                 done.markup.closed = true;
                 i += 1;

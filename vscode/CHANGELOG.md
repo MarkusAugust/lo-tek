@@ -3,6 +3,27 @@
 The extension has its own version number. It does not follow the package,
 since it only changes when what the editor shows does.
 
+## 0.20.0
+
+The checker and the vocabulary from `@lo-tek/interfaces` 1.0.0-rc.2. What
+the check reports is in the package's changelog for 1.0.0-rc.1 and
+1.0.0-rc.2; in short:
+
+- **A condition or a loop in a template no longer silences a whole
+  component.** It decides only whether its markup is there, so a label with
+  the wrong `for` is found inside it and beside it, and `for` is compared
+  with the id that `asp-for` and `th:field` write.
+- **New findings:** a field without a label, tabs without tabs, an id
+  repeated in a loop, a tag that begins inside another tag, five faults a
+  component cannot work with, the word in `<lt-term>` without
+  `aria-expanded`, and `<lt-suggestion>` without a field.
+- **Fewer findings on valid HTML,** as implied end tags, a quote that opens
+  no value, an empty help text nothing points at, and a custom element
+  whose name begins with `script` or `style`.
+- **The vocabulary follows the package:** a badge has `data-color="info"`,
+  `--lt-font-size-xxs` is gone, and the new variables for toasts, the error
+  summary, avatars and skeletons are completed.
+
 ## 0.19.0
 
 The checker and the vocabulary from `@lo-tek/interfaces` 0.51.0.

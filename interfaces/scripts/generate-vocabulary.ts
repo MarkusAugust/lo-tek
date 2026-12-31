@@ -245,15 +245,61 @@ const escapeRegex = (text: string) =>
   text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 
 /**
- * The ids in a recipe, in order, and everything that points to each of them.
+ * The ids in a recipe, in order.
  *
  * Since v6 the id is what the template writes itself: `for` on the label and
  * `id` on the field, `href` on the tab and `id` on the panel. In a snippet
  * each id becomes a tab stop, and the pointers mirror it, so it is typed once.
+ *
+ * Stops on an id, or an attribute that points to one, written in any other
+ * way than `id="codename"`. Only that form is made a place to fill in, and
+ * the rest is an id to the browser too: `id='codename'`, `id=codename`,
+ * `id = "codename"` and `ID="codename"` stayed in the template as text, so
+ * the template inserted twice gave two elements one id.
  */
-function idsIn(body: string): string[] {
-  return [...new Set([...body.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]))]
+export function htmlRecipeIds(slug: string, body: string): string[] {
+  const ids: string[] = []
+  // A tag in a comment is no tag.
+  const markup = body.replace(/<!--[\s\S]*?-->/g, "")
+  for (const [, attributes] of markup.matchAll(START_TAG))
+    for (const [whole, name] of attributes.matchAll(ATTRIBUTE)) {
+      const lower = name.toLowerCase()
+      const written = whole.trim()
+      // A link points to an id only with `#`, and `xlink:href` in SVG too.
+      const link =
+        (lower === "href" || lower.endsWith(":href")) &&
+        /^[^=]*=\s*["']?#/.test(written)
+      if (lower !== "id" && !link && !ID_POINTERS.includes(lower)) continue
+      const plain = /^([a-z:-]+)="([^"]*)"$/.exec(written)
+      if (!plain || plain[1] !== lower || (lower === "id" && plain[2] === ""))
+        throw new Error(
+          `${slug}.mdx: the HTML recipe writes ${written}. The snippets and live templates make an id a place to fill in, and follow it where it is pointed to, only when it is written as id="codename" or for="codename": the name in lower case, then = and the value in double quotes.`,
+        )
+      if (lower === "id") ids.push(plain[2])
+    }
+  return [...new Set(ids)]
 }
+
+/**
+ * A start tag and its attributes. A quoted value may hold `>`, as in a
+ * Datastar expression.
+ */
+const START_TAG =
+  /<[A-Za-z][\w-]*((?:(?:\s+|(?<=["']))[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*\/?>/g
+
+/**
+ * One attribute in a start tag, and its name. After a quoted value the
+ * browser needs no space before the next one: `href="#x"id="y"`.
+ */
+const ATTRIBUTE =
+  /(?:\s+|(?<=["']))([^\s"'>/=]+)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s"'=<>`]+))?/g
+
+/**
+ * `id="…"` with that id, as an attribute of its own: not `data-id`, and not
+ * `data-attr:id`, which is a Datastar expression.
+ */
+const ID_ATTRIBUTE = (id: string) =>
+  new RegExp(`(?<![\\w:-])id="${escapeRegex(id)}"`, "g")
 
 /**
  * The attributes that point to an id: every one in HTML and ARIA that takes
@@ -276,6 +322,9 @@ const ID_POINTERS = [
   "aria-flowto",
   "aria-labelledby",
   "aria-owns",
+  "itemref",
+  "anchor",
+  "interestfor",
 ]
 
 /**
@@ -285,15 +334,18 @@ const ID_POINTERS = [
 function mirror(body: string, id: string, place: string): string {
   return body
     .replace(
-      new RegExp(`\\b(${ID_POINTERS.join("|")})="([^"]*)"`, "g"),
+      // Not `data-for`: the name stands alone, as `id` does above.
+      new RegExp(`(?<![\\w-])(${ID_POINTERS.join("|")})="([^"]*)"`, "g"),
       (whole, attribute: string, value: string) => {
-        const ids = value.split(" ")
-        if (!ids.includes(id)) return whole
-        return `${attribute}="${ids.map((t) => (t === id ? place : t)).join(" ")}"`
+        // Split on any whitespace, and kept: a list across lines, or with a
+        // tab, kept the old id where a place to fill in should be.
+        const parts = value.split(/(\s+)/)
+        if (!parts.includes(id)) return whole
+        return `${attribute}="${parts.map((t) => (t === id ? place : t)).join("")}"`
       },
     )
     .replace(
-      new RegExp(`\\bhref="#${escapeRegex(id)}"`, "g"),
+      new RegExp(`(?<![\\w-])href="#${escapeRegex(id)}"`, "g"),
       () => `href="#${place}"`,
     )
 }
@@ -307,14 +359,11 @@ function mirror(body: string, id: string, place: string): string {
  * same id are matched wrongly by a morph. An empty id is a mistake you see:
  * `lotek check` reports that the label is not wired to the field.
  */
-function withTabstops(body: string): string {
+export function withTabstops(slug: string, body: string): string {
   let out = body
-  idsIn(body).forEach((id, i) => {
+  htmlRecipeIds(slug, body).forEach((id, i) => {
     const n = i + 1
-    out = out.replace(
-      new RegExp(`\\bid="${escapeRegex(id)}"`, "g"),
-      () => `id="$${n}"`,
-    )
+    out = out.replace(ID_ATTRIBUTE(id), () => `id="$${n}"`)
     out = mirror(out, id, `$${n}`)
   })
   return out
@@ -330,7 +379,7 @@ export function snippets() {
     const body = recipe(element).split("\n").map(escapeSnippet).join("\n")
     out[element.tag] = {
       prefix: element.tag,
-      body: withTabstops(body).split("\n"),
+      body: withTabstops(element.slug, body).split("\n"),
       description: element.description,
     }
   }
@@ -466,6 +515,38 @@ export function kotlinLiveTemplate(slug: string, recipe: string): string {
 }
 
 /**
+ * The body of one live template, with each id in the recipe a variable,
+ * and the names of the variables.
+ *
+ * Stops on two ids that give one name, `code-x` and `code_x`, which made
+ * one variable fill both, and on `END` and `SELECTION`, which are
+ * IntelliJ's own: the caret, and the text that was selected.
+ */
+export function liveTemplate(
+  slug: string,
+  recipeBody: string,
+): { body: string; variables: string[] } {
+  let body = recipeBody
+  const named = new Map<string, string>()
+  for (const id of htmlRecipeIds(slug, recipeBody)) {
+    const name = id.replace(/[^A-Za-z0-9_]/g, "_")
+    const other = named.get(name)
+    if (other !== undefined)
+      throw new Error(
+        `${slug}.mdx: the ids "${other}" and "${id}" in the HTML recipe make the same live-template variable, ${name}, so one would fill both. Rename one of them.`,
+      )
+    if (name === "END" || name === "SELECTION")
+      throw new Error(
+        `${slug}.mdx: the id "${id}" in the HTML recipe is the live-template variable $${name}$, which IntelliJ keeps for itself. Rename it.`,
+      )
+    named.set(name, id)
+    body = body.replace(ID_ATTRIBUTE(id), () => `id="$${name}$"`)
+    body = mirror(body, id, `$${name}$`)
+  }
+  return { body, variables: [...named.keys()] }
+}
+
+/**
  * Live templates for IntelliJ, from the same recipes as the snippets.
  *
  * The format is IntelliJ's own: `$name$` is a variable, `$$` a dollar sign,
@@ -481,17 +562,15 @@ export function liveTemplates(): string {
       .replace(/>/g, "&gt;")
       .replace(/\n/g, "&#10;")
   const templates = elements.map((element) => {
-    let body = recipe(element).replace(/\$/g, "$$$$")
-    const variables = idsIn(body).map((id) => {
-      const name = id.replace(/[^A-Za-z0-9_]/g, "_")
-      body = body.replace(
-        new RegExp(`\\bid="${escapeRegex(id)}"`, "g"),
-        () => `id="$${name}$"`,
-      )
-      body = mirror(body, id, `$${name}$`)
-      // Empty, as in the snippets: see `withTabstops`.
-      return `    <variable name="${name}" expression="" defaultValue="" alwaysStopAt="true" />`
-    })
+    const { body, variables: names } = liveTemplate(
+      element.slug,
+      recipe(element).replace(/\$/g, "$$$$"),
+    )
+    // Empty, as in the snippets: see `withTabstops`.
+    const variables = names.map(
+      (name) =>
+        `    <variable name="${name}" expression="" defaultValue="" alwaysStopAt="true" />`,
+    )
     return [
       `  <template name="${element.tag}" value="${xml(body)}" description="${xml(element.description)}" toReformat="false" toShortenFQNames="false">`,
       ...variables,

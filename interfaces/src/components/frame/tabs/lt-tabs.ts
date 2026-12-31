@@ -932,6 +932,28 @@ export class LtTabs extends HostElement {
     this.labelOwn.release(panel, "aria-label")
   }
 
+  /**
+   * Whether a panel, or the heading that names it, has an id another
+   * element in the root has too. Counted with `#`, as in `lt-suggestion.ts`,
+   * and compared after, since `#` ignores case in quirks mode.
+   */
+  private sharesAnId(): boolean {
+    const root = this.getRootNode() as Document | ShadowRoot
+    const panels = this.tabs.flatMap((tab) => this.panelFor(tab) ?? [])
+    const parts = panels.flatMap((panel) => [
+      panel,
+      panel.querySelector<HTMLElement>(HEADING_SELECTOR),
+    ])
+    return parts.some(
+      (part) =>
+        part !== null &&
+        part.id !== "" &&
+        [...root.querySelectorAll(`#${CSS.escape(part.id)}`)].filter(
+          (element) => element.id === part.id,
+        ).length > 1,
+    )
+  }
+
   /** Does at least one of the ids point to an element that exists? */
   private resolves(ids: string): boolean {
     const root = this.getRootNode() as Document | ShadowRoot
@@ -1120,6 +1142,23 @@ export class LtTabs extends HostElement {
         "link points to, or the tabs without a panel can be selected " +
         "without anything being shown.",
       () => this.tabs.some((tab) => this.panelFor(tab) === null),
+    )
+
+    // A copy of wired tabs made with `cloneNode(true)` keeps the ids the
+    // component wrote on the headings, since only what is missing is
+    // written, and the copy's panels were named after the first tabs'
+    // headings. The copy is not wired again, as a copied suggestion is not:
+    // see `sharesAnId()` in `lt-suggestion.ts`. An id two elements share is
+    // wrong whoever wrote it, so the warning is never a false alarm.
+    warnAboutMarkup(
+      this,
+      "has an id that another element on the page has too, on a panel or " +
+        "on the heading that names it. A tab then leads to the other panel, or " +
+        "a panel is named after the other heading. Give each panel an id of " +
+        "its own. Tabs copied with cloneNode(true) after the component wired " +
+        "them also carry the ids it wrote on the headings: make the copy " +
+        "from the server's markup or a <template> instead.",
+      () => this.sharesAnId(),
     )
 
     warnAboutMarkup(

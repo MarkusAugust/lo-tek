@@ -30,6 +30,8 @@ mod accessibility;
 pub mod complete;
 pub mod diagnose;
 mod duplicates;
+mod entities;
+mod inline_style;
 pub mod json;
 pub mod manifest;
 mod names;
@@ -43,6 +45,7 @@ pub mod takeover;
 pub mod text;
 mod texts;
 pub mod theme;
+mod tree;
 pub mod types;
 mod wiring;
 
@@ -102,15 +105,20 @@ pub fn diagnose(
     }
     findings.extend(diagnose::diagnose_visible(
         visible,
+        reading.page().then_some(html),
         &boundaries,
         vocabulary,
         styles,
         reading,
     ));
     if reading.page() {
-        findings.extend(references::check_references(&source));
+        findings.extend(references::check_references(&source, html, vocabulary));
     }
     findings.sort_by_key(|f| f.start);
+    // A formatting element the browser copies, as `<b>` in
+    // `<p><b>a<p>b`, is read once more in each copy, and says the same again.
+    let mut seen = std::collections::HashSet::new();
+    findings.retain(|f| seen.insert((f.start, f.end, f.rule, f.message.clone())));
     if reading.page() {
         suppress::apply(&references::page_source_with_comments(html), findings)
     } else {
@@ -1660,6 +1668,38 @@ mod tests {
             ] {
                 assert!(field(marker, required).is_empty(), "{marker} {required}");
             }
+            // What ASP.NET's asp-for writes for [Required]: its validation
+            // script stops the form, but a screen reader is not told that
+            // the field is required (the owner, 2026-12-29), and the
+            // message says what to write beside asp-for.
+            let found = field(
+                marker,
+                r#"data-val="true" data-val-required="The A field is required.""#,
+            );
+            assert_eq!(found.len(), 1, "{marker}");
+            assert!(
+                found[0].message.contains("beside asp-for")
+                    && found[0].message.contains("data-val-required"),
+                "{found:?}"
+            );
+            // The script reads data-val-required only beside data-val="true".
+            let found = field(marker, r#"data-val-required="A""#);
+            assert_eq!(found.len(), 1, "{marker}");
+            assert!(!found[0].message.contains("asp-for"), "{found:?}");
+            assert_eq!(
+                field(marker, r#"data-val="false" data-val-required="A""#).len(),
+                1,
+                "{marker}"
+            );
+            // Nor on a checkbox (jquery.validate.unobtrusive 4.0.0, the
+            // adapter for "required"), where ASP.NET writes it for a bool:
+            // the message does not say that the script requires it.
+            let found = field(
+                marker,
+                r#"type="checkbox" data-val="true" data-val-required="A""#,
+            );
+            assert_eq!(found.len(), 1, "{marker}");
+            assert!(!found[0].message.contains("asp-for"), "{found:?}");
         }
         assert!(field("", "").is_empty());
         assert!(field("data-optional", "").is_empty());
@@ -1786,7 +1826,7 @@ mod tests {
         };
         assert_eq!(
             rules(r#"<label class="lt-label" for="">A</label><input class="lt-input" id="">"#),
-            ["without-name"]
+            ["for-points-nowhere", "without-name"]
         );
     }
 
@@ -1858,7 +1898,7 @@ mod tests {
     }
 
     #[test]
-    fn an_error_text_without_text_is_not_reported() {
+    fn an_error_or_help_text_without_text_is_not_reported() {
         let page = |html: &str| diagnose_page(&utf16(html), &manifest::for_tests());
         const FIELD: &str =
             r#"<label class="lt-label" for="a">A</label><input class="lt-input" id="a">"#;
@@ -1878,7 +1918,24 @@ mod tests {
         }
         let found = page(&format!(r#"{FIELD}<p class="lt-error-text">&amp;</p>"#));
         assert_eq!(found.len(), 1, "{found:?}");
-        let found = page(&format!(r#"{FIELD}<p class="lt-help-text"></p>"#));
+        // A help text without text is silent too, the owner's choice
+        // (2026-12-29): <lt-field> does not wire an empty one either.
+        for text in [
+            r#"<p class="lt-help-text"></p>"#,
+            "<p class=\"lt-help-text\"> &nbsp; </p>",
+        ] {
+            let found = page(&format!("{FIELD}{text}"));
+            assert!(found.is_empty(), "{text}: {found:?}");
+        }
+        // An image with a text alternative is not empty.
+        for text in [
+            r#"<p class="lt-help-text"><img src="i.png" alt="Help"></p>"#,
+            r#"<p class="lt-error-text"><img src="i.png" alt="Wrong"></p>"#,
+        ] {
+            let found = page(&format!("{FIELD}{text}"));
+            assert_eq!(found.len(), 1, "{text}: {found:?}");
+        }
+        let found = page(&format!(r#"{FIELD}<p class="lt-help-text">Help</p>"#));
         assert_eq!(found.len(), 1, "{found:?}");
         assert_eq!(found[0].rule, "text-not-wired");
     }
@@ -2309,8 +2366,6 @@ mod tests {
             r#"<lt-field><div><label {...props}>N</label></div><input id="a"></lt-field>"#,
             // No control: the component leaves the field alone.
             r#"<lt-field><div><label>N</label></div><div contenteditable>Text</div></lt-field>"#,
-            // The template decides the host's content.
-            r#"<lt-field>{% if a %}<div><label for="a">N</label></div>{% endif %}<input id="a"></lt-field>"#,
         ] {
             for page in [false, true] {
                 let messages: Vec<String> =
@@ -2318,6 +2373,10 @@ mod tests {
                 assert_eq!(messages, Vec::<String>::new(), "{html} (page: {page})");
             }
         }
+        // A condition only decides whether the label is there: when it is,
+        // it is the field's, and further in (the owner, 2026-12-29).
+        let conditional = r#"<lt-field>{% if a %}<div><label for="a">N</label></div>{% endif %}<input id="a"></lt-field>"#;
+        assert_eq!(found(conditional, false).len(), 1, "{conditional}");
     }
 
     #[test]
@@ -2424,8 +2483,8 @@ mod tests {
             // No control: the component leaves the field alone.
             r#"<lt-field disabled><label>N</label><div contenteditable>Text</div></lt-field>"#
                 .to_string(),
-            // The template decides the host's content.
-            r#"<lt-field disabled><label for="a">N</label>{% if a %}<input class="lt-input" id="a">{% else %}<input class="lt-input" id="a" disabled>{% endif %}</lt-field>"#
+            // In each branch the control has disabled.
+            r#"<lt-field disabled><label for="a">N</label>{% if a %}<input class="lt-input" id="a" disabled>{% else %}<textarea class="lt-textarea" id="a" disabled></textarea>{% endif %}</lt-field>"#
                 .to_string(),
         ] {
             for page in [false, true] {
@@ -2444,6 +2503,15 @@ mod tests {
         assert_eq!(
             rules(&field(r#" disabled=" ""#, "")),
             ["boolean-with-value"]
+        );
+        // A condition only decides whether the control is there: in the
+        // branch without disabled the field can be used (the owner,
+        // 2026-12-29).
+        assert_eq!(
+            rules(
+                r#"<lt-field disabled><label for="a">N</label>{% if a %}<input class="lt-input" id="a">{% else %}<input class="lt-input" id="a" disabled>{% endif %}</lt-field>"#
+            ),
+            ["disabled-not-on-control"]
         );
         // A bound host is quiet because the template decides, not because
         // boolean-with-value takes the value.
@@ -2692,7 +2760,9 @@ mod tests {
                 "opens nothing when the button is pressed. Write that id on the panel.",
             ),
         ] {
-            let html = format!(r#"<label class="lt-label" {attribute}="borte">x</label>"#);
+            // The browser reads popovertarget only on a button.
+            let tag = if attribute == "popovertarget" { "button" } else { "label" };
+            let html = format!(r#"<{tag} class="lt-label" {attribute}="borte">x</{tag}>"#);
             let findings = check(&html);
             let found = findings
                 .iter()
@@ -3120,7 +3190,6 @@ mod tests {
             format!(r#"<button>{svg}<span data-i18n="slett"></span></button>"#),
             format!(r#"<button>{svg}<span translate="slett"></span></button>"#),
             format!("<label>Slett <button>{svg}</button></label>"),
-            format!(r#"<button data-i18n="[aria-label]slett">{svg}</button>"#),
             r#"<button><svg v-bind="ikon"></svg></button>"#.to_string(),
             r#"<button><svg x-bind="ikon"></svg></button>"#.to_string(),
             r#"<button><svg><clipPath id="c"><rect /></clipPath><title>Slett</title></svg></button>"#.to_string(),

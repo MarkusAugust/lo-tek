@@ -24,7 +24,11 @@
     cursor: pointer;
   }
 
-  .lt-tag[data-selectable]:hover {
+  /* Not on a disabled tag: this rule weighs more than the disabled one, and
+     gave a tag that cannot be pressed the edge of one that can. */
+  .lt-tag[data-selectable]:hover:where(
+    :not(:disabled, [aria-disabled="true"])
+  ) {
     border-color: var(--lt-color-accent-border);
   }
 
@@ -45,6 +49,13 @@
     border-color: var(--lt-color-disabled-surface);
     color: var(--lt-color-disabled-text);
     cursor: not-allowed;
+  }
+
+  /* Disabled, a pressed tag had the surface, edge and text of one that is
+     not, and the reader could not see which was chosen. The ring is the one
+     `button.css` gives a pressed button that is disabled. */
+  .lt-tag[aria-pressed="true"]:is(:disabled, [aria-disabled="true"]) {
+    box-shadow: inset 0 0 0 2px currentColor;
   }
 
   /* High contrast: the selected tag differs only by colour. System colours
@@ -71,6 +82,19 @@
       background-color: GrayText;
       border-color: GrayText;
       color: Canvas;
+      /* The plate says it, and the ring outside the mode would be drawn
+         here too, since the pressed rule turns the adjustment off. A
+         pressed button that is disabled has none in the mode either. */
+      box-shadow: none;
+    }
+
+    /* The hover rule above weighs more than the pressed one, and gave the
+       pressed tag our accent edge, which `forced-color-adjust: none` lets
+       through. */
+    .lt-tag[aria-pressed="true"][data-selectable]:hover:where(
+        :not(:disabled, [aria-disabled="true"])
+      ) {
+      border-color: Highlight;
     }
 
     .lt-tag[aria-pressed="true"][data-selectable]:focus-visible {

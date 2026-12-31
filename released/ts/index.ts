@@ -260,3456 +260,3454 @@ import { given } from "./given.js"
 /* cssTokens */ {
   const v124 = $index.cssTokens
   const v125: string = v124["--lt-font-size-reference"]
-  const v126: string = v124["--lt-font-size-xxs"]
-  const v127: string = v124["--lt-font-size-xs"]
-  const v128: string = v124["--lt-font-size-s"]
-  const v129: string = v124["--lt-font-size-m"]
-  const v130: string = v124["--lt-font-size-l"]
-  const v131: string = v124["--lt-font-size-xl"]
-  const v132: string = v124["--lt-font-size-xxl"]
-  const v133: string = v124["--lt-font-size-mega"]
-  const v134: string = v124["--lt-font-weight-regular"]
-  const v135: string = v124["--lt-font-weight-medium"]
-  const v136: string = v124["--lt-font-weight-semibold"]
-  const v137: string = v124["--lt-font-weight-bold"]
-  const v138: string = v124["--lt-line-height-default"]
-  const v139: string = v124["--lt-line-height-heading"]
-  const v140: string = v124["--lt-line-height-article"]
-  const v141: string = v124["--lt-line-height-compact"]
-  const v142: string = v124["--lt-spacing-px"]
-  const v143: string = v124["--lt-spacing-0-5"]
-  const v144: string = v124["--lt-spacing-1"]
-  const v145: string = v124["--lt-spacing-2"]
-  const v146: string = v124["--lt-spacing-3"]
-  const v147: string = v124["--lt-spacing-4"]
-  const v148: string = v124["--lt-spacing-5"]
-  const v149: string = v124["--lt-spacing-6"]
-  const v150: string = v124["--lt-spacing-7"]
-  const v151: string = v124["--lt-spacing-8"]
-  const v152: string = v124["--lt-spacing-10"]
-  const v153: string = v124["--lt-spacing-12"]
-  const v154: string = v124["--lt-spacing-16"]
-  const v155: string = v124["--lt-icon-search"]
-  const v156: string = v124["--lt-icon-check"]
-  const v157: string = v124["--lt-icon-dash"]
-  const v158: string = v124["--lt-icon-calendar"]
-  const v159: string = v124["--lt-icon-clock"]
+  const v126: string = v124["--lt-font-size-xs"]
+  const v127: string = v124["--lt-font-size-s"]
+  const v128: string = v124["--lt-font-size-m"]
+  const v129: string = v124["--lt-font-size-l"]
+  const v130: string = v124["--lt-font-size-xl"]
+  const v131: string = v124["--lt-font-size-xxl"]
+  const v132: string = v124["--lt-font-size-mega"]
+  const v133: string = v124["--lt-font-weight-regular"]
+  const v134: string = v124["--lt-font-weight-medium"]
+  const v135: string = v124["--lt-font-weight-semibold"]
+  const v136: string = v124["--lt-font-weight-bold"]
+  const v137: string = v124["--lt-line-height-default"]
+  const v138: string = v124["--lt-line-height-heading"]
+  const v139: string = v124["--lt-line-height-article"]
+  const v140: string = v124["--lt-line-height-compact"]
+  const v141: string = v124["--lt-spacing-px"]
+  const v142: string = v124["--lt-spacing-0-5"]
+  const v143: string = v124["--lt-spacing-1"]
+  const v144: string = v124["--lt-spacing-2"]
+  const v145: string = v124["--lt-spacing-3"]
+  const v146: string = v124["--lt-spacing-4"]
+  const v147: string = v124["--lt-spacing-5"]
+  const v148: string = v124["--lt-spacing-6"]
+  const v149: string = v124["--lt-spacing-7"]
+  const v150: string = v124["--lt-spacing-8"]
+  const v151: string = v124["--lt-spacing-10"]
+  const v152: string = v124["--lt-spacing-12"]
+  const v153: string = v124["--lt-spacing-16"]
+  const v154: string = v124["--lt-icon-search"]
+  const v155: string = v124["--lt-icon-check"]
+  const v156: string = v124["--lt-icon-dash"]
+  const v157: string = v124["--lt-icon-calendar"]
+  const v158: string = v124["--lt-icon-clock"]
 }
 /* darkColorTokens */ {
-  const v160: Record<string, string> = $index.darkColorTokens
+  const v159: Record<string, string> = $index.darkColorTokens
 }
 /* darkTokens */ {
-  const v161 = $index.darkTokens
-  const v162: string = v161["--lt-icon-search"]
-  const v163: string = v161["--lt-icon-check"]
-  const v164: string = v161["--lt-icon-dash"]
-  const v165: string = v161["--lt-icon-calendar"]
-  const v166: string = v161["--lt-icon-clock"]
+  const v160 = $index.darkTokens
+  const v161: string = v160["--lt-icon-search"]
+  const v162: string = v160["--lt-icon-check"]
+  const v163: string = v160["--lt-icon-dash"]
+  const v164: string = v160["--lt-icon-calendar"]
+  const v165: string = v160["--lt-icon-clock"]
 }
 /* defineLtConnectionStatus */ {
-  const v167 = $index.defineLtConnectionStatus
+  const v166 = $index.defineLtConnectionStatus
+  void v166("lo-tek")
+  void v166()
+}
+/* defineLtDialog */ {
+  const v167 = $index.defineLtDialog
   void v167("lo-tek")
   void v167()
 }
-/* defineLtDialog */ {
-  const v168 = $index.defineLtDialog
+/* defineLtErrorSummary */ {
+  const v168 = $index.defineLtErrorSummary
   void v168("lo-tek")
   void v168()
 }
-/* defineLtErrorSummary */ {
-  const v169 = $index.defineLtErrorSummary
+/* defineLtField */ {
+  const v169 = $index.defineLtField
   void v169("lo-tek")
   void v169()
 }
-/* defineLtField */ {
-  const v170 = $index.defineLtField
+/* defineLtPopover */ {
+  const v170 = $index.defineLtPopover
   void v170("lo-tek")
   void v170()
 }
-/* defineLtPopover */ {
-  const v171 = $index.defineLtPopover
+/* defineLtRows */ {
+  const v171 = $index.defineLtRows
   void v171("lo-tek")
   void v171()
 }
-/* defineLtRows */ {
-  const v172 = $index.defineLtRows
+/* defineLtSessionTimeout */ {
+  const v172 = $index.defineLtSessionTimeout
   void v172("lo-tek")
   void v172()
 }
-/* defineLtSessionTimeout */ {
-  const v173 = $index.defineLtSessionTimeout
+/* defineLtSuggestion */ {
+  const v173 = $index.defineLtSuggestion
   void v173("lo-tek")
   void v173()
 }
-/* defineLtSuggestion */ {
-  const v174 = $index.defineLtSuggestion
+/* defineLtTabs */ {
+  const v174 = $index.defineLtTabs
   void v174("lo-tek")
   void v174()
 }
-/* defineLtTabs */ {
-  const v175 = $index.defineLtTabs
+/* defineLtTerm */ {
+  const v175 = $index.defineLtTerm
   void v175("lo-tek")
   void v175()
 }
-/* defineLtTerm */ {
-  const v176 = $index.defineLtTerm
+/* defineLtToast */ {
+  const v176 = $index.defineLtToast
   void v176("lo-tek")
   void v176()
 }
-/* defineLtToast */ {
-  const v177 = $index.defineLtToast
-  void v177("lo-tek")
-  void v177()
-}
 /* descriptionList */ {
-  const v178 = $index.descriptionList
-  const v179: $index.DescriptionListAttributes = v178({ variant: "default" })
-  read_index_DescriptionListAttributes(v179)
-  void v178({ variant: "divided" })
-  void v178({  })
-  void v178()
-  const v180: readonly (string)[] = v178.variants
-  for (const x181 of v180) {
+  const v177 = $index.descriptionList
+  const v178: $index.DescriptionListAttributes = v177({ variant: "default" })
+  read_index_DescriptionListAttributes(v178)
+  void v177({ variant: "divided" })
+  void v177({  })
+  void v177()
+  const v179: readonly (string)[] = v177.variants
+  for (const x180 of v179) {
   }
-  const v182 = v178.isVariant
-  const v183: boolean = v182("lo-tek")
+  const v181 = v177.isVariant
+  const v182: boolean = v181("lo-tek")
 }
 /* dialog */ {
-  const v184 = $index.dialog
-  const v185: $index.DialogAttributes = v184({ titleId: "lo-tek", open: false, color: "neutral" })
-  read_index_DialogAttributes(v185)
-  void v184({ titleId: "lo-tek", open: true, color: "danger" })
-  void v184({ titleId: "lo-tek", open: false, color: "warning" })
-  void v184({ titleId: "lo-tek", open: true, color: "success" })
-  void v184({ titleId: "lo-tek", open: false, color: "info" })
-  void v184({ titleId: "lo-tek", open: true, color: "brand" })
-  void v184({ titleId: "lo-tek" })
-  const v186: string = v184.dialog
-  v184.dialog = "lt-dialog"
-  const v187: string = v184.header
-  v184.header = "lt-dialog__header"
-  const v188: string = v184.title
-  v184.title = "lt-dialog__title"
-  const v189: string = v184.subtitle
-  v184.subtitle = "lt-dialog__subtitle"
-  const v190: string = v184.body
-  v184.body = "lt-dialog__body"
-  const v191: string = v184.footer
-  v184.footer = "lt-dialog__footer"
-  const v192: readonly (string)[] = v184.colors
-  for (const x193 of v192) {
+  const v183 = $index.dialog
+  const v184: $index.DialogAttributes = v183({ titleId: "lo-tek", open: false, color: "neutral" })
+  read_index_DialogAttributes(v184)
+  void v183({ titleId: "lo-tek", open: true, color: "danger" })
+  void v183({ titleId: "lo-tek", open: false, color: "warning" })
+  void v183({ titleId: "lo-tek", open: true, color: "success" })
+  void v183({ titleId: "lo-tek", open: false, color: "info" })
+  void v183({ titleId: "lo-tek", open: true, color: "brand" })
+  void v183({ titleId: "lo-tek" })
+  const v185: string = v183.dialog
+  v183.dialog = "lt-dialog"
+  const v186: string = v183.header
+  v183.header = "lt-dialog__header"
+  const v187: string = v183.title
+  v183.title = "lt-dialog__title"
+  const v188: string = v183.subtitle
+  v183.subtitle = "lt-dialog__subtitle"
+  const v189: string = v183.body
+  v183.body = "lt-dialog__body"
+  const v190: string = v183.footer
+  v183.footer = "lt-dialog__footer"
+  const v191: readonly (string)[] = v183.colors
+  for (const x192 of v191) {
   }
-  const v194 = v184.isColor
-  const v195: boolean = v194("lo-tek")
+  const v193 = v183.isColor
+  const v194: boolean = v193("lo-tek")
 }
 /* divider */ {
-  const v196 = $index.divider
-  const v197: $index.DividerAttributes = v196({ variant: "default" })
-  read_index_DividerAttributes(v197)
-  void v196({ variant: "subtle" })
-  void v196({ variant: "strong" })
-  void v196({  })
-  void v196()
-  const v198: readonly (string)[] = v196.variants
-  for (const x199 of v198) {
+  const v195 = $index.divider
+  const v196: $index.DividerAttributes = v195({ variant: "default" })
+  read_index_DividerAttributes(v196)
+  void v195({ variant: "subtle" })
+  void v195({ variant: "strong" })
+  void v195({  })
+  void v195()
+  const v197: readonly (string)[] = v195.variants
+  for (const x198 of v197) {
   }
-  const v200 = v196.isVariant
-  const v201: boolean = v200("lo-tek")
+  const v199 = v195.isVariant
+  const v200: boolean = v199("lo-tek")
 }
 /* errorSummary */ {
-  const v202 = $index.errorSummary
-  const v203: $index.ErrorSummaryAttributes = v202({ count: 1, id: "lo-tek", titleId: "lo-tek" })
-  read_index_ErrorSummaryAttributes(v203)
-  void v202({  })
-  void v202()
+  const v201 = $index.errorSummary
+  const v202: $index.ErrorSummaryAttributes = v201({ count: 1, id: "lo-tek", titleId: "lo-tek" })
+  read_index_ErrorSummaryAttributes(v202)
+  void v201({  })
+  void v201()
 }
 /* errorText */ {
-  const v204 = $index.errorText
-  const v205: $index.ErrorTextAttributes = v204({ variant: "warning" })
-  read_index_ErrorTextAttributes(v205)
-  void v204({ variant: "error" })
-  void v204({  })
-  void v204()
-  const v206: readonly (string)[] = v204.variants
-  for (const x207 of v206) {
+  const v203 = $index.errorText
+  const v204: $index.ErrorTextAttributes = v203({ variant: "warning" })
+  read_index_ErrorTextAttributes(v204)
+  void v203({ variant: "error" })
+  void v203({  })
+  void v203()
+  const v205: readonly (string)[] = v203.variants
+  for (const x206 of v205) {
   }
-  const v208 = v204.isVariant
-  const v209: boolean = v208("lo-tek")
+  const v207 = v203.isVariant
+  const v208: boolean = v207("lo-tek")
 }
 /* extendSession */ {
-  const v210 = $index.extendSession
-  const v211: Promise<void> = v210(given<Element>())
-  void v211.then((x212) => {
-    const v213: void = x212
+  const v209 = $index.extendSession
+  const v210: Promise<void> = v209(given<Element>())
+  void v210.then((x211) => {
+    const v212: void = x211
   })
 }
 /* fieldset */ {
-  const v214 = $index.fieldset
-  const v215: $index.FieldsetAttributes = v214({ state: "success", disabled: false })
-  read_index_FieldsetAttributes(v215)
-  void v214({ state: "default", disabled: true })
-  void v214({ state: "invalid", disabled: false })
-  void v214({  })
-  void v214()
-  const v216: readonly (string)[] = v214.states
-  for (const x217 of v216) {
+  const v213 = $index.fieldset
+  const v214: $index.FieldsetAttributes = v213({ state: "success", disabled: false })
+  read_index_FieldsetAttributes(v214)
+  void v213({ state: "default", disabled: true })
+  void v213({ state: "invalid", disabled: false })
+  void v213({  })
+  void v213()
+  const v215: readonly (string)[] = v213.states
+  for (const x216 of v215) {
   }
-  const v218 = v214.isState
-  const v219: boolean = v218("lo-tek")
+  const v217 = v213.isState
+  const v218: boolean = v217("lo-tek")
 }
 /* fileUpload */ {
-  const v220 = $index.fileUpload
-  const v221: $index.FileUploadAttributes = v220({ state: "success", multiple: false, accept: "lo-tek" })
-  read_index_FileUploadAttributes(v221)
-  void v220({ state: "default", multiple: true, accept: "lo-tek" })
-  void v220({ state: "invalid", multiple: false, accept: "lo-tek" })
-  void v220({  })
-  void v220()
-  const v222: string = v220.list
-  v220.list = "lt-file-upload-list"
-  const v223: readonly (string)[] = v220.states
-  for (const x224 of v223) {
+  const v219 = $index.fileUpload
+  const v220: $index.FileUploadAttributes = v219({ state: "success", multiple: false, accept: "lo-tek" })
+  read_index_FileUploadAttributes(v220)
+  void v219({ state: "default", multiple: true, accept: "lo-tek" })
+  void v219({ state: "invalid", multiple: false, accept: "lo-tek" })
+  void v219({  })
+  void v219()
+  const v221: string = v219.list
+  v219.list = "lt-file-upload-list"
+  const v222: readonly (string)[] = v219.states
+  for (const x223 of v222) {
   }
-  const v225 = v220.isState
-  const v226: boolean = v225("lo-tek")
+  const v224 = v219.isState
+  const v225: boolean = v224("lo-tek")
 }
 /* heading */ {
-  const v227 = $index.heading
-  const v228: $index.HeadingAttributes = v227({ size: "xs" })
-  read_index_HeadingAttributes(v228)
-  void v227({ size: "s" })
-  void v227({ size: "m" })
-  void v227({ size: "l" })
-  void v227({ size: "xl" })
-  void v227({ size: "mega" })
-  void v227({  })
-  void v227()
-  const v229: readonly (string)[] = v227.sizes
-  for (const x230 of v229) {
+  const v226 = $index.heading
+  const v227: $index.HeadingAttributes = v226({ size: "xs" })
+  read_index_HeadingAttributes(v227)
+  void v226({ size: "s" })
+  void v226({ size: "m" })
+  void v226({ size: "l" })
+  void v226({ size: "xl" })
+  void v226({ size: "mega" })
+  void v226({  })
+  void v226()
+  const v228: readonly (string)[] = v226.sizes
+  for (const x229 of v228) {
   }
-  const v231 = v227.isSize
-  const v232: boolean = v231("lo-tek")
+  const v230 = v226.isSize
+  const v231: boolean = v230("lo-tek")
 }
 /* helpText */ {
-  const v233 = $index.helpText
-  const v234: $index.HelpTextAttributes = v233({ variant: "warning" })
-  read_index_HelpTextAttributes(v234)
-  void v233({ variant: "success" })
-  void v233({ variant: "strong" })
-  void v233({ variant: "muted" })
-  void v233({  })
-  void v233()
-  const v235: readonly (string)[] = v233.variants
-  for (const x236 of v235) {
+  const v232 = $index.helpText
+  const v233: $index.HelpTextAttributes = v232({ variant: "warning" })
+  read_index_HelpTextAttributes(v233)
+  void v232({ variant: "success" })
+  void v232({ variant: "strong" })
+  void v232({ variant: "muted" })
+  void v232({  })
+  void v232()
+  const v234: readonly (string)[] = v232.variants
+  for (const x235 of v234) {
   }
-  const v237 = v233.isVariant
-  const v238: boolean = v237("lo-tek")
+  const v236 = v232.isVariant
+  const v237: boolean = v236("lo-tek")
 }
 /* icon */ {
-  const v239 = $index.icon
-  const v240: $index.IconAttributes = v239({ label: "lo-tek" })
-  read_index_IconAttributes(v240)
-  void v239({  })
-  void v239()
+  const v238 = $index.icon
+  const v239: $index.IconAttributes = v238({ label: "lo-tek" })
+  read_index_IconAttributes(v239)
+  void v238({  })
+  void v238()
 }
 /* input */ {
-  const v241 = $index.input
-  const v242: $index.InputAttributes = v241({ type: "number", state: "success" })
-  read_index_InputAttributes(v242)
-  void v241({ type: "text", state: "default" })
-  void v241({ type: "password", state: "invalid" })
-  void v241({ type: "email", state: "success" })
-  void v241({ type: "date", state: "default" })
-  void v241({ type: "datetime-local", state: "invalid" })
-  void v241({ type: "week", state: "success" })
-  void v241({ type: "month", state: "default" })
-  void v241({ type: "tel", state: "invalid" })
-  void v241({ type: "url", state: "success" })
-  void v241({ type: "search", state: "default" })
-  void v241({ type: "time", state: "invalid" })
-  void v241({  })
-  void v241()
-  const v243: readonly (string)[] = v241.types
-  for (const x244 of v243) {
+  const v240 = $index.input
+  const v241: $index.InputAttributes = v240({ type: "number", state: "success" })
+  read_index_InputAttributes(v241)
+  void v240({ type: "text", state: "default" })
+  void v240({ type: "password", state: "invalid" })
+  void v240({ type: "email", state: "success" })
+  void v240({ type: "date", state: "default" })
+  void v240({ type: "datetime-local", state: "invalid" })
+  void v240({ type: "week", state: "success" })
+  void v240({ type: "month", state: "default" })
+  void v240({ type: "tel", state: "invalid" })
+  void v240({ type: "url", state: "success" })
+  void v240({ type: "search", state: "default" })
+  void v240({ type: "time", state: "invalid" })
+  void v240({  })
+  void v240()
+  const v242: readonly (string)[] = v240.types
+  for (const x243 of v242) {
   }
-  const v245 = v241.isType
-  const v246: boolean = v245("lo-tek")
-  const v247: readonly (string)[] = v241.states
-  for (const x248 of v247) {
+  const v244 = v240.isType
+  const v245: boolean = v244("lo-tek")
+  const v246: readonly (string)[] = v240.states
+  for (const x247 of v246) {
   }
-  const v249 = v241.isState
-  const v250: boolean = v249("lo-tek")
+  const v248 = v240.isState
+  const v249: boolean = v248("lo-tek")
 }
 /* label */ {
-  const v251 = $index.label
-  const v252: $index.LabelAttributes = v251({ required: "symbol", optional: false, disabled: false })
-  read_index_LabelAttributes(v252)
-  void v251({ required: "text", optional: true, disabled: true })
-  void v251({  })
-  void v251()
-  const v253: readonly (string)[] = v251.markers
-  for (const x254 of v253) {
+  const v250 = $index.label
+  const v251: $index.LabelAttributes = v250({ required: "symbol", optional: false, disabled: false })
+  read_index_LabelAttributes(v251)
+  void v250({ required: "text", optional: true, disabled: true })
+  void v250({  })
+  void v250()
+  const v252: readonly (string)[] = v250.markers
+  for (const x253 of v252) {
   }
-  const v255 = v251.isMarker
-  const v256: boolean = v255("lo-tek")
+  const v254 = v250.isMarker
+  const v255: boolean = v254("lo-tek")
 }
 /* legend */ {
-  const v257 = $index.legend
-  const v258: $index.LegendAttributes = v257({ required: "symbol", optional: false, disabled: false })
-  read_index_LegendAttributes(v258)
-  void v257({ required: "text", optional: true, disabled: true })
-  void v257({  })
-  void v257()
-  const v259: readonly (string)[] = v257.markers
-  for (const x260 of v259) {
+  const v256 = $index.legend
+  const v257: $index.LegendAttributes = v256({ required: "symbol", optional: false, disabled: false })
+  read_index_LegendAttributes(v257)
+  void v256({ required: "text", optional: true, disabled: true })
+  void v256({  })
+  void v256()
+  const v258: readonly (string)[] = v256.markers
+  for (const x259 of v258) {
   }
-  const v261 = v257.isMarker
-  const v262: boolean = v261("lo-tek")
+  const v260 = v256.isMarker
+  const v261: boolean = v260("lo-tek")
 }
 /* link */ {
-  const v263 = $index.link
-  const v264: $index.LinkAttributes = v263({ disabled: false })
-  read_index_LinkAttributes(v264)
-  void v263({ disabled: true })
-  void v263({  })
-  void v263()
+  const v262 = $index.link
+  const v263: $index.LinkAttributes = v262({ disabled: false })
+  read_index_LinkAttributes(v263)
+  void v262({ disabled: true })
+  void v262({  })
+  void v262()
 }
 /* list */ {
-  const v265 = $index.list
-  const v266: $index.ListAttributes = v265({ variant: "default" })
-  read_index_ListAttributes(v266)
-  void v265({ variant: "plain" })
-  void v265({ variant: "divided" })
-  void v265({  })
-  void v265()
-  const v267: readonly (string)[] = v265.variants
-  for (const x268 of v267) {
+  const v264 = $index.list
+  const v265: $index.ListAttributes = v264({ variant: "default" })
+  read_index_ListAttributes(v265)
+  void v264({ variant: "plain" })
+  void v264({ variant: "divided" })
+  void v264({  })
+  void v264()
+  const v266: readonly (string)[] = v264.variants
+  for (const x267 of v266) {
   }
-  const v269 = v265.isVariant
-  const v270: boolean = v269("lo-tek")
+  const v268 = v264.isVariant
+  const v269: boolean = v268("lo-tek")
 }
 /* lt */ {
-  const v271 = $index.lt
-  const v272 = v271.accordion
-  const v273: $index.AccordionAttributes = v272({ variant: "default" })
-  read_index_AccordionAttributes(v273)
-  void v272({ variant: "plain" })
-  void v272({ variant: "ghost" })
-  void v272({  })
-  void v272()
-  const v274: string = v272.content
-  v272.content = "lt-accordion__content"
-  const v275: readonly (string)[] = v272.variants
-  for (const x276 of v275) {
+  const v270 = $index.lt
+  const v271 = v270.accordion
+  const v272: $index.AccordionAttributes = v271({ variant: "default" })
+  read_index_AccordionAttributes(v272)
+  void v271({ variant: "plain" })
+  void v271({ variant: "ghost" })
+  void v271({  })
+  void v271()
+  const v273: string = v271.content
+  v271.content = "lt-accordion__content"
+  const v274: readonly (string)[] = v271.variants
+  for (const x275 of v274) {
   }
-  const v277 = v272.isVariant
-  const v278: boolean = v277("lo-tek")
-  const v279 = v271.alert
-  const v280: $index.AlertAttributes = v279({ color: "danger" })
-  read_index_AlertAttributes(v280)
-  void v279({ color: "warning" })
-  void v279({ color: "success" })
-  void v279({ color: "info" })
-  void v279({  })
-  void v279()
-  const v281: string = v279.title
-  v279.title = "lt-alert__title"
-  const v282: readonly (string)[] = v279.colors
-  for (const x283 of v282) {
+  const v276 = v271.isVariant
+  const v277: boolean = v276("lo-tek")
+  const v278 = v270.alert
+  const v279: $index.AlertAttributes = v278({ color: "danger" })
+  read_index_AlertAttributes(v279)
+  void v278({ color: "warning" })
+  void v278({ color: "success" })
+  void v278({ color: "info" })
+  void v278({  })
+  void v278()
+  const v280: string = v278.title
+  v278.title = "lt-alert__title"
+  const v281: readonly (string)[] = v278.colors
+  for (const x282 of v281) {
   }
-  const v284 = v279.isColor
-  const v285: boolean = v284("lo-tek")
-  const v286 = v271.avatar
-  const v287: $index.AvatarAttributes = v286({ size: "small", variant: "circle" })
-  read_index_AvatarAttributes(v287)
-  void v286({ size: "medium", variant: "square" })
-  void v286({ size: "large", variant: "circle" })
-  void v286({  })
-  void v286()
-  const v288: string = v286.stack
-  v286.stack = "lt-avatar-stack"
-  const v289: readonly (string)[] = v286.sizes
-  for (const x290 of v289) {
+  const v283 = v278.isColor
+  const v284: boolean = v283("lo-tek")
+  const v285 = v270.avatar
+  const v286: $index.AvatarAttributes = v285({ size: "small", variant: "circle" })
+  read_index_AvatarAttributes(v286)
+  void v285({ size: "medium", variant: "square" })
+  void v285({ size: "large", variant: "circle" })
+  void v285({  })
+  void v285()
+  const v287: string = v285.stack
+  v285.stack = "lt-avatar-stack"
+  const v288: readonly (string)[] = v285.sizes
+  for (const x289 of v288) {
   }
-  const v291 = v286.isSize
-  const v292: boolean = v291("lo-tek")
-  const v293: readonly (string)[] = v286.variants
-  for (const x294 of v293) {
+  const v290 = v285.isSize
+  const v291: boolean = v290("lo-tek")
+  const v292: readonly (string)[] = v285.variants
+  for (const x293 of v292) {
   }
-  const v295 = v286.isVariant
-  const v296: boolean = v295("lo-tek")
-  const v297 = v271.badge
-  const v298: $index.BadgeAttributes = v297({ color: "neutral" })
-  read_index_BadgeAttributes(v298)
-  void v297({ color: "danger" })
-  void v297({ color: "warning" })
-  void v297({ color: "success" })
-  void v297({ color: "info" })
-  void v297({  })
-  void v297()
-  const v299: readonly (string)[] = v297.colors
-  for (const x300 of v299) {
+  const v294 = v285.isVariant
+  const v295: boolean = v294("lo-tek")
+  const v296 = v270.badge
+  const v297: $index.BadgeAttributes = v296({ color: "neutral" })
+  read_index_BadgeAttributes(v297)
+  void v296({ color: "danger" })
+  void v296({ color: "warning" })
+  void v296({ color: "success" })
+  void v296({ color: "info" })
+  void v296({  })
+  void v296()
+  const v298: readonly (string)[] = v296.colors
+  for (const x299 of v298) {
   }
-  const v301 = v297.isColor
-  const v302: boolean = v301("lo-tek")
-  const v303 = v271.breadcrumbs
-  const v304: $index.BreadcrumbsAttributes = v303()
-  read_index_BreadcrumbsAttributes(v304)
-  const v305 = v271.button
-  const v306: $index.ButtonAttributes = v305({ variant: "danger", size: "small", iconOnly: false })
-  read_index_ButtonAttributes(v306)
-  void v305({ variant: "ghost", size: "medium", iconOnly: true })
-  void v305({ variant: "primary", size: "small", iconOnly: false })
-  void v305({ variant: "secondary", size: "medium", iconOnly: true })
-  void v305({  })
-  void v305()
-  const v307: readonly (string)[] = v305.sizes
-  for (const x308 of v307) {
+  const v300 = v296.isColor
+  const v301: boolean = v300("lo-tek")
+  const v302 = v270.breadcrumbs
+  const v303: $index.BreadcrumbsAttributes = v302()
+  read_index_BreadcrumbsAttributes(v303)
+  const v304 = v270.button
+  const v305: $index.ButtonAttributes = v304({ variant: "danger", size: "small", iconOnly: false })
+  read_index_ButtonAttributes(v305)
+  void v304({ variant: "ghost", size: "medium", iconOnly: true })
+  void v304({ variant: "primary", size: "small", iconOnly: false })
+  void v304({ variant: "secondary", size: "medium", iconOnly: true })
+  void v304({  })
+  void v304()
+  const v306: readonly (string)[] = v304.sizes
+  for (const x307 of v306) {
   }
-  const v309 = v305.isSize
-  const v310: boolean = v309("lo-tek")
-  const v311: readonly (string)[] = v305.variants
-  for (const x312 of v311) {
+  const v308 = v304.isSize
+  const v309: boolean = v308("lo-tek")
+  const v310: readonly (string)[] = v304.variants
+  for (const x311 of v310) {
   }
-  const v313 = v305.isVariant
-  const v314: boolean = v313("lo-tek")
-  const v315 = v271.card
-  const v316: $index.CardAttributes = v315({ variant: "outline", interactive: false })
-  read_index_CardAttributes(v316)
-  void v315({ variant: "filled", interactive: true })
-  void v315({  })
-  void v315()
-  const v317: string = v315.title
-  v315.title = "lt-card__title"
-  const v318: readonly (string)[] = v315.variants
-  for (const x319 of v318) {
+  const v312 = v304.isVariant
+  const v313: boolean = v312("lo-tek")
+  const v314 = v270.card
+  const v315: $index.CardAttributes = v314({ variant: "outline", interactive: false })
+  read_index_CardAttributes(v315)
+  void v314({ variant: "filled", interactive: true })
+  void v314({  })
+  void v314()
+  const v316: string = v314.title
+  v314.title = "lt-card__title"
+  const v317: readonly (string)[] = v314.variants
+  for (const x318 of v317) {
   }
-  const v320 = v315.isVariant
-  const v321: boolean = v320("lo-tek")
-  const v322 = v271.checkbox
-  const v323: $index.CheckboxAttributes = v322({ state: "success" })
-  read_index_CheckboxAttributes(v323)
-  void v322({ state: "default" })
-  void v322({ state: "invalid" })
-  void v322({  })
-  void v322()
-  const v324: string = v322.row
-  v322.row = "lt-checkbox-row"
-  const v325: readonly (string)[] = v322.states
-  for (const x326 of v325) {
+  const v319 = v314.isVariant
+  const v320: boolean = v319("lo-tek")
+  const v321 = v270.checkbox
+  const v322: $index.CheckboxAttributes = v321({ state: "success" })
+  read_index_CheckboxAttributes(v322)
+  void v321({ state: "default" })
+  void v321({ state: "invalid" })
+  void v321({  })
+  void v321()
+  const v323: string = v321.row
+  v321.row = "lt-checkbox-row"
+  const v324: readonly (string)[] = v321.states
+  for (const x325 of v324) {
   }
-  const v327 = v322.isState
-  const v328: boolean = v327("lo-tek")
-  const v329 = v271.connectionStatus
-  const v330: $index.ConnectionStatusAttributes = v329({ offlineText: "lo-tek", onlineText: "lo-tek" })
-  read_index_ConnectionStatusAttributes(v330)
-  void v329({  })
-  void v329()
-  const v331 = v271.descriptionList
-  const v332: $index.DescriptionListAttributes = v331({ variant: "default" })
-  read_index_DescriptionListAttributes(v332)
-  void v331({ variant: "divided" })
-  void v331({  })
-  void v331()
-  const v333: readonly (string)[] = v331.variants
-  for (const x334 of v333) {
+  const v326 = v321.isState
+  const v327: boolean = v326("lo-tek")
+  const v328 = v270.connectionStatus
+  const v329: $index.ConnectionStatusAttributes = v328({ offlineText: "lo-tek", onlineText: "lo-tek" })
+  read_index_ConnectionStatusAttributes(v329)
+  void v328({  })
+  void v328()
+  const v330 = v270.descriptionList
+  const v331: $index.DescriptionListAttributes = v330({ variant: "default" })
+  read_index_DescriptionListAttributes(v331)
+  void v330({ variant: "divided" })
+  void v330({  })
+  void v330()
+  const v332: readonly (string)[] = v330.variants
+  for (const x333 of v332) {
   }
-  const v335 = v331.isVariant
-  const v336: boolean = v335("lo-tek")
-  const v337 = v271.dialog
-  const v338: $index.DialogAttributes = v337({ titleId: "lo-tek", open: false, color: "neutral" })
-  read_index_DialogAttributes(v338)
-  void v337({ titleId: "lo-tek", open: true, color: "danger" })
-  void v337({ titleId: "lo-tek", open: false, color: "warning" })
-  void v337({ titleId: "lo-tek", open: true, color: "success" })
-  void v337({ titleId: "lo-tek", open: false, color: "info" })
-  void v337({ titleId: "lo-tek", open: true, color: "brand" })
-  void v337({ titleId: "lo-tek" })
-  const v339: string = v337.dialog
-  v337.dialog = "lt-dialog"
-  const v340: string = v337.header
-  v337.header = "lt-dialog__header"
-  const v341: string = v337.title
-  v337.title = "lt-dialog__title"
-  const v342: string = v337.subtitle
-  v337.subtitle = "lt-dialog__subtitle"
-  const v343: string = v337.body
-  v337.body = "lt-dialog__body"
-  const v344: string = v337.footer
-  v337.footer = "lt-dialog__footer"
-  const v345: readonly (string)[] = v337.colors
-  for (const x346 of v345) {
+  const v334 = v330.isVariant
+  const v335: boolean = v334("lo-tek")
+  const v336 = v270.dialog
+  const v337: $index.DialogAttributes = v336({ titleId: "lo-tek", open: false, color: "neutral" })
+  read_index_DialogAttributes(v337)
+  void v336({ titleId: "lo-tek", open: true, color: "danger" })
+  void v336({ titleId: "lo-tek", open: false, color: "warning" })
+  void v336({ titleId: "lo-tek", open: true, color: "success" })
+  void v336({ titleId: "lo-tek", open: false, color: "info" })
+  void v336({ titleId: "lo-tek", open: true, color: "brand" })
+  void v336({ titleId: "lo-tek" })
+  const v338: string = v336.dialog
+  v336.dialog = "lt-dialog"
+  const v339: string = v336.header
+  v336.header = "lt-dialog__header"
+  const v340: string = v336.title
+  v336.title = "lt-dialog__title"
+  const v341: string = v336.subtitle
+  v336.subtitle = "lt-dialog__subtitle"
+  const v342: string = v336.body
+  v336.body = "lt-dialog__body"
+  const v343: string = v336.footer
+  v336.footer = "lt-dialog__footer"
+  const v344: readonly (string)[] = v336.colors
+  for (const x345 of v344) {
   }
-  const v347 = v337.isColor
-  const v348: boolean = v347("lo-tek")
-  const v349 = v271.divider
-  const v350: $index.DividerAttributes = v349({ variant: "default" })
-  read_index_DividerAttributes(v350)
-  void v349({ variant: "subtle" })
-  void v349({ variant: "strong" })
-  void v349({  })
-  void v349()
-  const v351: readonly (string)[] = v349.variants
-  for (const x352 of v351) {
+  const v346 = v336.isColor
+  const v347: boolean = v346("lo-tek")
+  const v348 = v270.divider
+  const v349: $index.DividerAttributes = v348({ variant: "default" })
+  read_index_DividerAttributes(v349)
+  void v348({ variant: "subtle" })
+  void v348({ variant: "strong" })
+  void v348({  })
+  void v348()
+  const v350: readonly (string)[] = v348.variants
+  for (const x351 of v350) {
   }
-  const v353 = v349.isVariant
-  const v354: boolean = v353("lo-tek")
-  const v355 = v271.errorText
-  const v356: $index.ErrorTextAttributes = v355({ variant: "warning" })
-  read_index_ErrorTextAttributes(v356)
-  void v355({ variant: "error" })
-  void v355({  })
-  void v355()
-  const v357: readonly (string)[] = v355.variants
-  for (const x358 of v357) {
+  const v352 = v348.isVariant
+  const v353: boolean = v352("lo-tek")
+  const v354 = v270.errorText
+  const v355: $index.ErrorTextAttributes = v354({ variant: "warning" })
+  read_index_ErrorTextAttributes(v355)
+  void v354({ variant: "error" })
+  void v354({  })
+  void v354()
+  const v356: readonly (string)[] = v354.variants
+  for (const x357 of v356) {
   }
-  const v359 = v355.isVariant
-  const v360: boolean = v359("lo-tek")
-  const v361 = v271.errorSummary
-  const v362: $index.ErrorSummaryAttributes = v361({ count: 1, id: "lo-tek", titleId: "lo-tek" })
-  read_index_ErrorSummaryAttributes(v362)
-  void v361({  })
-  void v361()
-  const v363 = v271.field
-  const v364: $index.FieldAttributes = v363({ id: "lo-tek", help: false, error: false, warning: false, helpId: "lo-tek", errorId: "lo-tek", warningId: "lo-tek", required: "symbol", optional: false, invalid: false, disabled: false, describedBy: ["lo-tek"] })
-  read_index_FieldAttributes(v364)
-  void v363({ id: "lo-tek", help: true, error: true, warning: true, helpId: "lo-tek", errorId: "lo-tek", warningId: "lo-tek", required: "text", optional: true, invalid: true, disabled: true, describedBy: ["lo-tek"] })
-  void v363({ id: "lo-tek" })
-  const v365 = v271.fieldset
-  const v366: $index.FieldsetAttributes = v365({ state: "success", disabled: false })
-  read_index_FieldsetAttributes(v366)
-  void v365({ state: "default", disabled: true })
-  void v365({ state: "invalid", disabled: false })
-  void v365({  })
-  void v365()
-  const v367: readonly (string)[] = v365.states
-  for (const x368 of v367) {
+  const v358 = v354.isVariant
+  const v359: boolean = v358("lo-tek")
+  const v360 = v270.errorSummary
+  const v361: $index.ErrorSummaryAttributes = v360({ count: 1, id: "lo-tek", titleId: "lo-tek" })
+  read_index_ErrorSummaryAttributes(v361)
+  void v360({  })
+  void v360()
+  const v362 = v270.field
+  const v363: $index.FieldAttributes = v362({ id: "lo-tek", help: false, error: false, warning: false, helpId: "lo-tek", errorId: "lo-tek", warningId: "lo-tek", required: "symbol", optional: false, invalid: false, disabled: false, describedBy: ["lo-tek"] })
+  read_index_FieldAttributes(v363)
+  void v362({ id: "lo-tek", help: true, error: true, warning: true, helpId: "lo-tek", errorId: "lo-tek", warningId: "lo-tek", required: "text", optional: true, invalid: true, disabled: true, describedBy: ["lo-tek"] })
+  void v362({ id: "lo-tek" })
+  const v364 = v270.fieldset
+  const v365: $index.FieldsetAttributes = v364({ state: "success", disabled: false })
+  read_index_FieldsetAttributes(v365)
+  void v364({ state: "default", disabled: true })
+  void v364({ state: "invalid", disabled: false })
+  void v364({  })
+  void v364()
+  const v366: readonly (string)[] = v364.states
+  for (const x367 of v366) {
   }
-  const v369 = v365.isState
-  const v370: boolean = v369("lo-tek")
-  const v371 = v271.heading
-  const v372: $index.HeadingAttributes = v371({ size: "xs" })
-  read_index_HeadingAttributes(v372)
-  void v371({ size: "s" })
-  void v371({ size: "m" })
-  void v371({ size: "l" })
-  void v371({ size: "xl" })
-  void v371({ size: "mega" })
-  void v371({  })
-  void v371()
-  const v373: readonly (string)[] = v371.sizes
-  for (const x374 of v373) {
+  const v368 = v364.isState
+  const v369: boolean = v368("lo-tek")
+  const v370 = v270.heading
+  const v371: $index.HeadingAttributes = v370({ size: "xs" })
+  read_index_HeadingAttributes(v371)
+  void v370({ size: "s" })
+  void v370({ size: "m" })
+  void v370({ size: "l" })
+  void v370({ size: "xl" })
+  void v370({ size: "mega" })
+  void v370({  })
+  void v370()
+  const v372: readonly (string)[] = v370.sizes
+  for (const x373 of v372) {
   }
-  const v375 = v371.isSize
-  const v376: boolean = v375("lo-tek")
-  const v377 = v271.fileUpload
-  const v378: $index.FileUploadAttributes = v377({ state: "success", multiple: false, accept: "lo-tek" })
-  read_index_FileUploadAttributes(v378)
-  void v377({ state: "default", multiple: true, accept: "lo-tek" })
-  void v377({ state: "invalid", multiple: false, accept: "lo-tek" })
-  void v377({  })
-  void v377()
-  const v379: string = v377.list
-  v377.list = "lt-file-upload-list"
-  const v380: readonly (string)[] = v377.states
-  for (const x381 of v380) {
+  const v374 = v370.isSize
+  const v375: boolean = v374("lo-tek")
+  const v376 = v270.fileUpload
+  const v377: $index.FileUploadAttributes = v376({ state: "success", multiple: false, accept: "lo-tek" })
+  read_index_FileUploadAttributes(v377)
+  void v376({ state: "default", multiple: true, accept: "lo-tek" })
+  void v376({ state: "invalid", multiple: false, accept: "lo-tek" })
+  void v376({  })
+  void v376()
+  const v378: string = v376.list
+  v376.list = "lt-file-upload-list"
+  const v379: readonly (string)[] = v376.states
+  for (const x380 of v379) {
   }
-  const v382 = v377.isState
-  const v383: boolean = v382("lo-tek")
-  const v384 = v271.helpText
-  const v385: $index.HelpTextAttributes = v384({ variant: "warning" })
-  read_index_HelpTextAttributes(v385)
-  void v384({ variant: "success" })
-  void v384({ variant: "strong" })
-  void v384({ variant: "muted" })
-  void v384({  })
-  void v384()
-  const v386: readonly (string)[] = v384.variants
-  for (const x387 of v386) {
+  const v381 = v376.isState
+  const v382: boolean = v381("lo-tek")
+  const v383 = v270.helpText
+  const v384: $index.HelpTextAttributes = v383({ variant: "warning" })
+  read_index_HelpTextAttributes(v384)
+  void v383({ variant: "success" })
+  void v383({ variant: "strong" })
+  void v383({ variant: "muted" })
+  void v383({  })
+  void v383()
+  const v385: readonly (string)[] = v383.variants
+  for (const x386 of v385) {
   }
-  const v388 = v384.isVariant
-  const v389: boolean = v388("lo-tek")
-  const v390 = v271.icon
-  const v391: $index.IconAttributes = v390({ label: "lo-tek" })
-  read_index_IconAttributes(v391)
-  void v390({  })
-  void v390()
-  const v392 = v271.input
-  const v393: $index.InputAttributes = v392({ type: "number", state: "success" })
-  read_index_InputAttributes(v393)
-  void v392({ type: "text", state: "default" })
-  void v392({ type: "password", state: "invalid" })
-  void v392({ type: "email", state: "success" })
-  void v392({ type: "date", state: "default" })
-  void v392({ type: "datetime-local", state: "invalid" })
-  void v392({ type: "week", state: "success" })
-  void v392({ type: "month", state: "default" })
-  void v392({ type: "tel", state: "invalid" })
-  void v392({ type: "url", state: "success" })
-  void v392({ type: "search", state: "default" })
-  void v392({ type: "time", state: "invalid" })
-  void v392({  })
-  void v392()
-  const v394: readonly (string)[] = v392.types
-  for (const x395 of v394) {
+  const v387 = v383.isVariant
+  const v388: boolean = v387("lo-tek")
+  const v389 = v270.icon
+  const v390: $index.IconAttributes = v389({ label: "lo-tek" })
+  read_index_IconAttributes(v390)
+  void v389({  })
+  void v389()
+  const v391 = v270.input
+  const v392: $index.InputAttributes = v391({ type: "number", state: "success" })
+  read_index_InputAttributes(v392)
+  void v391({ type: "text", state: "default" })
+  void v391({ type: "password", state: "invalid" })
+  void v391({ type: "email", state: "success" })
+  void v391({ type: "date", state: "default" })
+  void v391({ type: "datetime-local", state: "invalid" })
+  void v391({ type: "week", state: "success" })
+  void v391({ type: "month", state: "default" })
+  void v391({ type: "tel", state: "invalid" })
+  void v391({ type: "url", state: "success" })
+  void v391({ type: "search", state: "default" })
+  void v391({ type: "time", state: "invalid" })
+  void v391({  })
+  void v391()
+  const v393: readonly (string)[] = v391.types
+  for (const x394 of v393) {
   }
-  const v396 = v392.isType
-  const v397: boolean = v396("lo-tek")
-  const v398: readonly (string)[] = v392.states
-  for (const x399 of v398) {
+  const v395 = v391.isType
+  const v396: boolean = v395("lo-tek")
+  const v397: readonly (string)[] = v391.states
+  for (const x398 of v397) {
   }
-  const v400 = v392.isState
-  const v401: boolean = v400("lo-tek")
-  const v402 = v271.label
-  const v403: $index.LabelAttributes = v402({ required: "symbol", optional: false, disabled: false })
-  read_index_LabelAttributes(v403)
-  void v402({ required: "text", optional: true, disabled: true })
-  void v402({  })
-  void v402()
-  const v404: readonly (string)[] = v402.markers
-  for (const x405 of v404) {
+  const v399 = v391.isState
+  const v400: boolean = v399("lo-tek")
+  const v401 = v270.label
+  const v402: $index.LabelAttributes = v401({ required: "symbol", optional: false, disabled: false })
+  read_index_LabelAttributes(v402)
+  void v401({ required: "text", optional: true, disabled: true })
+  void v401({  })
+  void v401()
+  const v403: readonly (string)[] = v401.markers
+  for (const x404 of v403) {
   }
-  const v406 = v402.isMarker
-  const v407: boolean = v406("lo-tek")
-  const v408 = v271.legend
-  const v409: $index.LegendAttributes = v408({ required: "symbol", optional: false, disabled: false })
-  read_index_LegendAttributes(v409)
-  void v408({ required: "text", optional: true, disabled: true })
-  void v408({  })
-  void v408()
-  const v410: readonly (string)[] = v408.markers
-  for (const x411 of v410) {
+  const v405 = v401.isMarker
+  const v406: boolean = v405("lo-tek")
+  const v407 = v270.legend
+  const v408: $index.LegendAttributes = v407({ required: "symbol", optional: false, disabled: false })
+  read_index_LegendAttributes(v408)
+  void v407({ required: "text", optional: true, disabled: true })
+  void v407({  })
+  void v407()
+  const v409: readonly (string)[] = v407.markers
+  for (const x410 of v409) {
   }
-  const v412 = v408.isMarker
-  const v413: boolean = v412("lo-tek")
-  const v414 = v271.link
-  const v415: $index.LinkAttributes = v414({ disabled: false })
-  read_index_LinkAttributes(v415)
-  void v414({ disabled: true })
-  void v414({  })
-  void v414()
-  const v416 = v271.list
-  const v417: $index.ListAttributes = v416({ variant: "default" })
-  read_index_ListAttributes(v417)
-  void v416({ variant: "plain" })
-  void v416({ variant: "divided" })
-  void v416({  })
-  void v416()
-  const v418: readonly (string)[] = v416.variants
-  for (const x419 of v418) {
+  const v411 = v407.isMarker
+  const v412: boolean = v411("lo-tek")
+  const v413 = v270.link
+  const v414: $index.LinkAttributes = v413({ disabled: false })
+  read_index_LinkAttributes(v414)
+  void v413({ disabled: true })
+  void v413({  })
+  void v413()
+  const v415 = v270.list
+  const v416: $index.ListAttributes = v415({ variant: "default" })
+  read_index_ListAttributes(v416)
+  void v415({ variant: "plain" })
+  void v415({ variant: "divided" })
+  void v415({  })
+  void v415()
+  const v417: readonly (string)[] = v415.variants
+  for (const x418 of v417) {
   }
-  const v420 = v416.isVariant
-  const v421: boolean = v420("lo-tek")
-  const v422 = v271.menu
-  const v423: $index.MenuAttributes = v422()
-  read_index_MenuAttributes(v423)
-  const v424: string = v422.group
-  v422.group = "lt-menu__group"
-  const v425 = v271.navigation
-  const v426: $index.NavigationAttributes = v425({ id: "lo-tek", label: "lo-tek", orientation: "horizontal", fold: "md" })
-  read_index_NavigationAttributes(v426)
-  void v425({ id: "lo-tek", label: "lo-tek", orientation: "vertical", fold: "lg" })
-  void v425({ id: "lo-tek", label: "lo-tek" })
-  const v427: string = v425.heading
-  v425.heading = "lt-navigation__heading"
-  const v428: readonly (string)[] = v425.orientations
-  for (const x429 of v428) {
+  const v419 = v415.isVariant
+  const v420: boolean = v419("lo-tek")
+  const v421 = v270.menu
+  const v422: $index.MenuAttributes = v421()
+  read_index_MenuAttributes(v422)
+  const v423: string = v421.group
+  v421.group = "lt-menu__group"
+  const v424 = v270.navigation
+  const v425: $index.NavigationAttributes = v424({ id: "lo-tek", label: "lo-tek", orientation: "horizontal", fold: "md" })
+  read_index_NavigationAttributes(v425)
+  void v424({ id: "lo-tek", label: "lo-tek", orientation: "vertical", fold: "lg" })
+  void v424({ id: "lo-tek", label: "lo-tek" })
+  const v426: string = v424.heading
+  v424.heading = "lt-navigation__heading"
+  const v427: readonly (string)[] = v424.orientations
+  for (const x428 of v427) {
   }
-  const v430 = v425.isOrientation
-  const v431: boolean = v430("lo-tek")
-  const v432: readonly (string)[] = v425.folds
-  for (const x433 of v432) {
+  const v429 = v424.isOrientation
+  const v430: boolean = v429("lo-tek")
+  const v431: readonly (string)[] = v424.folds
+  for (const x432 of v431) {
   }
-  const v434 = v425.isFold
-  const v435: boolean = v434("lo-tek")
-  const v436 = v271.pagination
-  const v437: $index.PaginationAttributes = v436()
-  read_index_PaginationAttributes(v437)
-  const v438: string = v436.gap
-  v436.gap = "lt-pagination__gap"
-  const v439 = v271.paragraph
-  const v440: $index.ParagraphAttributes = v439({ size: "small", variant: "default" })
-  read_index_ParagraphAttributes(v440)
-  void v439({ size: "medium", variant: "muted" })
-  void v439({ size: "large", variant: "lead" })
-  void v439({  })
-  void v439()
-  const v441: readonly (string)[] = v439.sizes
-  for (const x442 of v441) {
+  const v433 = v424.isFold
+  const v434: boolean = v433("lo-tek")
+  const v435 = v270.pagination
+  const v436: $index.PaginationAttributes = v435()
+  read_index_PaginationAttributes(v436)
+  const v437: string = v435.gap
+  v435.gap = "lt-pagination__gap"
+  const v438 = v270.paragraph
+  const v439: $index.ParagraphAttributes = v438({ size: "small", variant: "default" })
+  read_index_ParagraphAttributes(v439)
+  void v438({ size: "medium", variant: "muted" })
+  void v438({ size: "large", variant: "lead" })
+  void v438({  })
+  void v438()
+  const v440: readonly (string)[] = v438.sizes
+  for (const x441 of v440) {
   }
-  const v443 = v439.isSize
-  const v444: boolean = v443("lo-tek")
-  const v445: readonly (string)[] = v439.variants
-  for (const x446 of v445) {
+  const v442 = v438.isSize
+  const v443: boolean = v442("lo-tek")
+  const v444: readonly (string)[] = v438.variants
+  for (const x445 of v444) {
   }
-  const v447 = v439.isVariant
-  const v448: boolean = v447("lo-tek")
-  const v449 = v271.popover
-  const v450: $index.PopoverAttributes = v449({ id: "lo-tek", open: false, placement: "bottom-start", menu: false })
-  read_index_PopoverAttributes(v450)
-  void v449({ id: "lo-tek", open: true, placement: "bottom-end", menu: true })
-  void v449({ id: "lo-tek", open: false, placement: "top-start", menu: false })
-  void v449({ id: "lo-tek", open: true, placement: "top-end", menu: true })
-  void v449({ id: "lo-tek" })
-  const v451 = v449.isPlacement
-  const v452: boolean = v451("lo-tek")
-  const v453 = v271.radio
-  const v454: $index.RadioAttributes = v453({ state: "success" })
-  read_index_RadioAttributes(v454)
-  void v453({ state: "default" })
-  void v453({ state: "invalid" })
-  void v453({  })
-  void v453()
-  const v455: string = v453.row
-  v453.row = "lt-radio-row"
-  const v456: readonly (string)[] = v453.states
-  for (const x457 of v456) {
+  const v446 = v438.isVariant
+  const v447: boolean = v446("lo-tek")
+  const v448 = v270.popover
+  const v449: $index.PopoverAttributes = v448({ id: "lo-tek", open: false, placement: "bottom-start", menu: false })
+  read_index_PopoverAttributes(v449)
+  void v448({ id: "lo-tek", open: true, placement: "bottom-end", menu: true })
+  void v448({ id: "lo-tek", open: false, placement: "top-start", menu: false })
+  void v448({ id: "lo-tek", open: true, placement: "top-end", menu: true })
+  void v448({ id: "lo-tek" })
+  const v450 = v448.isPlacement
+  const v451: boolean = v450("lo-tek")
+  const v452 = v270.radio
+  const v453: $index.RadioAttributes = v452({ state: "success" })
+  read_index_RadioAttributes(v453)
+  void v452({ state: "default" })
+  void v452({ state: "invalid" })
+  void v452({  })
+  void v452()
+  const v454: string = v452.row
+  v452.row = "lt-radio-row"
+  const v455: readonly (string)[] = v452.states
+  for (const x456 of v455) {
   }
-  const v458 = v453.isState
-  const v459: boolean = v458("lo-tek")
-  const v460 = v271.search
-  const v461: $index.SearchAttributes = v460({ state: "success" })
-  read_index_SearchAttributes(v461)
-  void v460({ state: "default" })
-  void v460({ state: "invalid" })
-  void v460({  })
-  void v460()
-  const v462: string = v460.row
-  v460.row = "lt-search-row"
-  const v463: readonly (string)[] = v460.states
-  for (const x464 of v463) {
+  const v457 = v452.isState
+  const v458: boolean = v457("lo-tek")
+  const v459 = v270.search
+  const v460: $index.SearchAttributes = v459({ state: "success" })
+  read_index_SearchAttributes(v460)
+  void v459({ state: "default" })
+  void v459({ state: "invalid" })
+  void v459({  })
+  void v459()
+  const v461: string = v459.row
+  v459.row = "lt-search-row"
+  const v462: readonly (string)[] = v459.states
+  for (const x463 of v462) {
   }
-  const v465 = v460.isState
-  const v466: boolean = v465("lo-tek")
-  const v467 = v271.select
-  const v468: $index.SelectAttributes = v467({ state: "success", picker: "auto" })
-  read_index_SelectAttributes(v468)
-  void v467({ state: "default", picker: "styled" })
-  void v467({ state: "invalid", picker: "auto" })
-  void v467({  })
-  void v467()
-  const v469: readonly (string)[] = v467.states
-  for (const x470 of v469) {
+  const v464 = v459.isState
+  const v465: boolean = v464("lo-tek")
+  const v466 = v270.select
+  const v467: $index.SelectAttributes = v466({ state: "success", picker: "auto" })
+  read_index_SelectAttributes(v467)
+  void v466({ state: "default", picker: "styled" })
+  void v466({ state: "invalid", picker: "auto" })
+  void v466({  })
+  void v466()
+  const v468: readonly (string)[] = v466.states
+  for (const x469 of v468) {
   }
-  const v471 = v467.isState
-  const v472: boolean = v471("lo-tek")
-  const v473: readonly (string)[] = v467.pickers
-  for (const x474 of v473) {
+  const v470 = v466.isState
+  const v471: boolean = v470("lo-tek")
+  const v472: readonly (string)[] = v466.pickers
+  for (const x473 of v472) {
   }
-  const v475 = v467.isPicker
-  const v476: boolean = v475("lo-tek")
-  const v477 = v271.sessionTimeout
-  const v478: $index.SessionTimeoutAttributes = v477({ titleId: "lo-tek", warnAt: 1, expiresAt: 1, activityInterval: 1, descriptionId: "lo-tek" })
-  read_index_SessionTimeoutAttributes(v478)
-  void v477({ titleId: "lo-tek" })
-  const v479: string = v477.dialog
-  v477.dialog = "lt-session-timeout__dialog"
-  const v480: string = v477.title
-  v477.title = "lt-session-timeout__title"
-  const v481: string = v477.text
-  v477.text = "lt-session-timeout__text"
-  const v482: string = v477.count
-  v477.count = "lt-session-timeout__count"
-  const v483: string = v477.description
-  v477.description = "lt-session-timeout__description"
-  const v484: string = v477.actions
-  v477.actions = "lt-session-timeout__actions"
-  const v485 = v271.skeleton
-  const v486: $index.SkeletonAttributes = v485({ variant: "text" })
-  read_index_SkeletonAttributes(v486)
-  void v485({ variant: "circle" })
-  void v485({ variant: "block" })
-  void v485({  })
-  void v485()
-  const v487: readonly (string)[] = v485.variants
-  for (const x488 of v487) {
+  const v474 = v466.isPicker
+  const v475: boolean = v474("lo-tek")
+  const v476 = v270.sessionTimeout
+  const v477: $index.SessionTimeoutAttributes = v476({ titleId: "lo-tek", warnAt: 1, expiresAt: 1, activityInterval: 1, descriptionId: "lo-tek" })
+  read_index_SessionTimeoutAttributes(v477)
+  void v476({ titleId: "lo-tek" })
+  const v478: string = v476.dialog
+  v476.dialog = "lt-session-timeout__dialog"
+  const v479: string = v476.title
+  v476.title = "lt-session-timeout__title"
+  const v480: string = v476.text
+  v476.text = "lt-session-timeout__text"
+  const v481: string = v476.count
+  v476.count = "lt-session-timeout__count"
+  const v482: string = v476.description
+  v476.description = "lt-session-timeout__description"
+  const v483: string = v476.actions
+  v476.actions = "lt-session-timeout__actions"
+  const v484 = v270.skeleton
+  const v485: $index.SkeletonAttributes = v484({ variant: "text" })
+  read_index_SkeletonAttributes(v485)
+  void v484({ variant: "circle" })
+  void v484({ variant: "block" })
+  void v484({  })
+  void v484()
+  const v486: readonly (string)[] = v484.variants
+  for (const x487 of v486) {
   }
-  const v489 = v485.isVariant
-  const v490: boolean = v489("lo-tek")
-  const v491 = v271.skipLink
-  const v492: $index.SkipLinkAttributes = v491()
-  read_index_SkipLinkAttributes(v492)
-  const v493 = v271.progress
-  const v494: $index.ProgressAttributes = v493({ value: 1, max: 1, color: "danger", label: "lo-tek", valueText: "lo-tek" })
-  read_index_ProgressAttributes(v494)
-  void v493({ value: 1, max: 1, color: "warning", label: "lo-tek", valueText: "lo-tek" })
-  void v493({ value: 1, max: 1, color: "success", label: "lo-tek", valueText: "lo-tek" })
-  void v493({  })
-  void v493()
-  const v495: readonly (string)[] = v493.colors
-  for (const x496 of v495) {
+  const v488 = v484.isVariant
+  const v489: boolean = v488("lo-tek")
+  const v490 = v270.skipLink
+  const v491: $index.SkipLinkAttributes = v490()
+  read_index_SkipLinkAttributes(v491)
+  const v492 = v270.progress
+  const v493: $index.ProgressAttributes = v492({ value: 1, max: 1, color: "danger", label: "lo-tek", valueText: "lo-tek" })
+  read_index_ProgressAttributes(v493)
+  void v492({ value: 1, max: 1, color: "warning", label: "lo-tek", valueText: "lo-tek" })
+  void v492({ value: 1, max: 1, color: "success", label: "lo-tek", valueText: "lo-tek" })
+  void v492({  })
+  void v492()
+  const v494: readonly (string)[] = v492.colors
+  for (const x495 of v494) {
   }
-  const v497 = v493.isColor
-  const v498: boolean = v497("lo-tek")
-  const v499 = v271.spinner
-  const v500: $index.SpinnerAttributes = v499({ size: "small", label: "lo-tek" })
-  read_index_SpinnerAttributes(v500)
-  void v499({ size: "medium", label: "lo-tek" })
-  void v499({ size: "large", label: "lo-tek" })
-  void v499({  })
-  void v499()
-  const v501: readonly (string)[] = v499.sizes
-  for (const x502 of v501) {
+  const v496 = v492.isColor
+  const v497: boolean = v496("lo-tek")
+  const v498 = v270.spinner
+  const v499: $index.SpinnerAttributes = v498({ size: "small", label: "lo-tek" })
+  read_index_SpinnerAttributes(v499)
+  void v498({ size: "medium", label: "lo-tek" })
+  void v498({ size: "large", label: "lo-tek" })
+  void v498({  })
+  void v498()
+  const v500: readonly (string)[] = v498.sizes
+  for (const x501 of v500) {
   }
-  const v503 = v499.isSize
-  const v504: boolean = v503("lo-tek")
-  const v505 = v271.srOnly
-  const v506: $index.SrOnlyAttributes = v505()
-  read_index_SrOnlyAttributes(v506)
-  const v507 = v271.steps
-  const v508: $index.StepsAttributes = v507()
-  read_index_StepsAttributes(v508)
-  const v509 = v271.suggestion
-  const v510 = v509({ warning: false, disabled: false, optional: false, invalid: false, error: false, help: false, helpId: "lo-tek", errorId: "lo-tek", warningId: "lo-tek", required: "symbol", describedBy: ["lo-tek"], id: "lo-tek", keys: ["lo-tek"], activeIndex: 1, open: false, pending: false })
-  const v511 = v510.label
-  const v512: string = v511.id
-  v511.id = "lo-tek"
-  const v513: string = v511.class
-  v511.class = "lt-label"
-  const v514: string = v511.for
-  v511.for = "lo-tek"
-  const v515: undefined | string = v511["data-required"]
+  const v502 = v498.isSize
+  const v503: boolean = v502("lo-tek")
+  const v504 = v270.srOnly
+  const v505: $index.SrOnlyAttributes = v504()
+  read_index_SrOnlyAttributes(v505)
+  const v506 = v270.steps
+  const v507: $index.StepsAttributes = v506()
+  read_index_StepsAttributes(v507)
+  const v508 = v270.suggestion
+  const v509 = v508({ warning: false, disabled: false, optional: false, invalid: false, error: false, help: false, helpId: "lo-tek", errorId: "lo-tek", warningId: "lo-tek", required: "symbol", describedBy: ["lo-tek"], id: "lo-tek", keys: ["lo-tek"], activeIndex: 1, open: false, pending: false })
+  const v510 = v509.label
+  const v511: string = v510.id
+  v510.id = "lo-tek"
+  const v512: string = v510.class
+  v510.class = "lt-label"
+  const v513: string = v510.for
+  v510.for = "lo-tek"
+  const v514: undefined | string = v510["data-required"]
+  if (v514 != null) {
+  }
+  v510["data-required"] = "symbol"
+  const v515: undefined | string = v510["data-optional"]
   if (v515 != null) {
   }
-  v511["data-required"] = "symbol"
-  const v516: undefined | string = v511["data-optional"]
+  v510["data-optional"] = ""
+  const v516: undefined | string = v510["aria-disabled"]
   if (v516 != null) {
   }
-  v511["data-optional"] = ""
-  const v517: undefined | string = v511["aria-disabled"]
-  if (v517 != null) {
+  v510["aria-disabled"] = "true"
+  v509.label = v509.label
+  const v517 = v509.control
+  const v518: string = v517.class
+  v517.class = "lt-input"
+  const v519: string = v517.type
+  v517.type = "text"
+  const v520: string = v517.role
+  v517.role = "combobox"
+  const v521: string = v517.autocomplete
+  v517.autocomplete = "off"
+  const v522: string = v517["aria-expanded"]
+  v517["aria-expanded"] = "true"
+  const v523: string = v517["aria-controls"]
+  v517["aria-controls"] = "lo-tek"
+  const v524: string = v517["aria-describedby"]
+  v517["aria-describedby"] = "lo-tek"
+  const v525: string = v517["aria-autocomplete"]
+  v517["aria-autocomplete"] = "list"
+  const v526: undefined | string = v517["aria-activedescendant"]
+  if (v526 != null) {
   }
-  v511["aria-disabled"] = "true"
-  v510.label = v510.label
-  const v518 = v510.control
-  const v519: string = v518.class
-  v518.class = "lt-input"
-  const v520: string = v518.type
-  v518.type = "text"
-  const v521: string = v518.role
-  v518.role = "combobox"
-  const v522: string = v518.autocomplete
-  v518.autocomplete = "off"
-  const v523: string = v518["aria-expanded"]
-  v518["aria-expanded"] = "true"
-  const v524: string = v518["aria-controls"]
-  v518["aria-controls"] = "lo-tek"
-  const v525: string = v518["aria-describedby"]
-  v518["aria-describedby"] = "lo-tek"
-  const v526: string = v518["aria-autocomplete"]
-  v518["aria-autocomplete"] = "list"
-  const v527: undefined | string = v518["aria-activedescendant"]
-  if (v527 != null) {
+  v517["aria-activedescendant"] = "lo-tek"
+  const v527: string = v517.id
+  v517.id = "lo-tek"
+  const v528: undefined | string = v517["aria-invalid"]
+  if (v528 != null) {
   }
-  v518["aria-activedescendant"] = "lo-tek"
-  const v528: string = v518.id
-  v518.id = "lo-tek"
-  const v529: undefined | string = v518["aria-invalid"]
+  v517["aria-invalid"] = "true"
+  const v529: undefined | string = v517["data-state"]
   if (v529 != null) {
   }
-  v518["aria-invalid"] = "true"
-  const v530: undefined | string = v518["data-state"]
+  v517["data-state"] = "invalid"
+  const v530: undefined | boolean = v517.disabled
   if (v530 != null) {
   }
-  v518["data-state"] = "invalid"
-  const v531: undefined | boolean = v518.disabled
-  if (v531 != null) {
+  v517.disabled = true
+  v509.control = v509.control
+  const v531 = v509.list
+  const v532: string = v531.class
+  v531.class = "lt-suggestion__list"
+  const v533: string = v531.id
+  v531.id = "lo-tek"
+  const v534: string = v531.role
+  v531.role = "listbox"
+  const v535: string = v531.tabindex
+  v531.tabindex = "-1"
+  const v536: string = v531["aria-labelledby"]
+  v531["aria-labelledby"] = "lo-tek"
+  const v537: string = v531.popover
+  v531.popover = "manual"
+  const v538: undefined | boolean = v531.hidden
+  if (v538 != null) {
   }
-  v518.disabled = true
-  v510.control = v510.control
-  const v532 = v510.list
-  const v533: string = v532.class
-  v532.class = "lt-suggestion__list"
-  const v534: string = v532.id
-  v532.id = "lo-tek"
-  const v535: string = v532.role
-  v532.role = "listbox"
-  const v536: string = v532.tabindex
-  v532.tabindex = "-1"
-  const v537: string = v532["aria-labelledby"]
-  v532["aria-labelledby"] = "lo-tek"
-  const v538: string = v532.popover
-  v532.popover = "manual"
-  const v539: undefined | boolean = v532.hidden
+  v531.hidden = true
+  const v539: undefined | string = v531["aria-busy"]
   if (v539 != null) {
   }
-  v532.hidden = true
-  const v540: undefined | string = v532["aria-busy"]
-  if (v540 != null) {
+  v531["aria-busy"] = "true"
+  v509.list = v509.list
+  const v540 = v509.options
+  v509.options = v509.options
+  const v541 = v509.empty
+  const v542: string = v541.class
+  v541.class = "lt-suggestion__empty"
+  const v543: string = v541.popover
+  v541.popover = "manual"
+  const v544: undefined | boolean = v541.hidden
+  if (v544 != null) {
   }
-  v532["aria-busy"] = "true"
-  v510.list = v510.list
-  const v541 = v510.options
-  v510.options = v510.options
-  const v542 = v510.empty
-  const v543: string = v542.class
-  v542.class = "lt-suggestion__empty"
-  const v544: string = v542.popover
-  v542.popover = "manual"
-  const v545: undefined | boolean = v542.hidden
-  if (v545 != null) {
+  v541.hidden = true
+  v509.empty = v509.empty
+  const v545 = v509.status
+  const v546: string = v545.class
+  v545.class = "lt-sr-only"
+  const v547: string = v545.id
+  v545.id = "lo-tek"
+  const v548: string = v545.role
+  v545.role = "status"
+  v509.status = v509.status
+  const v549 = v509.value
+  const v550: string = v549.class
+  v549.class = "lt-suggestion__value"
+  const v551: string = v549.type
+  v549.type = "hidden"
+  v509.value = v509.value
+  const v552 = v509.help
+  const v553: string = v552.id
+  v552.id = "lo-tek"
+  v509.help = v509.help
+  const v554 = v509.error
+  const v555: string = v554.id
+  v554.id = "lo-tek"
+  const v556: undefined | boolean = v554.hidden
+  if (v556 != null) {
   }
-  v542.hidden = true
-  v510.empty = v510.empty
-  const v546 = v510.status
-  const v547: string = v546.class
-  v546.class = "lt-sr-only"
-  const v548: string = v546.id
-  v546.id = "lo-tek"
-  const v549: string = v546.role
-  v546.role = "status"
-  v510.status = v510.status
-  const v550 = v510.value
-  const v551: string = v550.class
-  v550.class = "lt-suggestion__value"
-  const v552: string = v550.type
-  v550.type = "hidden"
-  v510.value = v510.value
-  const v553 = v510.help
-  const v554: string = v553.id
-  v553.id = "lo-tek"
-  v510.help = v510.help
-  const v555 = v510.error
-  const v556: string = v555.id
-  v555.id = "lo-tek"
-  const v557: undefined | boolean = v555.hidden
-  if (v557 != null) {
+  v554.hidden = true
+  v509.error = v509.error
+  const v557 = v509.warning
+  const v558: string = v557.id
+  v557.id = "lo-tek"
+  v509.warning = v509.warning
+  const v559: string = v509.state
+  v509.state = "success"
+  void v508({ warning: true, disabled: true, optional: true, invalid: true, error: true, help: true, helpId: "lo-tek", errorId: "lo-tek", warningId: "lo-tek", required: "text", describedBy: ["lo-tek"], id: "lo-tek", keys: ["lo-tek"], activeIndex: 1, open: true, pending: true })
+  void v508({ id: "lo-tek" })
+  const v560 = v270.switchControl
+  const v561: $index.SwitchAttributes = v560({ disabled: false })
+  read_index_SwitchAttributes(v561)
+  void v560({ disabled: true })
+  void v560({  })
+  void v560()
+  const v562: string = v560.row
+  v560.row = "lt-switch-row"
+  const v563 = v270.tabs
+  const v564: $index.TabsAttributes = v563({ id: "lo-tek", keys: ["lo-tek"], label: "lo-tek" })
+  read_index_TabsAttributes(v564)
+  const v565 = v270.toast
+  const v566: $index.ToastAttributes = v565({ closeLabel: "lo-tek" })
+  read_index_ToastAttributes(v566)
+  void v565({  })
+  void v565()
+  const v567 = v270.toggleGroup
+  const v568: $index.ToggleGroupAttributes = v567()
+  read_index_ToggleGroupAttributes(v568)
+  const v569: string = v567.option
+  v567.option = "lt-toggle-group__option"
+  const v570 = v270.tooltip
+  const v571: $index.TooltipAttributes = v570()
+  read_index_TooltipAttributes(v571)
+  const v572: string = v570.bubble
+  v570.bubble = "lt-tooltip__bubble"
+  const v573 = v270.table
+  const v574: $index.TableAttributes = v573({ variant: "default", hoverable: false, density: "default", sticky: false })
+  read_index_TableAttributes(v574)
+  void v573({ variant: "striped", hoverable: true, density: "compact", sticky: true })
+  void v573({  })
+  void v573()
+  const v575: string = v573.select
+  v573.select = "lt-table__select"
+  const v576: string = v573.opener
+  v573.opener = "lt-table__opener"
+  const v577: string = v573.content
+  v573.content = "lt-table__content"
+  const v578: readonly (string)[] = v573.densities
+  for (const x579 of v578) {
   }
-  v555.hidden = true
-  v510.error = v510.error
-  const v558 = v510.warning
-  const v559: string = v558.id
-  v558.id = "lo-tek"
-  v510.warning = v510.warning
-  const v560: string = v510.state
-  v510.state = "success"
-  void v509({ warning: true, disabled: true, optional: true, invalid: true, error: true, help: true, helpId: "lo-tek", errorId: "lo-tek", warningId: "lo-tek", required: "text", describedBy: ["lo-tek"], id: "lo-tek", keys: ["lo-tek"], activeIndex: 1, open: true, pending: true })
-  void v509({ id: "lo-tek" })
-  const v561 = v271.switchControl
-  const v562: $index.SwitchAttributes = v561({ disabled: false })
-  read_index_SwitchAttributes(v562)
-  void v561({ disabled: true })
-  void v561({  })
-  void v561()
-  const v563: string = v561.row
-  v561.row = "lt-switch-row"
-  const v564 = v271.tabs
-  const v565: $index.TabsAttributes = v564({ id: "lo-tek", keys: ["lo-tek"], label: "lo-tek" })
-  read_index_TabsAttributes(v565)
-  const v566 = v271.toast
-  const v567: $index.ToastAttributes = v566({ closeLabel: "lo-tek" })
-  read_index_ToastAttributes(v567)
-  void v566({  })
-  void v566()
-  const v568 = v271.toggleGroup
-  const v569: $index.ToggleGroupAttributes = v568()
-  read_index_ToggleGroupAttributes(v569)
-  const v570: string = v568.option
-  v568.option = "lt-toggle-group__option"
-  const v571 = v271.tooltip
-  const v572: $index.TooltipAttributes = v571()
-  read_index_TooltipAttributes(v572)
-  const v573: string = v571.bubble
-  v571.bubble = "lt-tooltip__bubble"
-  const v574 = v271.table
-  const v575: $index.TableAttributes = v574({ variant: "default", hoverable: false, density: "default", sticky: false })
-  read_index_TableAttributes(v575)
-  void v574({ variant: "striped", hoverable: true, density: "compact", sticky: true })
-  void v574({  })
-  void v574()
-  const v576: string = v574.select
-  v574.select = "lt-table__select"
-  const v577: string = v574.opener
-  v574.opener = "lt-table__opener"
-  const v578: string = v574.content
-  v574.content = "lt-table__content"
-  const v579: readonly (string)[] = v574.densities
-  for (const x580 of v579) {
+  const v580 = v573.isDensity
+  const v581: boolean = v580("lo-tek")
+  const v582: readonly (string)[] = v573.variants
+  for (const x583 of v582) {
   }
-  const v581 = v574.isDensity
-  const v582: boolean = v581("lo-tek")
-  const v583: readonly (string)[] = v574.variants
-  for (const x584 of v583) {
+  const v584 = v573.isVariant
+  const v585: boolean = v584("lo-tek")
+  const v586 = v270.tableScroll
+  const v587: $index.TableScrollAttributes = v586({ label: "lo-tek", axis: "inline" })
+  read_index_TableScrollAttributes(v587)
+  void v586({ label: "lo-tek", axis: "both" })
+  void v586({ label: "lo-tek" })
+  const v588: readonly (string)[] = v586.axes
+  for (const x589 of v588) {
   }
-  const v585 = v574.isVariant
-  const v586: boolean = v585("lo-tek")
-  const v587 = v271.tableScroll
-  const v588: $index.TableScrollAttributes = v587({ label: "lo-tek", axis: "inline" })
-  read_index_TableScrollAttributes(v588)
-  void v587({ label: "lo-tek", axis: "both" })
-  void v587({ label: "lo-tek" })
-  const v589: readonly (string)[] = v587.axes
-  for (const x590 of v589) {
+  const v590 = v586.isAxis
+  const v591: boolean = v590("lo-tek")
+  const v592 = v270.tableSort
+  const v593: $index.TableSortAttributes = v592({ direction: "ascending", link: false })
+  read_index_TableSortAttributes(v593)
+  void v592({ direction: "descending", link: true })
+  void v592({  })
+  void v592()
+  const v594 = v592.isDirection
+  const v595: boolean = v594("lo-tek")
+  const v596 = v270.tag
+  const v597: $index.TagAttributes = v596({ variant: "outline", selectable: false })
+  read_index_TagAttributes(v597)
+  void v596({ variant: "filled", selectable: true })
+  void v596({  })
+  void v596()
+  const v598: readonly (string)[] = v596.variants
+  for (const x599 of v598) {
   }
-  const v591 = v587.isAxis
-  const v592: boolean = v591("lo-tek")
-  const v593 = v271.tableSort
-  const v594: $index.TableSortAttributes = v593({ direction: "ascending", link: false })
-  read_index_TableSortAttributes(v594)
-  void v593({ direction: "descending", link: true })
-  void v593({  })
-  void v593()
-  const v595 = v593.isDirection
-  const v596: boolean = v595("lo-tek")
-  const v597 = v271.tag
-  const v598: $index.TagAttributes = v597({ variant: "outline", selectable: false })
-  read_index_TagAttributes(v598)
-  void v597({ variant: "filled", selectable: true })
-  void v597({  })
-  void v597()
-  const v599: readonly (string)[] = v597.variants
-  for (const x600 of v599) {
+  const v600 = v596.isVariant
+  const v601: boolean = v600("lo-tek")
+  const v602 = v270.term
+  const v603: $index.TermAttributes = v602({ id: "lo-tek" })
+  read_index_TermAttributes(v603)
+  const v604 = v270.textarea
+  const v605: $index.TextareaAttributes = v604({ state: "success" })
+  read_index_TextareaAttributes(v605)
+  void v604({ state: "default" })
+  void v604({ state: "invalid" })
+  void v604({  })
+  void v604()
+  const v606: readonly (string)[] = v604.states
+  for (const x607 of v606) {
   }
-  const v601 = v597.isVariant
-  const v602: boolean = v601("lo-tek")
-  const v603 = v271.term
-  const v604: $index.TermAttributes = v603({ id: "lo-tek" })
-  read_index_TermAttributes(v604)
-  const v605 = v271.textarea
-  const v606: $index.TextareaAttributes = v605({ state: "success" })
-  read_index_TextareaAttributes(v606)
-  void v605({ state: "default" })
-  void v605({ state: "invalid" })
-  void v605({  })
-  void v605()
-  const v607: readonly (string)[] = v605.states
-  for (const x608 of v607) {
+  const v608 = v604.isState
+  const v609: boolean = v608("lo-tek")
+  const v610 = v270.setAttributes
+  void v610(given<Element>(), { "lo-tek": "lo-tek" })
+  void v610(given<Element>(), { "lo-tek": false })
+  void v610(given<Element>(), { "lo-tek": true })
+  void v610(given<Element>(), {  })
+  void v610(given<Element>())
+  const v611 = v270.toHtml
+  const v612: string = v611({ "lo-tek": "lo-tek" })
+  void v611({ "lo-tek": 1 })
+  void v611({ "lo-tek": false })
+  void v611({ "lo-tek": true })
+  void v611({  })
+  void v611()
+  const v613: readonly (string)[] = v270.states
+  for (const x614 of v613) {
   }
-  const v609 = v605.isState
-  const v610: boolean = v609("lo-tek")
-  const v611 = v271.setAttributes
-  void v611(given<Element>(), { "lo-tek": "lo-tek" })
-  void v611(given<Element>(), { "lo-tek": false })
-  void v611(given<Element>(), { "lo-tek": true })
-  void v611(given<Element>(), {  })
-  void v611(given<Element>())
-  const v612 = v271.toHtml
-  const v613: string = v612({ "lo-tek": "lo-tek" })
-  void v612({ "lo-tek": 1 })
-  void v612({ "lo-tek": false })
-  void v612({ "lo-tek": true })
-  void v612({  })
-  void v612()
-  const v614: readonly (string)[] = v271.states
-  for (const x615 of v614) {
+  const v615 = v270.isState
+  const v616: boolean = v615("lo-tek")
+  const v617: readonly (string)[] = v270.markers
+  for (const x618 of v617) {
   }
-  const v616 = v271.isState
-  const v617: boolean = v616("lo-tek")
-  const v618: readonly (string)[] = v271.markers
-  for (const x619 of v618) {
-  }
-  const v620 = v271.isMarker
-  const v621: boolean = v620("lo-tek")
+  const v619 = v270.isMarker
+  const v620: boolean = v619("lo-tek")
 }
 /* menu */ {
-  const v622 = $index.menu
-  const v623: $index.MenuAttributes = v622()
-  read_index_MenuAttributes(v623)
-  const v624: string = v622.group
-  v622.group = "lt-menu__group"
+  const v621 = $index.menu
+  const v622: $index.MenuAttributes = v621()
+  read_index_MenuAttributes(v622)
+  const v623: string = v621.group
+  v621.group = "lt-menu__group"
 }
 /* navigation */ {
-  const v625 = $index.navigation
-  const v626: $index.NavigationAttributes = v625({ id: "lo-tek", label: "lo-tek", orientation: "horizontal", fold: "md" })
-  read_index_NavigationAttributes(v626)
-  void v625({ id: "lo-tek", label: "lo-tek", orientation: "vertical", fold: "lg" })
-  void v625({ id: "lo-tek", label: "lo-tek" })
-  const v627: string = v625.heading
-  v625.heading = "lt-navigation__heading"
-  const v628: readonly (string)[] = v625.orientations
-  for (const x629 of v628) {
+  const v624 = $index.navigation
+  const v625: $index.NavigationAttributes = v624({ id: "lo-tek", label: "lo-tek", orientation: "horizontal", fold: "md" })
+  read_index_NavigationAttributes(v625)
+  void v624({ id: "lo-tek", label: "lo-tek", orientation: "vertical", fold: "lg" })
+  void v624({ id: "lo-tek", label: "lo-tek" })
+  const v626: string = v624.heading
+  v624.heading = "lt-navigation__heading"
+  const v627: readonly (string)[] = v624.orientations
+  for (const x628 of v627) {
   }
-  const v630 = v625.isOrientation
-  const v631: boolean = v630("lo-tek")
-  const v632: readonly (string)[] = v625.folds
-  for (const x633 of v632) {
+  const v629 = v624.isOrientation
+  const v630: boolean = v629("lo-tek")
+  const v631: readonly (string)[] = v624.folds
+  for (const x632 of v631) {
   }
-  const v634 = v625.isFold
-  const v635: boolean = v634("lo-tek")
+  const v633 = v624.isFold
+  const v634: boolean = v633("lo-tek")
 }
 /* pagination */ {
-  const v636 = $index.pagination
-  const v637: $index.PaginationAttributes = v636()
-  read_index_PaginationAttributes(v637)
-  const v638: string = v636.gap
-  v636.gap = "lt-pagination__gap"
+  const v635 = $index.pagination
+  const v636: $index.PaginationAttributes = v635()
+  read_index_PaginationAttributes(v636)
+  const v637: string = v635.gap
+  v635.gap = "lt-pagination__gap"
 }
 /* paragraph */ {
-  const v639 = $index.paragraph
-  const v640: $index.ParagraphAttributes = v639({ size: "small", variant: "default" })
-  read_index_ParagraphAttributes(v640)
-  void v639({ size: "medium", variant: "muted" })
-  void v639({ size: "large", variant: "lead" })
-  void v639({  })
-  void v639()
-  const v641: readonly (string)[] = v639.sizes
-  for (const x642 of v641) {
+  const v638 = $index.paragraph
+  const v639: $index.ParagraphAttributes = v638({ size: "small", variant: "default" })
+  read_index_ParagraphAttributes(v639)
+  void v638({ size: "medium", variant: "muted" })
+  void v638({ size: "large", variant: "lead" })
+  void v638({  })
+  void v638()
+  const v640: readonly (string)[] = v638.sizes
+  for (const x641 of v640) {
   }
-  const v643 = v639.isSize
-  const v644: boolean = v643("lo-tek")
-  const v645: readonly (string)[] = v639.variants
-  for (const x646 of v645) {
+  const v642 = v638.isSize
+  const v643: boolean = v642("lo-tek")
+  const v644: readonly (string)[] = v638.variants
+  for (const x645 of v644) {
   }
-  const v647 = v639.isVariant
-  const v648: boolean = v647("lo-tek")
+  const v646 = v638.isVariant
+  const v647: boolean = v646("lo-tek")
 }
 /* popover */ {
-  const v649 = $index.popover
-  const v650: $index.PopoverAttributes = v649({ id: "lo-tek", open: false, placement: "bottom-start", menu: false })
-  read_index_PopoverAttributes(v650)
-  void v649({ id: "lo-tek", open: true, placement: "bottom-end", menu: true })
-  void v649({ id: "lo-tek", open: false, placement: "top-start", menu: false })
-  void v649({ id: "lo-tek", open: true, placement: "top-end", menu: true })
-  void v649({ id: "lo-tek" })
-  const v651 = v649.isPlacement
-  const v652: boolean = v651("lo-tek")
+  const v648 = $index.popover
+  const v649: $index.PopoverAttributes = v648({ id: "lo-tek", open: false, placement: "bottom-start", menu: false })
+  read_index_PopoverAttributes(v649)
+  void v648({ id: "lo-tek", open: true, placement: "bottom-end", menu: true })
+  void v648({ id: "lo-tek", open: false, placement: "top-start", menu: false })
+  void v648({ id: "lo-tek", open: true, placement: "top-end", menu: true })
+  void v648({ id: "lo-tek" })
+  const v650 = v648.isPlacement
+  const v651: boolean = v650("lo-tek")
 }
 /* progress */ {
-  const v653 = $index.progress
-  const v654: $index.ProgressAttributes = v653({ value: 1, max: 1, color: "danger", label: "lo-tek", valueText: "lo-tek" })
-  read_index_ProgressAttributes(v654)
-  void v653({ value: 1, max: 1, color: "warning", label: "lo-tek", valueText: "lo-tek" })
-  void v653({ value: 1, max: 1, color: "success", label: "lo-tek", valueText: "lo-tek" })
-  void v653({  })
-  void v653()
-  const v655: readonly (string)[] = v653.colors
-  for (const x656 of v655) {
+  const v652 = $index.progress
+  const v653: $index.ProgressAttributes = v652({ value: 1, max: 1, color: "danger", label: "lo-tek", valueText: "lo-tek" })
+  read_index_ProgressAttributes(v653)
+  void v652({ value: 1, max: 1, color: "warning", label: "lo-tek", valueText: "lo-tek" })
+  void v652({ value: 1, max: 1, color: "success", label: "lo-tek", valueText: "lo-tek" })
+  void v652({  })
+  void v652()
+  const v654: readonly (string)[] = v652.colors
+  for (const x655 of v654) {
   }
-  const v657 = v653.isColor
-  const v658: boolean = v657("lo-tek")
+  const v656 = v652.isColor
+  const v657: boolean = v656("lo-tek")
 }
 /* radio */ {
-  const v659 = $index.radio
-  const v660: $index.RadioAttributes = v659({ state: "success" })
-  read_index_RadioAttributes(v660)
-  void v659({ state: "default" })
-  void v659({ state: "invalid" })
-  void v659({  })
-  void v659()
-  const v661: string = v659.row
-  v659.row = "lt-radio-row"
-  const v662: readonly (string)[] = v659.states
-  for (const x663 of v662) {
+  const v658 = $index.radio
+  const v659: $index.RadioAttributes = v658({ state: "success" })
+  read_index_RadioAttributes(v659)
+  void v658({ state: "default" })
+  void v658({ state: "invalid" })
+  void v658({  })
+  void v658()
+  const v660: string = v658.row
+  v658.row = "lt-radio-row"
+  const v661: readonly (string)[] = v658.states
+  for (const x662 of v661) {
   }
-  const v664 = v659.isState
-  const v665: boolean = v664("lo-tek")
+  const v663 = v658.isState
+  const v664: boolean = v663("lo-tek")
 }
 /* reportFailure */ {
-  const v666 = $index.reportFailure
-  const v667: Promise<void> = v666(given<Element>())
-  void v667.then((x668) => {
-    const v669: void = x668
+  const v665 = $index.reportFailure
+  const v666: Promise<void> = v665(given<Element>())
+  void v666.then((x667) => {
+    const v668: void = x667
   })
 }
 /* reportSuccess */ {
-  const v670 = $index.reportSuccess
-  const v671: Promise<void> = v670(given<Element>())
-  void v671.then((x672) => {
-    const v673: void = x672
+  const v669 = $index.reportSuccess
+  const v670: Promise<void> = v669(given<Element>())
+  void v670.then((x671) => {
+    const v672: void = x671
   })
 }
 /* resetSession */ {
-  const v674 = $index.resetSession
-  const v675: Promise<void> = v674(given<Element>())
-  void v675.then((x676) => {
-    const v677: void = x676
+  const v673 = $index.resetSession
+  const v674: Promise<void> = v673(given<Element>())
+  void v674.then((x675) => {
+    const v676: void = x675
   })
 }
 /* search */ {
-  const v678 = $index.search
-  const v679: $index.SearchAttributes = v678({ state: "success" })
-  read_index_SearchAttributes(v679)
-  void v678({ state: "default" })
-  void v678({ state: "invalid" })
-  void v678({  })
-  void v678()
-  const v680: string = v678.row
-  v678.row = "lt-search-row"
-  const v681: readonly (string)[] = v678.states
-  for (const x682 of v681) {
+  const v677 = $index.search
+  const v678: $index.SearchAttributes = v677({ state: "success" })
+  read_index_SearchAttributes(v678)
+  void v677({ state: "default" })
+  void v677({ state: "invalid" })
+  void v677({  })
+  void v677()
+  const v679: string = v677.row
+  v677.row = "lt-search-row"
+  const v680: readonly (string)[] = v677.states
+  for (const x681 of v680) {
   }
-  const v683 = v678.isState
-  const v684: boolean = v683("lo-tek")
+  const v682 = v677.isState
+  const v683: boolean = v682("lo-tek")
 }
 /* select */ {
-  const v685 = $index.select
-  const v686: $index.SelectAttributes = v685({ state: "success", picker: "auto" })
-  read_index_SelectAttributes(v686)
-  void v685({ state: "default", picker: "styled" })
-  void v685({ state: "invalid", picker: "auto" })
-  void v685({  })
-  void v685()
-  const v687: readonly (string)[] = v685.states
-  for (const x688 of v687) {
+  const v684 = $index.select
+  const v685: $index.SelectAttributes = v684({ state: "success", picker: "auto" })
+  read_index_SelectAttributes(v685)
+  void v684({ state: "default", picker: "styled" })
+  void v684({ state: "invalid", picker: "auto" })
+  void v684({  })
+  void v684()
+  const v686: readonly (string)[] = v684.states
+  for (const x687 of v686) {
   }
-  const v689 = v685.isState
-  const v690: boolean = v689("lo-tek")
-  const v691: readonly (string)[] = v685.pickers
-  for (const x692 of v691) {
+  const v688 = v684.isState
+  const v689: boolean = v688("lo-tek")
+  const v690: readonly (string)[] = v684.pickers
+  for (const x691 of v690) {
   }
-  const v693 = v685.isPicker
-  const v694: boolean = v693("lo-tek")
+  const v692 = v684.isPicker
+  const v693: boolean = v692("lo-tek")
 }
 /* sessionTimeout */ {
-  const v695 = $index.sessionTimeout
-  const v696: $index.SessionTimeoutAttributes = v695({ titleId: "lo-tek", warnAt: 1, expiresAt: 1, activityInterval: 1, descriptionId: "lo-tek" })
-  read_index_SessionTimeoutAttributes(v696)
-  void v695({ titleId: "lo-tek" })
-  const v697: string = v695.dialog
-  v695.dialog = "lt-session-timeout__dialog"
-  const v698: string = v695.title
-  v695.title = "lt-session-timeout__title"
-  const v699: string = v695.text
-  v695.text = "lt-session-timeout__text"
-  const v700: string = v695.count
-  v695.count = "lt-session-timeout__count"
-  const v701: string = v695.description
-  v695.description = "lt-session-timeout__description"
-  const v702: string = v695.actions
-  v695.actions = "lt-session-timeout__actions"
+  const v694 = $index.sessionTimeout
+  const v695: $index.SessionTimeoutAttributes = v694({ titleId: "lo-tek", warnAt: 1, expiresAt: 1, activityInterval: 1, descriptionId: "lo-tek" })
+  read_index_SessionTimeoutAttributes(v695)
+  void v694({ titleId: "lo-tek" })
+  const v696: string = v694.dialog
+  v694.dialog = "lt-session-timeout__dialog"
+  const v697: string = v694.title
+  v694.title = "lt-session-timeout__title"
+  const v698: string = v694.text
+  v694.text = "lt-session-timeout__text"
+  const v699: string = v694.count
+  v694.count = "lt-session-timeout__count"
+  const v700: string = v694.description
+  v694.description = "lt-session-timeout__description"
+  const v701: string = v694.actions
+  v694.actions = "lt-session-timeout__actions"
 }
 /* setAttributes */ {
-  const v703 = $index.setAttributes
-  void v703(given<Element>(), { "lo-tek": "lo-tek" })
-  void v703(given<Element>(), { "lo-tek": false })
-  void v703(given<Element>(), { "lo-tek": true })
-  void v703(given<Element>(), {  })
-  void v703(given<Element>())
+  const v702 = $index.setAttributes
+  void v702(given<Element>(), { "lo-tek": "lo-tek" })
+  void v702(given<Element>(), { "lo-tek": false })
+  void v702(given<Element>(), { "lo-tek": true })
+  void v702(given<Element>(), {  })
+  void v702(given<Element>())
 }
 /* showToast */ {
-  const v704 = $index.showToast
-  const v705: Promise<HTMLElement> = v704(given<Element>(), "lo-tek", { color: "neutral", duration: 1, closeLabel: "lo-tek" })
-  void v705.then((x706) => {
-    const v707: HTMLElement = x706
+  const v703 = $index.showToast
+  const v704: Promise<HTMLElement> = v703(given<Element>(), "lo-tek", { color: "neutral", duration: 1, closeLabel: "lo-tek" })
+  void v704.then((x705) => {
+    const v706: HTMLElement = x705
   })
-  void v704(given<Element>(), "lo-tek", { color: "danger", duration: 1, closeLabel: "lo-tek" })
-  void v704(given<Element>(), "lo-tek", { color: "warning", duration: 1, closeLabel: "lo-tek" })
-  void v704(given<Element>(), "lo-tek", { color: "success", duration: 1, closeLabel: "lo-tek" })
-  void v704(given<Element>(), "lo-tek", {  })
-  void v704(given<Element>(), "lo-tek")
+  void v703(given<Element>(), "lo-tek", { color: "danger", duration: 1, closeLabel: "lo-tek" })
+  void v703(given<Element>(), "lo-tek", { color: "warning", duration: 1, closeLabel: "lo-tek" })
+  void v703(given<Element>(), "lo-tek", { color: "success", duration: 1, closeLabel: "lo-tek" })
+  void v703(given<Element>(), "lo-tek", {  })
+  void v703(given<Element>(), "lo-tek")
 }
 /* skeleton */ {
-  const v708 = $index.skeleton
-  const v709: $index.SkeletonAttributes = v708({ variant: "text" })
-  read_index_SkeletonAttributes(v709)
-  void v708({ variant: "circle" })
-  void v708({ variant: "block" })
-  void v708({  })
-  void v708()
-  const v710: readonly (string)[] = v708.variants
-  for (const x711 of v710) {
+  const v707 = $index.skeleton
+  const v708: $index.SkeletonAttributes = v707({ variant: "text" })
+  read_index_SkeletonAttributes(v708)
+  void v707({ variant: "circle" })
+  void v707({ variant: "block" })
+  void v707({  })
+  void v707()
+  const v709: readonly (string)[] = v707.variants
+  for (const x710 of v709) {
   }
-  const v712 = v708.isVariant
-  const v713: boolean = v712("lo-tek")
+  const v711 = v707.isVariant
+  const v712: boolean = v711("lo-tek")
 }
 /* skipLink */ {
-  const v714 = $index.skipLink
-  const v715: $index.SkipLinkAttributes = v714()
-  read_index_SkipLinkAttributes(v715)
+  const v713 = $index.skipLink
+  const v714: $index.SkipLinkAttributes = v713()
+  read_index_SkipLinkAttributes(v714)
 }
 /* spinner */ {
-  const v716 = $index.spinner
-  const v717: $index.SpinnerAttributes = v716({ size: "small", label: "lo-tek" })
-  read_index_SpinnerAttributes(v717)
-  void v716({ size: "medium", label: "lo-tek" })
-  void v716({ size: "large", label: "lo-tek" })
-  void v716({  })
-  void v716()
-  const v718: readonly (string)[] = v716.sizes
-  for (const x719 of v718) {
+  const v715 = $index.spinner
+  const v716: $index.SpinnerAttributes = v715({ size: "small", label: "lo-tek" })
+  read_index_SpinnerAttributes(v716)
+  void v715({ size: "medium", label: "lo-tek" })
+  void v715({ size: "large", label: "lo-tek" })
+  void v715({  })
+  void v715()
+  const v717: readonly (string)[] = v715.sizes
+  for (const x718 of v717) {
   }
-  const v720 = v716.isSize
-  const v721: boolean = v720("lo-tek")
+  const v719 = v715.isSize
+  const v720: boolean = v719("lo-tek")
 }
 /* srOnly */ {
-  const v722 = $index.srOnly
-  const v723: $index.SrOnlyAttributes = v722()
-  read_index_SrOnlyAttributes(v723)
+  const v721 = $index.srOnly
+  const v722: $index.SrOnlyAttributes = v721()
+  read_index_SrOnlyAttributes(v722)
 }
 /* steps */ {
-  const v724 = $index.steps
-  const v725: $index.StepsAttributes = v724()
-  read_index_StepsAttributes(v725)
+  const v723 = $index.steps
+  const v724: $index.StepsAttributes = v723()
+  read_index_StepsAttributes(v724)
 }
 /* suggestion */ {
-  const v726 = $index.suggestion
-  const v727 = v726({ warning: false, disabled: false, optional: false, invalid: false, error: false, help: false, helpId: "lo-tek", errorId: "lo-tek", warningId: "lo-tek", required: "symbol", describedBy: ["lo-tek"], id: "lo-tek", keys: ["lo-tek"], activeIndex: 1, open: false, pending: false })
-  const v728 = v727.label
-  const v729: string = v728.id
-  v728.id = "lo-tek"
-  const v730: string = v728.class
-  v728.class = "lt-label"
-  const v731: string = v728.for
-  v728.for = "lo-tek"
-  const v732: undefined | string = v728["data-required"]
+  const v725 = $index.suggestion
+  const v726 = v725({ warning: false, disabled: false, optional: false, invalid: false, error: false, help: false, helpId: "lo-tek", errorId: "lo-tek", warningId: "lo-tek", required: "symbol", describedBy: ["lo-tek"], id: "lo-tek", keys: ["lo-tek"], activeIndex: 1, open: false, pending: false })
+  const v727 = v726.label
+  const v728: string = v727.id
+  v727.id = "lo-tek"
+  const v729: string = v727.class
+  v727.class = "lt-label"
+  const v730: string = v727.for
+  v727.for = "lo-tek"
+  const v731: undefined | string = v727["data-required"]
+  if (v731 != null) {
+  }
+  v727["data-required"] = "symbol"
+  const v732: undefined | string = v727["data-optional"]
   if (v732 != null) {
   }
-  v728["data-required"] = "symbol"
-  const v733: undefined | string = v728["data-optional"]
+  v727["data-optional"] = ""
+  const v733: undefined | string = v727["aria-disabled"]
   if (v733 != null) {
   }
-  v728["data-optional"] = ""
-  const v734: undefined | string = v728["aria-disabled"]
-  if (v734 != null) {
+  v727["aria-disabled"] = "true"
+  v726.label = v726.label
+  const v734 = v726.control
+  const v735: string = v734.class
+  v734.class = "lt-input"
+  const v736: string = v734.type
+  v734.type = "text"
+  const v737: string = v734.role
+  v734.role = "combobox"
+  const v738: string = v734.autocomplete
+  v734.autocomplete = "off"
+  const v739: string = v734["aria-expanded"]
+  v734["aria-expanded"] = "true"
+  const v740: string = v734["aria-controls"]
+  v734["aria-controls"] = "lo-tek"
+  const v741: string = v734["aria-describedby"]
+  v734["aria-describedby"] = "lo-tek"
+  const v742: string = v734["aria-autocomplete"]
+  v734["aria-autocomplete"] = "list"
+  const v743: undefined | string = v734["aria-activedescendant"]
+  if (v743 != null) {
   }
-  v728["aria-disabled"] = "true"
-  v727.label = v727.label
-  const v735 = v727.control
-  const v736: string = v735.class
-  v735.class = "lt-input"
-  const v737: string = v735.type
-  v735.type = "text"
-  const v738: string = v735.role
-  v735.role = "combobox"
-  const v739: string = v735.autocomplete
-  v735.autocomplete = "off"
-  const v740: string = v735["aria-expanded"]
-  v735["aria-expanded"] = "true"
-  const v741: string = v735["aria-controls"]
-  v735["aria-controls"] = "lo-tek"
-  const v742: string = v735["aria-describedby"]
-  v735["aria-describedby"] = "lo-tek"
-  const v743: string = v735["aria-autocomplete"]
-  v735["aria-autocomplete"] = "list"
-  const v744: undefined | string = v735["aria-activedescendant"]
-  if (v744 != null) {
+  v734["aria-activedescendant"] = "lo-tek"
+  const v744: string = v734.id
+  v734.id = "lo-tek"
+  const v745: undefined | string = v734["aria-invalid"]
+  if (v745 != null) {
   }
-  v735["aria-activedescendant"] = "lo-tek"
-  const v745: string = v735.id
-  v735.id = "lo-tek"
-  const v746: undefined | string = v735["aria-invalid"]
+  v734["aria-invalid"] = "true"
+  const v746: undefined | string = v734["data-state"]
   if (v746 != null) {
   }
-  v735["aria-invalid"] = "true"
-  const v747: undefined | string = v735["data-state"]
+  v734["data-state"] = "invalid"
+  const v747: undefined | boolean = v734.disabled
   if (v747 != null) {
   }
-  v735["data-state"] = "invalid"
-  const v748: undefined | boolean = v735.disabled
-  if (v748 != null) {
+  v734.disabled = true
+  v726.control = v726.control
+  const v748 = v726.list
+  const v749: string = v748.class
+  v748.class = "lt-suggestion__list"
+  const v750: string = v748.id
+  v748.id = "lo-tek"
+  const v751: string = v748.role
+  v748.role = "listbox"
+  const v752: string = v748.tabindex
+  v748.tabindex = "-1"
+  const v753: string = v748["aria-labelledby"]
+  v748["aria-labelledby"] = "lo-tek"
+  const v754: string = v748.popover
+  v748.popover = "manual"
+  const v755: undefined | boolean = v748.hidden
+  if (v755 != null) {
   }
-  v735.disabled = true
-  v727.control = v727.control
-  const v749 = v727.list
-  const v750: string = v749.class
-  v749.class = "lt-suggestion__list"
-  const v751: string = v749.id
-  v749.id = "lo-tek"
-  const v752: string = v749.role
-  v749.role = "listbox"
-  const v753: string = v749.tabindex
-  v749.tabindex = "-1"
-  const v754: string = v749["aria-labelledby"]
-  v749["aria-labelledby"] = "lo-tek"
-  const v755: string = v749.popover
-  v749.popover = "manual"
-  const v756: undefined | boolean = v749.hidden
+  v748.hidden = true
+  const v756: undefined | string = v748["aria-busy"]
   if (v756 != null) {
   }
-  v749.hidden = true
-  const v757: undefined | string = v749["aria-busy"]
-  if (v757 != null) {
+  v748["aria-busy"] = "true"
+  v726.list = v726.list
+  const v757 = v726.options
+  v726.options = v726.options
+  const v758 = v726.empty
+  const v759: string = v758.class
+  v758.class = "lt-suggestion__empty"
+  const v760: string = v758.popover
+  v758.popover = "manual"
+  const v761: undefined | boolean = v758.hidden
+  if (v761 != null) {
   }
-  v749["aria-busy"] = "true"
-  v727.list = v727.list
-  const v758 = v727.options
-  v727.options = v727.options
-  const v759 = v727.empty
-  const v760: string = v759.class
-  v759.class = "lt-suggestion__empty"
-  const v761: string = v759.popover
-  v759.popover = "manual"
-  const v762: undefined | boolean = v759.hidden
-  if (v762 != null) {
+  v758.hidden = true
+  v726.empty = v726.empty
+  const v762 = v726.status
+  const v763: string = v762.class
+  v762.class = "lt-sr-only"
+  const v764: string = v762.id
+  v762.id = "lo-tek"
+  const v765: string = v762.role
+  v762.role = "status"
+  v726.status = v726.status
+  const v766 = v726.value
+  const v767: string = v766.class
+  v766.class = "lt-suggestion__value"
+  const v768: string = v766.type
+  v766.type = "hidden"
+  v726.value = v726.value
+  const v769 = v726.help
+  const v770: string = v769.id
+  v769.id = "lo-tek"
+  v726.help = v726.help
+  const v771 = v726.error
+  const v772: string = v771.id
+  v771.id = "lo-tek"
+  const v773: undefined | boolean = v771.hidden
+  if (v773 != null) {
   }
-  v759.hidden = true
-  v727.empty = v727.empty
-  const v763 = v727.status
-  const v764: string = v763.class
-  v763.class = "lt-sr-only"
-  const v765: string = v763.id
-  v763.id = "lo-tek"
-  const v766: string = v763.role
-  v763.role = "status"
-  v727.status = v727.status
-  const v767 = v727.value
-  const v768: string = v767.class
-  v767.class = "lt-suggestion__value"
-  const v769: string = v767.type
-  v767.type = "hidden"
-  v727.value = v727.value
-  const v770 = v727.help
-  const v771: string = v770.id
-  v770.id = "lo-tek"
-  v727.help = v727.help
-  const v772 = v727.error
-  const v773: string = v772.id
-  v772.id = "lo-tek"
-  const v774: undefined | boolean = v772.hidden
-  if (v774 != null) {
-  }
-  v772.hidden = true
-  v727.error = v727.error
-  const v775 = v727.warning
-  const v776: string = v775.id
-  v775.id = "lo-tek"
-  v727.warning = v727.warning
-  const v777: string = v727.state
-  v727.state = "success"
-  void v726({ warning: true, disabled: true, optional: true, invalid: true, error: true, help: true, helpId: "lo-tek", errorId: "lo-tek", warningId: "lo-tek", required: "text", describedBy: ["lo-tek"], id: "lo-tek", keys: ["lo-tek"], activeIndex: 1, open: true, pending: true })
-  void v726({ id: "lo-tek" })
+  v771.hidden = true
+  v726.error = v726.error
+  const v774 = v726.warning
+  const v775: string = v774.id
+  v774.id = "lo-tek"
+  v726.warning = v726.warning
+  const v776: string = v726.state
+  v726.state = "success"
+  void v725({ warning: true, disabled: true, optional: true, invalid: true, error: true, help: true, helpId: "lo-tek", errorId: "lo-tek", warningId: "lo-tek", required: "text", describedBy: ["lo-tek"], id: "lo-tek", keys: ["lo-tek"], activeIndex: 1, open: true, pending: true })
+  void v725({ id: "lo-tek" })
 }
 /* switchControl */ {
-  const v778 = $index.switchControl
-  const v779: $index.SwitchAttributes = v778({ disabled: false })
-  read_index_SwitchAttributes(v779)
-  void v778({ disabled: true })
-  void v778({  })
-  void v778()
-  const v780: string = v778.row
-  v778.row = "lt-switch-row"
+  const v777 = $index.switchControl
+  const v778: $index.SwitchAttributes = v777({ disabled: false })
+  read_index_SwitchAttributes(v778)
+  void v777({ disabled: true })
+  void v777({  })
+  void v777()
+  const v779: string = v777.row
+  v777.row = "lt-switch-row"
 }
 /* table */ {
-  const v781 = $index.table
-  const v782: $index.TableAttributes = v781({ variant: "default", hoverable: false, density: "default", sticky: false })
-  read_index_TableAttributes(v782)
-  void v781({ variant: "striped", hoverable: true, density: "compact", sticky: true })
-  void v781({  })
-  void v781()
-  const v783: string = v781.select
-  v781.select = "lt-table__select"
-  const v784: string = v781.opener
-  v781.opener = "lt-table__opener"
-  const v785: string = v781.content
-  v781.content = "lt-table__content"
-  const v786: readonly (string)[] = v781.densities
-  for (const x787 of v786) {
+  const v780 = $index.table
+  const v781: $index.TableAttributes = v780({ variant: "default", hoverable: false, density: "default", sticky: false })
+  read_index_TableAttributes(v781)
+  void v780({ variant: "striped", hoverable: true, density: "compact", sticky: true })
+  void v780({  })
+  void v780()
+  const v782: string = v780.select
+  v780.select = "lt-table__select"
+  const v783: string = v780.opener
+  v780.opener = "lt-table__opener"
+  const v784: string = v780.content
+  v780.content = "lt-table__content"
+  const v785: readonly (string)[] = v780.densities
+  for (const x786 of v785) {
   }
-  const v788 = v781.isDensity
-  const v789: boolean = v788("lo-tek")
-  const v790: readonly (string)[] = v781.variants
-  for (const x791 of v790) {
+  const v787 = v780.isDensity
+  const v788: boolean = v787("lo-tek")
+  const v789: readonly (string)[] = v780.variants
+  for (const x790 of v789) {
   }
-  const v792 = v781.isVariant
-  const v793: boolean = v792("lo-tek")
+  const v791 = v780.isVariant
+  const v792: boolean = v791("lo-tek")
 }
 /* tableScroll */ {
-  const v794 = $index.tableScroll
-  const v795: $index.TableScrollAttributes = v794({ label: "lo-tek", axis: "inline" })
-  read_index_TableScrollAttributes(v795)
-  void v794({ label: "lo-tek", axis: "both" })
-  void v794({ label: "lo-tek" })
-  const v796: readonly (string)[] = v794.axes
-  for (const x797 of v796) {
+  const v793 = $index.tableScroll
+  const v794: $index.TableScrollAttributes = v793({ label: "lo-tek", axis: "inline" })
+  read_index_TableScrollAttributes(v794)
+  void v793({ label: "lo-tek", axis: "both" })
+  void v793({ label: "lo-tek" })
+  const v795: readonly (string)[] = v793.axes
+  for (const x796 of v795) {
   }
-  const v798 = v794.isAxis
-  const v799: boolean = v798("lo-tek")
+  const v797 = v793.isAxis
+  const v798: boolean = v797("lo-tek")
 }
 /* tableSort */ {
-  const v800 = $index.tableSort
-  const v801: $index.TableSortAttributes = v800({ direction: "ascending", link: false })
-  read_index_TableSortAttributes(v801)
-  void v800({ direction: "descending", link: true })
-  void v800({  })
-  void v800()
-  const v802 = v800.isDirection
-  const v803: boolean = v802("lo-tek")
+  const v799 = $index.tableSort
+  const v800: $index.TableSortAttributes = v799({ direction: "ascending", link: false })
+  read_index_TableSortAttributes(v800)
+  void v799({ direction: "descending", link: true })
+  void v799({  })
+  void v799()
+  const v801 = v799.isDirection
+  const v802: boolean = v801("lo-tek")
 }
 /* tabs */ {
-  const v804 = $index.tabs
-  const v805: $index.TabsAttributes = v804({ id: "lo-tek", keys: ["lo-tek"], label: "lo-tek" })
-  read_index_TabsAttributes(v805)
+  const v803 = $index.tabs
+  const v804: $index.TabsAttributes = v803({ id: "lo-tek", keys: ["lo-tek"], label: "lo-tek" })
+  read_index_TabsAttributes(v804)
 }
 /* tag */ {
-  const v806 = $index.tag
-  const v807: $index.TagAttributes = v806({ variant: "outline", selectable: false })
-  read_index_TagAttributes(v807)
-  void v806({ variant: "filled", selectable: true })
-  void v806({  })
-  void v806()
-  const v808: readonly (string)[] = v806.variants
-  for (const x809 of v808) {
+  const v805 = $index.tag
+  const v806: $index.TagAttributes = v805({ variant: "outline", selectable: false })
+  read_index_TagAttributes(v806)
+  void v805({ variant: "filled", selectable: true })
+  void v805({  })
+  void v805()
+  const v807: readonly (string)[] = v805.variants
+  for (const x808 of v807) {
   }
-  const v810 = v806.isVariant
-  const v811: boolean = v810("lo-tek")
+  const v809 = v805.isVariant
+  const v810: boolean = v809("lo-tek")
 }
 /* term */ {
-  const v812 = $index.term
-  const v813: $index.TermAttributes = v812({ id: "lo-tek" })
-  read_index_TermAttributes(v813)
+  const v811 = $index.term
+  const v812: $index.TermAttributes = v811({ id: "lo-tek" })
+  read_index_TermAttributes(v812)
 }
 /* textarea */ {
-  const v814 = $index.textarea
-  const v815: $index.TextareaAttributes = v814({ state: "success" })
-  read_index_TextareaAttributes(v815)
-  void v814({ state: "default" })
-  void v814({ state: "invalid" })
-  void v814({  })
-  void v814()
-  const v816: readonly (string)[] = v814.states
-  for (const x817 of v816) {
+  const v813 = $index.textarea
+  const v814: $index.TextareaAttributes = v813({ state: "success" })
+  read_index_TextareaAttributes(v814)
+  void v813({ state: "default" })
+  void v813({ state: "invalid" })
+  void v813({  })
+  void v813()
+  const v815: readonly (string)[] = v813.states
+  for (const x816 of v815) {
   }
-  const v818 = v814.isState
-  const v819: boolean = v818("lo-tek")
+  const v817 = v813.isState
+  const v818: boolean = v817("lo-tek")
 }
 /* toHtml */ {
-  const v820 = $index.toHtml
-  const v821: string = v820({ "lo-tek": "lo-tek" })
-  void v820({ "lo-tek": 1 })
-  void v820({ "lo-tek": false })
-  void v820({ "lo-tek": true })
-  void v820({  })
-  void v820()
+  const v819 = $index.toHtml
+  const v820: string = v819({ "lo-tek": "lo-tek" })
+  void v819({ "lo-tek": 1 })
+  void v819({ "lo-tek": false })
+  void v819({ "lo-tek": true })
+  void v819({  })
+  void v819()
 }
 /* toast */ {
-  const v822 = $index.toast
-  const v823: $index.ToastAttributes = v822({ closeLabel: "lo-tek" })
-  read_index_ToastAttributes(v823)
-  void v822({  })
-  void v822()
+  const v821 = $index.toast
+  const v822: $index.ToastAttributes = v821({ closeLabel: "lo-tek" })
+  read_index_ToastAttributes(v822)
+  void v821({  })
+  void v821()
 }
 /* toggleGroup */ {
-  const v824 = $index.toggleGroup
-  const v825: $index.ToggleGroupAttributes = v824()
-  read_index_ToggleGroupAttributes(v825)
-  const v826: string = v824.option
-  v824.option = "lt-toggle-group__option"
+  const v823 = $index.toggleGroup
+  const v824: $index.ToggleGroupAttributes = v823()
+  read_index_ToggleGroupAttributes(v824)
+  const v825: string = v823.option
+  v823.option = "lt-toggle-group__option"
 }
 /* tooltip */ {
-  const v827 = $index.tooltip
-  const v828: $index.TooltipAttributes = v827()
-  read_index_TooltipAttributes(v828)
-  const v829: string = v827.bubble
-  v827.bubble = "lt-tooltip__bubble"
+  const v826 = $index.tooltip
+  const v827: $index.TooltipAttributes = v826()
+  read_index_TooltipAttributes(v827)
+  const v828: string = v826.bubble
+  v826.bubble = "lt-tooltip__bubble"
 }
 /* type AccordionAttributes */ {
-  const v830: $index.AccordionAttributes = given<$index.AccordionAttributes>()
-  read_index_AccordionAttributes(v830)
+  const v829: $index.AccordionAttributes = given<$index.AccordionAttributes>()
+  read_index_AccordionAttributes(v829)
 }
 /* type AccordionOptions */ {
-  const w831: $index.AccordionOptions = { variant: "default" }
-  const w832: $index.AccordionOptions = { variant: "plain" }
-  const w833: $index.AccordionOptions = { variant: "ghost" }
-  const w834: $index.AccordionOptions = {  }
+  const w830: $index.AccordionOptions = { variant: "default" }
+  const w831: $index.AccordionOptions = { variant: "plain" }
+  const w832: $index.AccordionOptions = { variant: "ghost" }
+  const w833: $index.AccordionOptions = {  }
 }
 /* type AccordionVariant */ {
-  const w835: $index.AccordionVariant = "default"
-  const w836: $index.AccordionVariant = "plain"
-  const w837: $index.AccordionVariant = "ghost"
-  const v838: string = given<$index.AccordionVariant>()
+  const w834: $index.AccordionVariant = "default"
+  const w835: $index.AccordionVariant = "plain"
+  const w836: $index.AccordionVariant = "ghost"
+  const v837: string = given<$index.AccordionVariant>()
 }
 /* type AlertAttributes */ {
-  const v839: $index.AlertAttributes = given<$index.AlertAttributes>()
-  read_index_AlertAttributes(v839)
+  const v838: $index.AlertAttributes = given<$index.AlertAttributes>()
+  read_index_AlertAttributes(v838)
 }
 /* type AlertColor */ {
-  const w840: $index.AlertColor = "danger"
-  const w841: $index.AlertColor = "warning"
-  const w842: $index.AlertColor = "success"
-  const w843: $index.AlertColor = "info"
-  const v844: string = given<$index.AlertColor>()
+  const w839: $index.AlertColor = "danger"
+  const w840: $index.AlertColor = "warning"
+  const w841: $index.AlertColor = "success"
+  const w842: $index.AlertColor = "info"
+  const v843: string = given<$index.AlertColor>()
 }
 /* type AlertOptions */ {
-  const w845: $index.AlertOptions = { color: "danger" }
-  const w846: $index.AlertOptions = { color: "warning" }
-  const w847: $index.AlertOptions = { color: "success" }
-  const w848: $index.AlertOptions = { color: "info" }
-  const w849: $index.AlertOptions = {  }
+  const w844: $index.AlertOptions = { color: "danger" }
+  const w845: $index.AlertOptions = { color: "warning" }
+  const w846: $index.AlertOptions = { color: "success" }
+  const w847: $index.AlertOptions = { color: "info" }
+  const w848: $index.AlertOptions = {  }
 }
 /* type Attributes */ {
-  const w850: $index.Attributes = { "lo-tek": "lo-tek" }
-  const w851: $index.Attributes = { "lo-tek": false }
-  const w852: $index.Attributes = { "lo-tek": true }
-  const w853: $index.Attributes = {  }
+  const w849: $index.Attributes = { "lo-tek": "lo-tek" }
+  const w850: $index.Attributes = { "lo-tek": false }
+  const w851: $index.Attributes = { "lo-tek": true }
+  const w852: $index.Attributes = {  }
 }
 /* type AvatarAttributes */ {
-  const v854: $index.AvatarAttributes = given<$index.AvatarAttributes>()
-  read_index_AvatarAttributes(v854)
+  const v853: $index.AvatarAttributes = given<$index.AvatarAttributes>()
+  read_index_AvatarAttributes(v853)
 }
 /* type AvatarOptions */ {
-  const w855: $index.AvatarOptions = { size: "small", variant: "circle" }
-  const w856: $index.AvatarOptions = { size: "medium", variant: "square" }
-  const w857: $index.AvatarOptions = { size: "large", variant: "circle" }
-  const w858: $index.AvatarOptions = {  }
+  const w854: $index.AvatarOptions = { size: "small", variant: "circle" }
+  const w855: $index.AvatarOptions = { size: "medium", variant: "square" }
+  const w856: $index.AvatarOptions = { size: "large", variant: "circle" }
+  const w857: $index.AvatarOptions = {  }
 }
 /* type AvatarSize */ {
-  const w859: $index.AvatarSize = "small"
-  const w860: $index.AvatarSize = "medium"
-  const w861: $index.AvatarSize = "large"
-  const v862: string = given<$index.AvatarSize>()
+  const w858: $index.AvatarSize = "small"
+  const w859: $index.AvatarSize = "medium"
+  const w860: $index.AvatarSize = "large"
+  const v861: string = given<$index.AvatarSize>()
 }
 /* type AvatarVariant */ {
-  const w863: $index.AvatarVariant = "circle"
-  const w864: $index.AvatarVariant = "square"
-  const v865: string = given<$index.AvatarVariant>()
+  const w862: $index.AvatarVariant = "circle"
+  const w863: $index.AvatarVariant = "square"
+  const v864: string = given<$index.AvatarVariant>()
 }
 /* type BadgeAttributes */ {
-  const v866: $index.BadgeAttributes = given<$index.BadgeAttributes>()
-  read_index_BadgeAttributes(v866)
+  const v865: $index.BadgeAttributes = given<$index.BadgeAttributes>()
+  read_index_BadgeAttributes(v865)
 }
 /* type BadgeColor */ {
-  const w867: $index.BadgeColor = "neutral"
-  const w868: $index.BadgeColor = "danger"
-  const w869: $index.BadgeColor = "warning"
-  const w870: $index.BadgeColor = "success"
-  const w871: $index.BadgeColor = "info"
-  const v872: string = given<$index.BadgeColor>()
+  const w866: $index.BadgeColor = "neutral"
+  const w867: $index.BadgeColor = "danger"
+  const w868: $index.BadgeColor = "warning"
+  const w869: $index.BadgeColor = "success"
+  const w870: $index.BadgeColor = "info"
+  const v871: string = given<$index.BadgeColor>()
 }
 /* type BadgeOptions */ {
-  const w873: $index.BadgeOptions = { color: "neutral" }
-  const w874: $index.BadgeOptions = { color: "danger" }
-  const w875: $index.BadgeOptions = { color: "warning" }
-  const w876: $index.BadgeOptions = { color: "success" }
-  const w877: $index.BadgeOptions = { color: "info" }
-  const w878: $index.BadgeOptions = {  }
+  const w872: $index.BadgeOptions = { color: "neutral" }
+  const w873: $index.BadgeOptions = { color: "danger" }
+  const w874: $index.BadgeOptions = { color: "warning" }
+  const w875: $index.BadgeOptions = { color: "success" }
+  const w876: $index.BadgeOptions = { color: "info" }
+  const w877: $index.BadgeOptions = {  }
 }
 /* type BreadcrumbsAttributes */ {
-  const v879: $index.BreadcrumbsAttributes = given<$index.BreadcrumbsAttributes>()
-  read_index_BreadcrumbsAttributes(v879)
+  const v878: $index.BreadcrumbsAttributes = given<$index.BreadcrumbsAttributes>()
+  read_index_BreadcrumbsAttributes(v878)
 }
 /* type Breakpoint */ {
-  const w880: $index.Breakpoint = "xl"
-  const w881: $index.Breakpoint = "md"
-  const w882: $index.Breakpoint = "lg"
-  const w883: $index.Breakpoint = "sm"
-  const w884: $index.Breakpoint = "2xl"
-  const v885: string = given<$index.Breakpoint>()
+  const w879: $index.Breakpoint = "xl"
+  const w880: $index.Breakpoint = "md"
+  const w881: $index.Breakpoint = "lg"
+  const w882: $index.Breakpoint = "sm"
+  const w883: $index.Breakpoint = "2xl"
+  const v884: string = given<$index.Breakpoint>()
 }
 /* type ButtonAttributes */ {
-  const v886: $index.ButtonAttributes = given<$index.ButtonAttributes>()
-  read_index_ButtonAttributes(v886)
+  const v885: $index.ButtonAttributes = given<$index.ButtonAttributes>()
+  read_index_ButtonAttributes(v885)
 }
 /* type ButtonOptions */ {
-  const w887: $index.ButtonOptions = { variant: "danger", size: "small", iconOnly: false }
-  const w888: $index.ButtonOptions = { variant: "ghost", size: "medium", iconOnly: true }
-  const w889: $index.ButtonOptions = { variant: "primary", size: "small", iconOnly: false }
-  const w890: $index.ButtonOptions = { variant: "secondary", size: "medium", iconOnly: true }
-  const w891: $index.ButtonOptions = {  }
+  const w886: $index.ButtonOptions = { variant: "danger", size: "small", iconOnly: false }
+  const w887: $index.ButtonOptions = { variant: "ghost", size: "medium", iconOnly: true }
+  const w888: $index.ButtonOptions = { variant: "primary", size: "small", iconOnly: false }
+  const w889: $index.ButtonOptions = { variant: "secondary", size: "medium", iconOnly: true }
+  const w890: $index.ButtonOptions = {  }
 }
 /* type ButtonSize */ {
-  const w892: $index.ButtonSize = "small"
-  const w893: $index.ButtonSize = "medium"
-  const v894: string = given<$index.ButtonSize>()
+  const w891: $index.ButtonSize = "small"
+  const w892: $index.ButtonSize = "medium"
+  const v893: string = given<$index.ButtonSize>()
 }
 /* type ButtonVariant */ {
-  const w895: $index.ButtonVariant = "danger"
-  const w896: $index.ButtonVariant = "ghost"
-  const w897: $index.ButtonVariant = "primary"
-  const w898: $index.ButtonVariant = "secondary"
-  const v899: string = given<$index.ButtonVariant>()
+  const w894: $index.ButtonVariant = "danger"
+  const w895: $index.ButtonVariant = "ghost"
+  const w896: $index.ButtonVariant = "primary"
+  const w897: $index.ButtonVariant = "secondary"
+  const v898: string = given<$index.ButtonVariant>()
 }
 /* type CardAttributes */ {
-  const v900: $index.CardAttributes = given<$index.CardAttributes>()
-  read_index_CardAttributes(v900)
+  const v899: $index.CardAttributes = given<$index.CardAttributes>()
+  read_index_CardAttributes(v899)
 }
 /* type CardOptions */ {
-  const w901: $index.CardOptions = { variant: "outline", interactive: false }
-  const w902: $index.CardOptions = { variant: "filled", interactive: true }
-  const w903: $index.CardOptions = {  }
+  const w900: $index.CardOptions = { variant: "outline", interactive: false }
+  const w901: $index.CardOptions = { variant: "filled", interactive: true }
+  const w902: $index.CardOptions = {  }
 }
 /* type CardVariant */ {
-  const w904: $index.CardVariant = "outline"
-  const w905: $index.CardVariant = "filled"
-  const v906: string = given<$index.CardVariant>()
+  const w903: $index.CardVariant = "outline"
+  const w904: $index.CardVariant = "filled"
+  const v905: string = given<$index.CardVariant>()
 }
 /* type CheckboxAttributes */ {
-  const v907: $index.CheckboxAttributes = given<$index.CheckboxAttributes>()
-  read_index_CheckboxAttributes(v907)
+  const v906: $index.CheckboxAttributes = given<$index.CheckboxAttributes>()
+  read_index_CheckboxAttributes(v906)
 }
 /* type CheckboxOptions */ {
-  const w908: $index.CheckboxOptions = { state: "success" }
-  const w909: $index.CheckboxOptions = { state: "default" }
-  const w910: $index.CheckboxOptions = { state: "invalid" }
-  const w911: $index.CheckboxOptions = {  }
+  const w907: $index.CheckboxOptions = { state: "success" }
+  const w908: $index.CheckboxOptions = { state: "default" }
+  const w909: $index.CheckboxOptions = { state: "invalid" }
+  const w910: $index.CheckboxOptions = {  }
 }
 /* type ColorToken */ {
-  const w912: $index.ColorToken = "--lt-color-accent-surface"
-  const w913: $index.ColorToken = "--lt-color-accent-border-subtle"
-  const w914: $index.ColorToken = "--lt-color-accent-border"
-  const w915: $index.ColorToken = "--lt-color-accent-border-strong"
-  const w916: $index.ColorToken = "--lt-color-accent-fill"
-  const w917: $index.ColorToken = "--lt-color-accent-text"
-  const w918: $index.ColorToken = "--lt-color-accent-text-strong"
-  const w919: $index.ColorToken = "--lt-color-accent-text-subtle"
-  const w920: $index.ColorToken = "--lt-color-accent-content"
-  const w921: $index.ColorToken = "--lt-color-visited-surface"
-  const w922: $index.ColorToken = "--lt-color-visited-border-subtle"
-  const w923: $index.ColorToken = "--lt-color-visited-border"
-  const w924: $index.ColorToken = "--lt-color-visited-border-strong"
-  const w925: $index.ColorToken = "--lt-color-visited-fill"
-  const w926: $index.ColorToken = "--lt-color-visited-text"
-  const w927: $index.ColorToken = "--lt-color-visited-text-strong"
-  const w928: $index.ColorToken = "--lt-color-visited-text-subtle"
-  const w929: $index.ColorToken = "--lt-color-visited-content"
-  const w930: $index.ColorToken = "--lt-color-brand1-surface"
-  const w931: $index.ColorToken = "--lt-color-brand1-border-subtle"
-  const w932: $index.ColorToken = "--lt-color-brand1-border"
-  const w933: $index.ColorToken = "--lt-color-brand1-border-strong"
-  const w934: $index.ColorToken = "--lt-color-brand1-fill"
-  const w935: $index.ColorToken = "--lt-color-brand1-text"
-  const w936: $index.ColorToken = "--lt-color-brand1-text-strong"
-  const w937: $index.ColorToken = "--lt-color-brand1-text-subtle"
-  const w938: $index.ColorToken = "--lt-color-brand1-content"
-  const w939: $index.ColorToken = "--lt-color-brand2-surface"
-  const w940: $index.ColorToken = "--lt-color-brand2-border-subtle"
-  const w941: $index.ColorToken = "--lt-color-brand2-border"
-  const w942: $index.ColorToken = "--lt-color-brand2-border-strong"
-  const w943: $index.ColorToken = "--lt-color-brand2-fill"
-  const w944: $index.ColorToken = "--lt-color-brand2-text"
-  const w945: $index.ColorToken = "--lt-color-brand2-text-strong"
-  const w946: $index.ColorToken = "--lt-color-brand2-text-subtle"
-  const w947: $index.ColorToken = "--lt-color-brand2-content"
-  const w948: $index.ColorToken = "--lt-color-brand3-surface"
-  const w949: $index.ColorToken = "--lt-color-brand3-border-subtle"
-  const w950: $index.ColorToken = "--lt-color-brand3-border"
-  const w951: $index.ColorToken = "--lt-color-brand3-border-strong"
-  const w952: $index.ColorToken = "--lt-color-brand3-fill"
-  const w953: $index.ColorToken = "--lt-color-brand3-text"
-  const w954: $index.ColorToken = "--lt-color-brand3-text-strong"
-  const w955: $index.ColorToken = "--lt-color-brand3-text-subtle"
-  const w956: $index.ColorToken = "--lt-color-brand3-content"
-  const w957: $index.ColorToken = "--lt-color-neutral-surface"
-  const w958: $index.ColorToken = "--lt-color-neutral-border-subtle"
-  const w959: $index.ColorToken = "--lt-color-neutral-border"
-  const w960: $index.ColorToken = "--lt-color-neutral-border-strong"
-  const w961: $index.ColorToken = "--lt-color-neutral-fill"
-  const w962: $index.ColorToken = "--lt-color-neutral-text"
-  const w963: $index.ColorToken = "--lt-color-neutral-text-strong"
-  const w964: $index.ColorToken = "--lt-color-neutral-text-subtle"
-  const w965: $index.ColorToken = "--lt-color-neutral-content"
-  const w966: $index.ColorToken = "--lt-color-danger-surface"
-  const w967: $index.ColorToken = "--lt-color-danger-border-subtle"
-  const w968: $index.ColorToken = "--lt-color-danger-border"
-  const w969: $index.ColorToken = "--lt-color-danger-border-strong"
-  const w970: $index.ColorToken = "--lt-color-danger-fill"
-  const w971: $index.ColorToken = "--lt-color-danger-text"
-  const w972: $index.ColorToken = "--lt-color-danger-text-strong"
-  const w973: $index.ColorToken = "--lt-color-danger-text-subtle"
-  const w974: $index.ColorToken = "--lt-color-danger-content"
-  const w975: $index.ColorToken = "--lt-color-warning-surface"
-  const w976: $index.ColorToken = "--lt-color-warning-border-subtle"
-  const w977: $index.ColorToken = "--lt-color-warning-border"
-  const w978: $index.ColorToken = "--lt-color-warning-border-strong"
-  const w979: $index.ColorToken = "--lt-color-warning-fill"
-  const w980: $index.ColorToken = "--lt-color-warning-text"
-  const w981: $index.ColorToken = "--lt-color-warning-text-strong"
-  const w982: $index.ColorToken = "--lt-color-warning-text-subtle"
-  const w983: $index.ColorToken = "--lt-color-warning-content"
-  const w984: $index.ColorToken = "--lt-color-success-surface"
-  const w985: $index.ColorToken = "--lt-color-success-border-subtle"
-  const w986: $index.ColorToken = "--lt-color-success-border"
-  const w987: $index.ColorToken = "--lt-color-success-border-strong"
-  const w988: $index.ColorToken = "--lt-color-success-fill"
-  const w989: $index.ColorToken = "--lt-color-success-text"
-  const w990: $index.ColorToken = "--lt-color-success-text-strong"
-  const w991: $index.ColorToken = "--lt-color-success-text-subtle"
-  const w992: $index.ColorToken = "--lt-color-success-content"
-  const w993: $index.ColorToken = "--lt-color-neutral-canvas"
-  const w994: $index.ColorToken = "--lt-color-neutral-raised"
-  const w995: $index.ColorToken = "--lt-color-disabled-surface"
-  const w996: $index.ColorToken = "--lt-color-disabled-text"
-  const w997: $index.ColorToken = "--lt-focus-ring"
-  const w998: $index.ColorToken = "--lt-color-overlay"
-  const w999: $index.ColorToken = "--lt-shadow-overlay"
-  const v1000: string = given<$index.ColorToken>()
+  const w911: $index.ColorToken = "--lt-color-accent-surface"
+  const w912: $index.ColorToken = "--lt-color-accent-border-subtle"
+  const w913: $index.ColorToken = "--lt-color-accent-border"
+  const w914: $index.ColorToken = "--lt-color-accent-border-strong"
+  const w915: $index.ColorToken = "--lt-color-accent-fill"
+  const w916: $index.ColorToken = "--lt-color-accent-text"
+  const w917: $index.ColorToken = "--lt-color-accent-text-strong"
+  const w918: $index.ColorToken = "--lt-color-accent-text-subtle"
+  const w919: $index.ColorToken = "--lt-color-accent-content"
+  const w920: $index.ColorToken = "--lt-color-visited-surface"
+  const w921: $index.ColorToken = "--lt-color-visited-border-subtle"
+  const w922: $index.ColorToken = "--lt-color-visited-border"
+  const w923: $index.ColorToken = "--lt-color-visited-border-strong"
+  const w924: $index.ColorToken = "--lt-color-visited-fill"
+  const w925: $index.ColorToken = "--lt-color-visited-text"
+  const w926: $index.ColorToken = "--lt-color-visited-text-strong"
+  const w927: $index.ColorToken = "--lt-color-visited-text-subtle"
+  const w928: $index.ColorToken = "--lt-color-visited-content"
+  const w929: $index.ColorToken = "--lt-color-brand1-surface"
+  const w930: $index.ColorToken = "--lt-color-brand1-border-subtle"
+  const w931: $index.ColorToken = "--lt-color-brand1-border"
+  const w932: $index.ColorToken = "--lt-color-brand1-border-strong"
+  const w933: $index.ColorToken = "--lt-color-brand1-fill"
+  const w934: $index.ColorToken = "--lt-color-brand1-text"
+  const w935: $index.ColorToken = "--lt-color-brand1-text-strong"
+  const w936: $index.ColorToken = "--lt-color-brand1-text-subtle"
+  const w937: $index.ColorToken = "--lt-color-brand1-content"
+  const w938: $index.ColorToken = "--lt-color-brand2-surface"
+  const w939: $index.ColorToken = "--lt-color-brand2-border-subtle"
+  const w940: $index.ColorToken = "--lt-color-brand2-border"
+  const w941: $index.ColorToken = "--lt-color-brand2-border-strong"
+  const w942: $index.ColorToken = "--lt-color-brand2-fill"
+  const w943: $index.ColorToken = "--lt-color-brand2-text"
+  const w944: $index.ColorToken = "--lt-color-brand2-text-strong"
+  const w945: $index.ColorToken = "--lt-color-brand2-text-subtle"
+  const w946: $index.ColorToken = "--lt-color-brand2-content"
+  const w947: $index.ColorToken = "--lt-color-brand3-surface"
+  const w948: $index.ColorToken = "--lt-color-brand3-border-subtle"
+  const w949: $index.ColorToken = "--lt-color-brand3-border"
+  const w950: $index.ColorToken = "--lt-color-brand3-border-strong"
+  const w951: $index.ColorToken = "--lt-color-brand3-fill"
+  const w952: $index.ColorToken = "--lt-color-brand3-text"
+  const w953: $index.ColorToken = "--lt-color-brand3-text-strong"
+  const w954: $index.ColorToken = "--lt-color-brand3-text-subtle"
+  const w955: $index.ColorToken = "--lt-color-brand3-content"
+  const w956: $index.ColorToken = "--lt-color-neutral-surface"
+  const w957: $index.ColorToken = "--lt-color-neutral-border-subtle"
+  const w958: $index.ColorToken = "--lt-color-neutral-border"
+  const w959: $index.ColorToken = "--lt-color-neutral-border-strong"
+  const w960: $index.ColorToken = "--lt-color-neutral-fill"
+  const w961: $index.ColorToken = "--lt-color-neutral-text"
+  const w962: $index.ColorToken = "--lt-color-neutral-text-strong"
+  const w963: $index.ColorToken = "--lt-color-neutral-text-subtle"
+  const w964: $index.ColorToken = "--lt-color-neutral-content"
+  const w965: $index.ColorToken = "--lt-color-danger-surface"
+  const w966: $index.ColorToken = "--lt-color-danger-border-subtle"
+  const w967: $index.ColorToken = "--lt-color-danger-border"
+  const w968: $index.ColorToken = "--lt-color-danger-border-strong"
+  const w969: $index.ColorToken = "--lt-color-danger-fill"
+  const w970: $index.ColorToken = "--lt-color-danger-text"
+  const w971: $index.ColorToken = "--lt-color-danger-text-strong"
+  const w972: $index.ColorToken = "--lt-color-danger-text-subtle"
+  const w973: $index.ColorToken = "--lt-color-danger-content"
+  const w974: $index.ColorToken = "--lt-color-warning-surface"
+  const w975: $index.ColorToken = "--lt-color-warning-border-subtle"
+  const w976: $index.ColorToken = "--lt-color-warning-border"
+  const w977: $index.ColorToken = "--lt-color-warning-border-strong"
+  const w978: $index.ColorToken = "--lt-color-warning-fill"
+  const w979: $index.ColorToken = "--lt-color-warning-text"
+  const w980: $index.ColorToken = "--lt-color-warning-text-strong"
+  const w981: $index.ColorToken = "--lt-color-warning-text-subtle"
+  const w982: $index.ColorToken = "--lt-color-warning-content"
+  const w983: $index.ColorToken = "--lt-color-success-surface"
+  const w984: $index.ColorToken = "--lt-color-success-border-subtle"
+  const w985: $index.ColorToken = "--lt-color-success-border"
+  const w986: $index.ColorToken = "--lt-color-success-border-strong"
+  const w987: $index.ColorToken = "--lt-color-success-fill"
+  const w988: $index.ColorToken = "--lt-color-success-text"
+  const w989: $index.ColorToken = "--lt-color-success-text-strong"
+  const w990: $index.ColorToken = "--lt-color-success-text-subtle"
+  const w991: $index.ColorToken = "--lt-color-success-content"
+  const w992: $index.ColorToken = "--lt-color-neutral-canvas"
+  const w993: $index.ColorToken = "--lt-color-neutral-raised"
+  const w994: $index.ColorToken = "--lt-color-disabled-surface"
+  const w995: $index.ColorToken = "--lt-color-disabled-text"
+  const w996: $index.ColorToken = "--lt-focus-ring"
+  const w997: $index.ColorToken = "--lt-color-overlay"
+  const w998: $index.ColorToken = "--lt-shadow-overlay"
+  const v999: string = given<$index.ColorToken>()
 }
 /* type ConnectionStatusAttributes */ {
-  const v1001: $index.ConnectionStatusAttributes = given<$index.ConnectionStatusAttributes>()
-  read_index_ConnectionStatusAttributes(v1001)
+  const v1000: $index.ConnectionStatusAttributes = given<$index.ConnectionStatusAttributes>()
+  read_index_ConnectionStatusAttributes(v1000)
 }
 /* type ConnectionStatusOptions */ {
-  const w1002: $index.ConnectionStatusOptions = { offlineText: "lo-tek", onlineText: "lo-tek" }
-  const w1003: $index.ConnectionStatusOptions = {  }
+  const w1001: $index.ConnectionStatusOptions = { offlineText: "lo-tek", onlineText: "lo-tek" }
+  const w1002: $index.ConnectionStatusOptions = {  }
 }
 /* type Container */ {
-  const w1004: $index.Container = "xs"
-  const w1005: $index.Container = "xl"
-  const w1006: $index.Container = "md"
-  const w1007: $index.Container = "lg"
-  const w1008: $index.Container = "sm"
-  const w1009: $index.Container = "aside"
-  const w1010: $index.Container = "asideNarrow"
-  const w1011: $index.Container = "wideContent"
-  const v1012: string = given<$index.Container>()
+  const w1003: $index.Container = "xs"
+  const w1004: $index.Container = "xl"
+  const w1005: $index.Container = "md"
+  const w1006: $index.Container = "lg"
+  const w1007: $index.Container = "sm"
+  const w1008: $index.Container = "aside"
+  const w1009: $index.Container = "asideNarrow"
+  const w1010: $index.Container = "wideContent"
+  const v1011: string = given<$index.Container>()
 }
 /* type CssToken */ {
-  const w1013: $index.CssToken = "--lt-color-accent-surface"
-  const w1014: $index.CssToken = "--lt-color-accent-border-subtle"
-  const w1015: $index.CssToken = "--lt-color-accent-border"
-  const w1016: $index.CssToken = "--lt-color-accent-border-strong"
-  const w1017: $index.CssToken = "--lt-color-accent-fill"
-  const w1018: $index.CssToken = "--lt-color-accent-text"
-  const w1019: $index.CssToken = "--lt-color-accent-text-strong"
-  const w1020: $index.CssToken = "--lt-color-accent-text-subtle"
-  const w1021: $index.CssToken = "--lt-color-accent-content"
-  const w1022: $index.CssToken = "--lt-color-visited-surface"
-  const w1023: $index.CssToken = "--lt-color-visited-border-subtle"
-  const w1024: $index.CssToken = "--lt-color-visited-border"
-  const w1025: $index.CssToken = "--lt-color-visited-border-strong"
-  const w1026: $index.CssToken = "--lt-color-visited-fill"
-  const w1027: $index.CssToken = "--lt-color-visited-text"
-  const w1028: $index.CssToken = "--lt-color-visited-text-strong"
-  const w1029: $index.CssToken = "--lt-color-visited-text-subtle"
-  const w1030: $index.CssToken = "--lt-color-visited-content"
-  const w1031: $index.CssToken = "--lt-color-brand1-surface"
-  const w1032: $index.CssToken = "--lt-color-brand1-border-subtle"
-  const w1033: $index.CssToken = "--lt-color-brand1-border"
-  const w1034: $index.CssToken = "--lt-color-brand1-border-strong"
-  const w1035: $index.CssToken = "--lt-color-brand1-fill"
-  const w1036: $index.CssToken = "--lt-color-brand1-text"
-  const w1037: $index.CssToken = "--lt-color-brand1-text-strong"
-  const w1038: $index.CssToken = "--lt-color-brand1-text-subtle"
-  const w1039: $index.CssToken = "--lt-color-brand1-content"
-  const w1040: $index.CssToken = "--lt-color-brand2-surface"
-  const w1041: $index.CssToken = "--lt-color-brand2-border-subtle"
-  const w1042: $index.CssToken = "--lt-color-brand2-border"
-  const w1043: $index.CssToken = "--lt-color-brand2-border-strong"
-  const w1044: $index.CssToken = "--lt-color-brand2-fill"
-  const w1045: $index.CssToken = "--lt-color-brand2-text"
-  const w1046: $index.CssToken = "--lt-color-brand2-text-strong"
-  const w1047: $index.CssToken = "--lt-color-brand2-text-subtle"
-  const w1048: $index.CssToken = "--lt-color-brand2-content"
-  const w1049: $index.CssToken = "--lt-color-brand3-surface"
-  const w1050: $index.CssToken = "--lt-color-brand3-border-subtle"
-  const w1051: $index.CssToken = "--lt-color-brand3-border"
-  const w1052: $index.CssToken = "--lt-color-brand3-border-strong"
-  const w1053: $index.CssToken = "--lt-color-brand3-fill"
-  const w1054: $index.CssToken = "--lt-color-brand3-text"
-  const w1055: $index.CssToken = "--lt-color-brand3-text-strong"
-  const w1056: $index.CssToken = "--lt-color-brand3-text-subtle"
-  const w1057: $index.CssToken = "--lt-color-brand3-content"
-  const w1058: $index.CssToken = "--lt-color-neutral-surface"
-  const w1059: $index.CssToken = "--lt-color-neutral-border-subtle"
-  const w1060: $index.CssToken = "--lt-color-neutral-border"
-  const w1061: $index.CssToken = "--lt-color-neutral-border-strong"
-  const w1062: $index.CssToken = "--lt-color-neutral-fill"
-  const w1063: $index.CssToken = "--lt-color-neutral-text"
-  const w1064: $index.CssToken = "--lt-color-neutral-text-strong"
-  const w1065: $index.CssToken = "--lt-color-neutral-text-subtle"
-  const w1066: $index.CssToken = "--lt-color-neutral-content"
-  const w1067: $index.CssToken = "--lt-color-danger-surface"
-  const w1068: $index.CssToken = "--lt-color-danger-border-subtle"
-  const w1069: $index.CssToken = "--lt-color-danger-border"
-  const w1070: $index.CssToken = "--lt-color-danger-border-strong"
-  const w1071: $index.CssToken = "--lt-color-danger-fill"
-  const w1072: $index.CssToken = "--lt-color-danger-text"
-  const w1073: $index.CssToken = "--lt-color-danger-text-strong"
-  const w1074: $index.CssToken = "--lt-color-danger-text-subtle"
-  const w1075: $index.CssToken = "--lt-color-danger-content"
-  const w1076: $index.CssToken = "--lt-color-warning-surface"
-  const w1077: $index.CssToken = "--lt-color-warning-border-subtle"
-  const w1078: $index.CssToken = "--lt-color-warning-border"
-  const w1079: $index.CssToken = "--lt-color-warning-border-strong"
-  const w1080: $index.CssToken = "--lt-color-warning-fill"
-  const w1081: $index.CssToken = "--lt-color-warning-text"
-  const w1082: $index.CssToken = "--lt-color-warning-text-strong"
-  const w1083: $index.CssToken = "--lt-color-warning-text-subtle"
-  const w1084: $index.CssToken = "--lt-color-warning-content"
-  const w1085: $index.CssToken = "--lt-color-success-surface"
-  const w1086: $index.CssToken = "--lt-color-success-border-subtle"
-  const w1087: $index.CssToken = "--lt-color-success-border"
-  const w1088: $index.CssToken = "--lt-color-success-border-strong"
-  const w1089: $index.CssToken = "--lt-color-success-fill"
-  const w1090: $index.CssToken = "--lt-color-success-text"
-  const w1091: $index.CssToken = "--lt-color-success-text-strong"
-  const w1092: $index.CssToken = "--lt-color-success-text-subtle"
-  const w1093: $index.CssToken = "--lt-color-success-content"
-  const w1094: $index.CssToken = "--lt-color-neutral-canvas"
-  const w1095: $index.CssToken = "--lt-color-neutral-raised"
-  const w1096: $index.CssToken = "--lt-color-disabled-surface"
-  const w1097: $index.CssToken = "--lt-color-disabled-text"
-  const w1098: $index.CssToken = "--lt-focus-ring"
-  const w1099: $index.CssToken = "--lt-color-overlay"
-  const w1100: $index.CssToken = "--lt-shadow-overlay"
-  const w1101: $index.CssToken = "--lt-font-size-reference"
-  const w1102: $index.CssToken = "--lt-font-size-xxs"
-  const w1103: $index.CssToken = "--lt-font-size-xs"
-  const w1104: $index.CssToken = "--lt-font-size-s"
-  const w1105: $index.CssToken = "--lt-font-size-m"
-  const w1106: $index.CssToken = "--lt-font-size-l"
-  const w1107: $index.CssToken = "--lt-font-size-xl"
-  const w1108: $index.CssToken = "--lt-font-size-xxl"
-  const w1109: $index.CssToken = "--lt-font-size-mega"
-  const w1110: $index.CssToken = "--lt-font-weight-regular"
-  const w1111: $index.CssToken = "--lt-font-weight-medium"
-  const w1112: $index.CssToken = "--lt-font-weight-semibold"
-  const w1113: $index.CssToken = "--lt-font-weight-bold"
-  const w1114: $index.CssToken = "--lt-line-height-default"
-  const w1115: $index.CssToken = "--lt-line-height-heading"
-  const w1116: $index.CssToken = "--lt-line-height-article"
-  const w1117: $index.CssToken = "--lt-line-height-compact"
-  const w1118: $index.CssToken = "--lt-spacing-px"
-  const w1119: $index.CssToken = "--lt-spacing-0-5"
-  const w1120: $index.CssToken = "--lt-spacing-1"
-  const w1121: $index.CssToken = "--lt-spacing-2"
-  const w1122: $index.CssToken = "--lt-spacing-3"
-  const w1123: $index.CssToken = "--lt-spacing-4"
-  const w1124: $index.CssToken = "--lt-spacing-5"
-  const w1125: $index.CssToken = "--lt-spacing-6"
-  const w1126: $index.CssToken = "--lt-spacing-7"
-  const w1127: $index.CssToken = "--lt-spacing-8"
-  const w1128: $index.CssToken = "--lt-spacing-10"
-  const w1129: $index.CssToken = "--lt-spacing-12"
-  const w1130: $index.CssToken = "--lt-spacing-16"
-  const w1131: $index.CssToken = "--lt-icon-search"
-  const w1132: $index.CssToken = "--lt-icon-check"
-  const w1133: $index.CssToken = "--lt-icon-dash"
-  const w1134: $index.CssToken = "--lt-icon-calendar"
-  const w1135: $index.CssToken = "--lt-icon-clock"
-  const v1136: string = given<$index.CssToken>()
+  const w1012: $index.CssToken = "--lt-color-accent-surface"
+  const w1013: $index.CssToken = "--lt-color-accent-border-subtle"
+  const w1014: $index.CssToken = "--lt-color-accent-border"
+  const w1015: $index.CssToken = "--lt-color-accent-border-strong"
+  const w1016: $index.CssToken = "--lt-color-accent-fill"
+  const w1017: $index.CssToken = "--lt-color-accent-text"
+  const w1018: $index.CssToken = "--lt-color-accent-text-strong"
+  const w1019: $index.CssToken = "--lt-color-accent-text-subtle"
+  const w1020: $index.CssToken = "--lt-color-accent-content"
+  const w1021: $index.CssToken = "--lt-color-visited-surface"
+  const w1022: $index.CssToken = "--lt-color-visited-border-subtle"
+  const w1023: $index.CssToken = "--lt-color-visited-border"
+  const w1024: $index.CssToken = "--lt-color-visited-border-strong"
+  const w1025: $index.CssToken = "--lt-color-visited-fill"
+  const w1026: $index.CssToken = "--lt-color-visited-text"
+  const w1027: $index.CssToken = "--lt-color-visited-text-strong"
+  const w1028: $index.CssToken = "--lt-color-visited-text-subtle"
+  const w1029: $index.CssToken = "--lt-color-visited-content"
+  const w1030: $index.CssToken = "--lt-color-brand1-surface"
+  const w1031: $index.CssToken = "--lt-color-brand1-border-subtle"
+  const w1032: $index.CssToken = "--lt-color-brand1-border"
+  const w1033: $index.CssToken = "--lt-color-brand1-border-strong"
+  const w1034: $index.CssToken = "--lt-color-brand1-fill"
+  const w1035: $index.CssToken = "--lt-color-brand1-text"
+  const w1036: $index.CssToken = "--lt-color-brand1-text-strong"
+  const w1037: $index.CssToken = "--lt-color-brand1-text-subtle"
+  const w1038: $index.CssToken = "--lt-color-brand1-content"
+  const w1039: $index.CssToken = "--lt-color-brand2-surface"
+  const w1040: $index.CssToken = "--lt-color-brand2-border-subtle"
+  const w1041: $index.CssToken = "--lt-color-brand2-border"
+  const w1042: $index.CssToken = "--lt-color-brand2-border-strong"
+  const w1043: $index.CssToken = "--lt-color-brand2-fill"
+  const w1044: $index.CssToken = "--lt-color-brand2-text"
+  const w1045: $index.CssToken = "--lt-color-brand2-text-strong"
+  const w1046: $index.CssToken = "--lt-color-brand2-text-subtle"
+  const w1047: $index.CssToken = "--lt-color-brand2-content"
+  const w1048: $index.CssToken = "--lt-color-brand3-surface"
+  const w1049: $index.CssToken = "--lt-color-brand3-border-subtle"
+  const w1050: $index.CssToken = "--lt-color-brand3-border"
+  const w1051: $index.CssToken = "--lt-color-brand3-border-strong"
+  const w1052: $index.CssToken = "--lt-color-brand3-fill"
+  const w1053: $index.CssToken = "--lt-color-brand3-text"
+  const w1054: $index.CssToken = "--lt-color-brand3-text-strong"
+  const w1055: $index.CssToken = "--lt-color-brand3-text-subtle"
+  const w1056: $index.CssToken = "--lt-color-brand3-content"
+  const w1057: $index.CssToken = "--lt-color-neutral-surface"
+  const w1058: $index.CssToken = "--lt-color-neutral-border-subtle"
+  const w1059: $index.CssToken = "--lt-color-neutral-border"
+  const w1060: $index.CssToken = "--lt-color-neutral-border-strong"
+  const w1061: $index.CssToken = "--lt-color-neutral-fill"
+  const w1062: $index.CssToken = "--lt-color-neutral-text"
+  const w1063: $index.CssToken = "--lt-color-neutral-text-strong"
+  const w1064: $index.CssToken = "--lt-color-neutral-text-subtle"
+  const w1065: $index.CssToken = "--lt-color-neutral-content"
+  const w1066: $index.CssToken = "--lt-color-danger-surface"
+  const w1067: $index.CssToken = "--lt-color-danger-border-subtle"
+  const w1068: $index.CssToken = "--lt-color-danger-border"
+  const w1069: $index.CssToken = "--lt-color-danger-border-strong"
+  const w1070: $index.CssToken = "--lt-color-danger-fill"
+  const w1071: $index.CssToken = "--lt-color-danger-text"
+  const w1072: $index.CssToken = "--lt-color-danger-text-strong"
+  const w1073: $index.CssToken = "--lt-color-danger-text-subtle"
+  const w1074: $index.CssToken = "--lt-color-danger-content"
+  const w1075: $index.CssToken = "--lt-color-warning-surface"
+  const w1076: $index.CssToken = "--lt-color-warning-border-subtle"
+  const w1077: $index.CssToken = "--lt-color-warning-border"
+  const w1078: $index.CssToken = "--lt-color-warning-border-strong"
+  const w1079: $index.CssToken = "--lt-color-warning-fill"
+  const w1080: $index.CssToken = "--lt-color-warning-text"
+  const w1081: $index.CssToken = "--lt-color-warning-text-strong"
+  const w1082: $index.CssToken = "--lt-color-warning-text-subtle"
+  const w1083: $index.CssToken = "--lt-color-warning-content"
+  const w1084: $index.CssToken = "--lt-color-success-surface"
+  const w1085: $index.CssToken = "--lt-color-success-border-subtle"
+  const w1086: $index.CssToken = "--lt-color-success-border"
+  const w1087: $index.CssToken = "--lt-color-success-border-strong"
+  const w1088: $index.CssToken = "--lt-color-success-fill"
+  const w1089: $index.CssToken = "--lt-color-success-text"
+  const w1090: $index.CssToken = "--lt-color-success-text-strong"
+  const w1091: $index.CssToken = "--lt-color-success-text-subtle"
+  const w1092: $index.CssToken = "--lt-color-success-content"
+  const w1093: $index.CssToken = "--lt-color-neutral-canvas"
+  const w1094: $index.CssToken = "--lt-color-neutral-raised"
+  const w1095: $index.CssToken = "--lt-color-disabled-surface"
+  const w1096: $index.CssToken = "--lt-color-disabled-text"
+  const w1097: $index.CssToken = "--lt-focus-ring"
+  const w1098: $index.CssToken = "--lt-color-overlay"
+  const w1099: $index.CssToken = "--lt-shadow-overlay"
+  const w1100: $index.CssToken = "--lt-font-size-reference"
+  const w1101: $index.CssToken = "--lt-font-size-xs"
+  const w1102: $index.CssToken = "--lt-font-size-s"
+  const w1103: $index.CssToken = "--lt-font-size-m"
+  const w1104: $index.CssToken = "--lt-font-size-l"
+  const w1105: $index.CssToken = "--lt-font-size-xl"
+  const w1106: $index.CssToken = "--lt-font-size-xxl"
+  const w1107: $index.CssToken = "--lt-font-size-mega"
+  const w1108: $index.CssToken = "--lt-font-weight-regular"
+  const w1109: $index.CssToken = "--lt-font-weight-medium"
+  const w1110: $index.CssToken = "--lt-font-weight-semibold"
+  const w1111: $index.CssToken = "--lt-font-weight-bold"
+  const w1112: $index.CssToken = "--lt-line-height-default"
+  const w1113: $index.CssToken = "--lt-line-height-heading"
+  const w1114: $index.CssToken = "--lt-line-height-article"
+  const w1115: $index.CssToken = "--lt-line-height-compact"
+  const w1116: $index.CssToken = "--lt-spacing-px"
+  const w1117: $index.CssToken = "--lt-spacing-0-5"
+  const w1118: $index.CssToken = "--lt-spacing-1"
+  const w1119: $index.CssToken = "--lt-spacing-2"
+  const w1120: $index.CssToken = "--lt-spacing-3"
+  const w1121: $index.CssToken = "--lt-spacing-4"
+  const w1122: $index.CssToken = "--lt-spacing-5"
+  const w1123: $index.CssToken = "--lt-spacing-6"
+  const w1124: $index.CssToken = "--lt-spacing-7"
+  const w1125: $index.CssToken = "--lt-spacing-8"
+  const w1126: $index.CssToken = "--lt-spacing-10"
+  const w1127: $index.CssToken = "--lt-spacing-12"
+  const w1128: $index.CssToken = "--lt-spacing-16"
+  const w1129: $index.CssToken = "--lt-icon-search"
+  const w1130: $index.CssToken = "--lt-icon-check"
+  const w1131: $index.CssToken = "--lt-icon-dash"
+  const w1132: $index.CssToken = "--lt-icon-calendar"
+  const w1133: $index.CssToken = "--lt-icon-clock"
+  const v1134: string = given<$index.CssToken>()
 }
 /* type DescriptionListAttributes */ {
-  const v1137: $index.DescriptionListAttributes = given<$index.DescriptionListAttributes>()
-  read_index_DescriptionListAttributes(v1137)
+  const v1135: $index.DescriptionListAttributes = given<$index.DescriptionListAttributes>()
+  read_index_DescriptionListAttributes(v1135)
 }
 /* type DescriptionListOptions */ {
-  const w1138: $index.DescriptionListOptions = { variant: "default" }
-  const w1139: $index.DescriptionListOptions = { variant: "divided" }
-  const w1140: $index.DescriptionListOptions = {  }
+  const w1136: $index.DescriptionListOptions = { variant: "default" }
+  const w1137: $index.DescriptionListOptions = { variant: "divided" }
+  const w1138: $index.DescriptionListOptions = {  }
 }
 /* type DescriptionListVariant */ {
-  const w1141: $index.DescriptionListVariant = "default"
-  const w1142: $index.DescriptionListVariant = "divided"
-  const v1143: string = given<$index.DescriptionListVariant>()
+  const w1139: $index.DescriptionListVariant = "default"
+  const w1140: $index.DescriptionListVariant = "divided"
+  const v1141: string = given<$index.DescriptionListVariant>()
 }
 /* type DialogAttributes */ {
-  const v1144: $index.DialogAttributes = given<$index.DialogAttributes>()
-  read_index_DialogAttributes(v1144)
+  const v1142: $index.DialogAttributes = given<$index.DialogAttributes>()
+  read_index_DialogAttributes(v1142)
 }
 /* type DialogColor */ {
-  const w1145: $index.DialogColor = "neutral"
-  const w1146: $index.DialogColor = "danger"
-  const w1147: $index.DialogColor = "warning"
-  const w1148: $index.DialogColor = "success"
-  const w1149: $index.DialogColor = "info"
-  const w1150: $index.DialogColor = "brand"
-  const v1151: string = given<$index.DialogColor>()
+  const w1143: $index.DialogColor = "neutral"
+  const w1144: $index.DialogColor = "danger"
+  const w1145: $index.DialogColor = "warning"
+  const w1146: $index.DialogColor = "success"
+  const w1147: $index.DialogColor = "info"
+  const w1148: $index.DialogColor = "brand"
+  const v1149: string = given<$index.DialogColor>()
 }
 /* type DialogOptions */ {
-  const w1152: $index.DialogOptions = { titleId: "lo-tek", open: false, color: "neutral" }
-  const w1153: $index.DialogOptions = { titleId: "lo-tek", open: true, color: "danger" }
-  const w1154: $index.DialogOptions = { titleId: "lo-tek", open: false, color: "warning" }
-  const w1155: $index.DialogOptions = { titleId: "lo-tek", open: true, color: "success" }
-  const w1156: $index.DialogOptions = { titleId: "lo-tek", open: false, color: "info" }
-  const w1157: $index.DialogOptions = { titleId: "lo-tek", open: true, color: "brand" }
-  const w1158: $index.DialogOptions = { titleId: "lo-tek" }
+  const w1150: $index.DialogOptions = { titleId: "lo-tek", open: false, color: "neutral" }
+  const w1151: $index.DialogOptions = { titleId: "lo-tek", open: true, color: "danger" }
+  const w1152: $index.DialogOptions = { titleId: "lo-tek", open: false, color: "warning" }
+  const w1153: $index.DialogOptions = { titleId: "lo-tek", open: true, color: "success" }
+  const w1154: $index.DialogOptions = { titleId: "lo-tek", open: false, color: "info" }
+  const w1155: $index.DialogOptions = { titleId: "lo-tek", open: true, color: "brand" }
+  const w1156: $index.DialogOptions = { titleId: "lo-tek" }
 }
 /* type DividerAttributes */ {
-  const v1159: $index.DividerAttributes = given<$index.DividerAttributes>()
-  read_index_DividerAttributes(v1159)
+  const v1157: $index.DividerAttributes = given<$index.DividerAttributes>()
+  read_index_DividerAttributes(v1157)
 }
 /* type DividerOptions */ {
-  const w1160: $index.DividerOptions = { variant: "default" }
-  const w1161: $index.DividerOptions = { variant: "subtle" }
-  const w1162: $index.DividerOptions = { variant: "strong" }
-  const w1163: $index.DividerOptions = {  }
+  const w1158: $index.DividerOptions = { variant: "default" }
+  const w1159: $index.DividerOptions = { variant: "subtle" }
+  const w1160: $index.DividerOptions = { variant: "strong" }
+  const w1161: $index.DividerOptions = {  }
 }
 /* type DividerVariant */ {
-  const w1164: $index.DividerVariant = "default"
-  const w1165: $index.DividerVariant = "subtle"
-  const w1166: $index.DividerVariant = "strong"
-  const v1167: string = given<$index.DividerVariant>()
+  const w1162: $index.DividerVariant = "default"
+  const w1163: $index.DividerVariant = "subtle"
+  const w1164: $index.DividerVariant = "strong"
+  const v1165: string = given<$index.DividerVariant>()
 }
 /* type ErrorSummaryAttributes */ {
-  const v1168: $index.ErrorSummaryAttributes = given<$index.ErrorSummaryAttributes>()
-  read_index_ErrorSummaryAttributes(v1168)
+  const v1166: $index.ErrorSummaryAttributes = given<$index.ErrorSummaryAttributes>()
+  read_index_ErrorSummaryAttributes(v1166)
 }
 /* type ErrorSummaryOptions */ {
-  const w1169: $index.ErrorSummaryOptions = { count: 1, id: "lo-tek", titleId: "lo-tek" }
-  const w1170: $index.ErrorSummaryOptions = {  }
+  const w1167: $index.ErrorSummaryOptions = { count: 1, id: "lo-tek", titleId: "lo-tek" }
+  const w1168: $index.ErrorSummaryOptions = {  }
 }
 /* type ErrorTextAttributes */ {
-  const v1171: $index.ErrorTextAttributes = given<$index.ErrorTextAttributes>()
-  read_index_ErrorTextAttributes(v1171)
+  const v1169: $index.ErrorTextAttributes = given<$index.ErrorTextAttributes>()
+  read_index_ErrorTextAttributes(v1169)
 }
 /* type ErrorTextOptions */ {
-  const w1172: $index.ErrorTextOptions = { variant: "warning" }
-  const w1173: $index.ErrorTextOptions = { variant: "error" }
-  const w1174: $index.ErrorTextOptions = {  }
+  const w1170: $index.ErrorTextOptions = { variant: "warning" }
+  const w1171: $index.ErrorTextOptions = { variant: "error" }
+  const w1172: $index.ErrorTextOptions = {  }
 }
 /* type ErrorTextVariant */ {
-  const w1175: $index.ErrorTextVariant = "warning"
-  const w1176: $index.ErrorTextVariant = "error"
-  const v1177: string = given<$index.ErrorTextVariant>()
+  const w1173: $index.ErrorTextVariant = "warning"
+  const w1174: $index.ErrorTextVariant = "error"
+  const v1175: string = given<$index.ErrorTextVariant>()
 }
 /* type Family */ {
-  const w1178: $index.Family = "accent"
-  const w1179: $index.Family = "visited"
-  const w1180: $index.Family = "brand1"
-  const w1181: $index.Family = "brand2"
-  const w1182: $index.Family = "brand3"
-  const w1183: $index.Family = "neutral"
-  const w1184: $index.Family = "danger"
-  const w1185: $index.Family = "warning"
-  const w1186: $index.Family = "success"
-  const v1187: string = given<$index.Family>()
+  const w1176: $index.Family = "accent"
+  const w1177: $index.Family = "visited"
+  const w1178: $index.Family = "brand1"
+  const w1179: $index.Family = "brand2"
+  const w1180: $index.Family = "brand3"
+  const w1181: $index.Family = "neutral"
+  const w1182: $index.Family = "danger"
+  const w1183: $index.Family = "warning"
+  const w1184: $index.Family = "success"
+  const v1185: string = given<$index.Family>()
 }
 /* type FieldAttributes */ {
-  const v1188: $index.FieldAttributes = given<$index.FieldAttributes>()
-  read_index_FieldAttributes(v1188)
+  const v1186: $index.FieldAttributes = given<$index.FieldAttributes>()
+  read_index_FieldAttributes(v1186)
 }
 /* type FieldOptions */ {
-  const w1189: $index.FieldOptions = { id: "lo-tek", help: false, error: false, warning: false, helpId: "lo-tek", errorId: "lo-tek", warningId: "lo-tek", required: "symbol", optional: false, invalid: false, disabled: false, describedBy: ["lo-tek"] }
-  const w1190: $index.FieldOptions = { id: "lo-tek", help: true, error: true, warning: true, helpId: "lo-tek", errorId: "lo-tek", warningId: "lo-tek", required: "text", optional: true, invalid: true, disabled: true, describedBy: ["lo-tek"] }
-  const w1191: $index.FieldOptions = { id: "lo-tek" }
+  const w1187: $index.FieldOptions = { id: "lo-tek", help: false, error: false, warning: false, helpId: "lo-tek", errorId: "lo-tek", warningId: "lo-tek", required: "symbol", optional: false, invalid: false, disabled: false, describedBy: ["lo-tek"] }
+  const w1188: $index.FieldOptions = { id: "lo-tek", help: true, error: true, warning: true, helpId: "lo-tek", errorId: "lo-tek", warningId: "lo-tek", required: "text", optional: true, invalid: true, disabled: true, describedBy: ["lo-tek"] }
+  const w1189: $index.FieldOptions = { id: "lo-tek" }
 }
 /* type FieldState */ {
-  const w1192: $index.FieldState = "success"
-  const w1193: $index.FieldState = "default"
-  const w1194: $index.FieldState = "invalid"
-  const v1195: string = given<$index.FieldState>()
+  const w1190: $index.FieldState = "success"
+  const w1191: $index.FieldState = "default"
+  const w1192: $index.FieldState = "invalid"
+  const v1193: string = given<$index.FieldState>()
 }
 /* type FieldsetAttributes */ {
-  const v1196: $index.FieldsetAttributes = given<$index.FieldsetAttributes>()
-  read_index_FieldsetAttributes(v1196)
+  const v1194: $index.FieldsetAttributes = given<$index.FieldsetAttributes>()
+  read_index_FieldsetAttributes(v1194)
 }
 /* type FieldsetOptions */ {
-  const w1197: $index.FieldsetOptions = { state: "success", disabled: false }
-  const w1198: $index.FieldsetOptions = { state: "default", disabled: true }
-  const w1199: $index.FieldsetOptions = { state: "invalid", disabled: false }
-  const w1200: $index.FieldsetOptions = {  }
+  const w1195: $index.FieldsetOptions = { state: "success", disabled: false }
+  const w1196: $index.FieldsetOptions = { state: "default", disabled: true }
+  const w1197: $index.FieldsetOptions = { state: "invalid", disabled: false }
+  const w1198: $index.FieldsetOptions = {  }
 }
 /* type FileUploadAttributes */ {
-  const v1201: $index.FileUploadAttributes = given<$index.FileUploadAttributes>()
-  read_index_FileUploadAttributes(v1201)
+  const v1199: $index.FileUploadAttributes = given<$index.FileUploadAttributes>()
+  read_index_FileUploadAttributes(v1199)
 }
 /* type FileUploadOptions */ {
-  const w1202: $index.FileUploadOptions = { state: "success", multiple: false, accept: "lo-tek" }
-  const w1203: $index.FileUploadOptions = { state: "default", multiple: true, accept: "lo-tek" }
-  const w1204: $index.FileUploadOptions = { state: "invalid", multiple: false, accept: "lo-tek" }
-  const w1205: $index.FileUploadOptions = {  }
+  const w1200: $index.FileUploadOptions = { state: "success", multiple: false, accept: "lo-tek" }
+  const w1201: $index.FileUploadOptions = { state: "default", multiple: true, accept: "lo-tek" }
+  const w1202: $index.FileUploadOptions = { state: "invalid", multiple: false, accept: "lo-tek" }
+  const w1203: $index.FileUploadOptions = {  }
 }
 /* type HeadingAttributes */ {
-  const v1206: $index.HeadingAttributes = given<$index.HeadingAttributes>()
-  read_index_HeadingAttributes(v1206)
+  const v1204: $index.HeadingAttributes = given<$index.HeadingAttributes>()
+  read_index_HeadingAttributes(v1204)
 }
 /* type HeadingOptions */ {
-  const w1207: $index.HeadingOptions = { size: "xs" }
-  const w1208: $index.HeadingOptions = { size: "s" }
-  const w1209: $index.HeadingOptions = { size: "m" }
-  const w1210: $index.HeadingOptions = { size: "l" }
-  const w1211: $index.HeadingOptions = { size: "xl" }
-  const w1212: $index.HeadingOptions = { size: "mega" }
-  const w1213: $index.HeadingOptions = {  }
+  const w1205: $index.HeadingOptions = { size: "xs" }
+  const w1206: $index.HeadingOptions = { size: "s" }
+  const w1207: $index.HeadingOptions = { size: "m" }
+  const w1208: $index.HeadingOptions = { size: "l" }
+  const w1209: $index.HeadingOptions = { size: "xl" }
+  const w1210: $index.HeadingOptions = { size: "mega" }
+  const w1211: $index.HeadingOptions = {  }
 }
 /* type HeadingSize */ {
-  const w1214: $index.HeadingSize = "xs"
-  const w1215: $index.HeadingSize = "s"
-  const w1216: $index.HeadingSize = "m"
-  const w1217: $index.HeadingSize = "l"
-  const w1218: $index.HeadingSize = "xl"
-  const w1219: $index.HeadingSize = "mega"
-  const v1220: string = given<$index.HeadingSize>()
+  const w1212: $index.HeadingSize = "xs"
+  const w1213: $index.HeadingSize = "s"
+  const w1214: $index.HeadingSize = "m"
+  const w1215: $index.HeadingSize = "l"
+  const w1216: $index.HeadingSize = "xl"
+  const w1217: $index.HeadingSize = "mega"
+  const v1218: string = given<$index.HeadingSize>()
 }
 /* type HelpTextAttributes */ {
-  const v1221: $index.HelpTextAttributes = given<$index.HelpTextAttributes>()
-  read_index_HelpTextAttributes(v1221)
+  const v1219: $index.HelpTextAttributes = given<$index.HelpTextAttributes>()
+  read_index_HelpTextAttributes(v1219)
 }
 /* type HelpTextOptions */ {
-  const w1222: $index.HelpTextOptions = { variant: "warning" }
-  const w1223: $index.HelpTextOptions = { variant: "success" }
-  const w1224: $index.HelpTextOptions = { variant: "strong" }
-  const w1225: $index.HelpTextOptions = { variant: "muted" }
-  const w1226: $index.HelpTextOptions = {  }
+  const w1220: $index.HelpTextOptions = { variant: "warning" }
+  const w1221: $index.HelpTextOptions = { variant: "success" }
+  const w1222: $index.HelpTextOptions = { variant: "strong" }
+  const w1223: $index.HelpTextOptions = { variant: "muted" }
+  const w1224: $index.HelpTextOptions = {  }
 }
 /* type HelpTextVariant */ {
-  const w1227: $index.HelpTextVariant = "warning"
-  const w1228: $index.HelpTextVariant = "success"
-  const w1229: $index.HelpTextVariant = "strong"
-  const w1230: $index.HelpTextVariant = "muted"
-  const v1231: string = given<$index.HelpTextVariant>()
+  const w1225: $index.HelpTextVariant = "warning"
+  const w1226: $index.HelpTextVariant = "success"
+  const w1227: $index.HelpTextVariant = "strong"
+  const w1228: $index.HelpTextVariant = "muted"
+  const v1229: string = given<$index.HelpTextVariant>()
 }
 /* type HtmlAttributes */ {
-  const w1232: $index.HtmlAttributes = { "lo-tek": "lo-tek" }
-  const w1233: $index.HtmlAttributes = { "lo-tek": 1 }
-  const w1234: $index.HtmlAttributes = { "lo-tek": false }
-  const w1235: $index.HtmlAttributes = { "lo-tek": true }
-  const w1236: $index.HtmlAttributes = {  }
+  const w1230: $index.HtmlAttributes = { "lo-tek": "lo-tek" }
+  const w1231: $index.HtmlAttributes = { "lo-tek": 1 }
+  const w1232: $index.HtmlAttributes = { "lo-tek": false }
+  const w1233: $index.HtmlAttributes = { "lo-tek": true }
+  const w1234: $index.HtmlAttributes = {  }
 }
 /* type IconAttributes */ {
-  const v1237: $index.IconAttributes = given<$index.IconAttributes>()
-  read_index_IconAttributes(v1237)
+  const v1235: $index.IconAttributes = given<$index.IconAttributes>()
+  read_index_IconAttributes(v1235)
 }
 /* type IconOptions */ {
-  const w1238: $index.IconOptions = { label: "lo-tek" }
-  const w1239: $index.IconOptions = {  }
+  const w1236: $index.IconOptions = { label: "lo-tek" }
+  const w1237: $index.IconOptions = {  }
 }
 /* type InputAttributes */ {
-  const v1240: $index.InputAttributes = given<$index.InputAttributes>()
-  read_index_InputAttributes(v1240)
+  const v1238: $index.InputAttributes = given<$index.InputAttributes>()
+  read_index_InputAttributes(v1238)
 }
 /* type InputOptions */ {
-  const w1241: $index.InputOptions = { type: "number", state: "success" }
-  const w1242: $index.InputOptions = { type: "text", state: "default" }
-  const w1243: $index.InputOptions = { type: "password", state: "invalid" }
-  const w1244: $index.InputOptions = { type: "email", state: "success" }
-  const w1245: $index.InputOptions = { type: "date", state: "default" }
-  const w1246: $index.InputOptions = { type: "datetime-local", state: "invalid" }
-  const w1247: $index.InputOptions = { type: "week", state: "success" }
-  const w1248: $index.InputOptions = { type: "month", state: "default" }
-  const w1249: $index.InputOptions = { type: "tel", state: "invalid" }
-  const w1250: $index.InputOptions = { type: "url", state: "success" }
-  const w1251: $index.InputOptions = { type: "search", state: "default" }
-  const w1252: $index.InputOptions = { type: "time", state: "invalid" }
-  const w1253: $index.InputOptions = {  }
+  const w1239: $index.InputOptions = { type: "number", state: "success" }
+  const w1240: $index.InputOptions = { type: "text", state: "default" }
+  const w1241: $index.InputOptions = { type: "password", state: "invalid" }
+  const w1242: $index.InputOptions = { type: "email", state: "success" }
+  const w1243: $index.InputOptions = { type: "date", state: "default" }
+  const w1244: $index.InputOptions = { type: "datetime-local", state: "invalid" }
+  const w1245: $index.InputOptions = { type: "week", state: "success" }
+  const w1246: $index.InputOptions = { type: "month", state: "default" }
+  const w1247: $index.InputOptions = { type: "tel", state: "invalid" }
+  const w1248: $index.InputOptions = { type: "url", state: "success" }
+  const w1249: $index.InputOptions = { type: "search", state: "default" }
+  const w1250: $index.InputOptions = { type: "time", state: "invalid" }
+  const w1251: $index.InputOptions = {  }
 }
 /* type InputType */ {
-  const w1254: $index.InputType = "number"
-  const w1255: $index.InputType = "text"
-  const w1256: $index.InputType = "password"
-  const w1257: $index.InputType = "email"
-  const w1258: $index.InputType = "date"
-  const w1259: $index.InputType = "datetime-local"
-  const w1260: $index.InputType = "week"
-  const w1261: $index.InputType = "month"
-  const w1262: $index.InputType = "tel"
-  const w1263: $index.InputType = "url"
-  const w1264: $index.InputType = "search"
-  const w1265: $index.InputType = "time"
-  const v1266: string = given<$index.InputType>()
+  const w1252: $index.InputType = "number"
+  const w1253: $index.InputType = "text"
+  const w1254: $index.InputType = "password"
+  const w1255: $index.InputType = "email"
+  const w1256: $index.InputType = "date"
+  const w1257: $index.InputType = "datetime-local"
+  const w1258: $index.InputType = "week"
+  const w1259: $index.InputType = "month"
+  const w1260: $index.InputType = "tel"
+  const w1261: $index.InputType = "url"
+  const w1262: $index.InputType = "search"
+  const w1263: $index.InputType = "time"
+  const v1264: string = given<$index.InputType>()
 }
 /* type LabelAttributes */ {
-  const v1267: $index.LabelAttributes = given<$index.LabelAttributes>()
-  read_index_LabelAttributes(v1267)
+  const v1265: $index.LabelAttributes = given<$index.LabelAttributes>()
+  read_index_LabelAttributes(v1265)
 }
 /* type LabelOptions */ {
-  const w1268: $index.LabelOptions = { required: "symbol", optional: false, disabled: false }
-  const w1269: $index.LabelOptions = { required: "text", optional: true, disabled: true }
-  const w1270: $index.LabelOptions = {  }
+  const w1266: $index.LabelOptions = { required: "symbol", optional: false, disabled: false }
+  const w1267: $index.LabelOptions = { required: "text", optional: true, disabled: true }
+  const w1268: $index.LabelOptions = {  }
 }
 /* type LegendAttributes */ {
-  const v1271: $index.LegendAttributes = given<$index.LegendAttributes>()
-  read_index_LegendAttributes(v1271)
+  const v1269: $index.LegendAttributes = given<$index.LegendAttributes>()
+  read_index_LegendAttributes(v1269)
 }
 /* type LegendOptions */ {
-  const w1272: $index.LegendOptions = { required: "symbol", optional: false, disabled: false }
-  const w1273: $index.LegendOptions = { required: "text", optional: true, disabled: true }
-  const w1274: $index.LegendOptions = {  }
+  const w1270: $index.LegendOptions = { required: "symbol", optional: false, disabled: false }
+  const w1271: $index.LegendOptions = { required: "text", optional: true, disabled: true }
+  const w1272: $index.LegendOptions = {  }
 }
 /* type LinkAttributes */ {
-  const v1275: $index.LinkAttributes = given<$index.LinkAttributes>()
-  read_index_LinkAttributes(v1275)
+  const v1273: $index.LinkAttributes = given<$index.LinkAttributes>()
+  read_index_LinkAttributes(v1273)
 }
 /* type LinkOptions */ {
-  const w1276: $index.LinkOptions = { disabled: false }
-  const w1277: $index.LinkOptions = { disabled: true }
-  const w1278: $index.LinkOptions = {  }
+  const w1274: $index.LinkOptions = { disabled: false }
+  const w1275: $index.LinkOptions = { disabled: true }
+  const w1276: $index.LinkOptions = {  }
 }
 /* type ListAttributes */ {
-  const v1279: $index.ListAttributes = given<$index.ListAttributes>()
-  read_index_ListAttributes(v1279)
+  const v1277: $index.ListAttributes = given<$index.ListAttributes>()
+  read_index_ListAttributes(v1277)
 }
 /* type ListOptions */ {
-  const w1280: $index.ListOptions = { variant: "default" }
-  const w1281: $index.ListOptions = { variant: "plain" }
-  const w1282: $index.ListOptions = { variant: "divided" }
-  const w1283: $index.ListOptions = {  }
+  const w1278: $index.ListOptions = { variant: "default" }
+  const w1279: $index.ListOptions = { variant: "plain" }
+  const w1280: $index.ListOptions = { variant: "divided" }
+  const w1281: $index.ListOptions = {  }
 }
 /* type ListVariant */ {
-  const w1284: $index.ListVariant = "default"
-  const w1285: $index.ListVariant = "plain"
-  const w1286: $index.ListVariant = "divided"
-  const v1287: string = given<$index.ListVariant>()
+  const w1282: $index.ListVariant = "default"
+  const w1283: $index.ListVariant = "plain"
+  const w1284: $index.ListVariant = "divided"
+  const v1285: string = given<$index.ListVariant>()
 }
 /* type Lt */ {
-  const v1288 = given<$index.Lt>()
-  const v1289 = v1288.accordion
-  const v1290: $index.AccordionAttributes = v1289({ variant: "default" })
-  read_index_AccordionAttributes(v1290)
-  void v1289({ variant: "plain" })
-  void v1289({ variant: "ghost" })
-  void v1289({  })
-  void v1289()
-  const v1291: string = v1289.content
-  v1289.content = "lt-accordion__content"
-  const v1292: readonly (string)[] = v1289.variants
-  for (const x1293 of v1292) {
+  const v1286 = given<$index.Lt>()
+  const v1287 = v1286.accordion
+  const v1288: $index.AccordionAttributes = v1287({ variant: "default" })
+  read_index_AccordionAttributes(v1288)
+  void v1287({ variant: "plain" })
+  void v1287({ variant: "ghost" })
+  void v1287({  })
+  void v1287()
+  const v1289: string = v1287.content
+  v1287.content = "lt-accordion__content"
+  const v1290: readonly (string)[] = v1287.variants
+  for (const x1291 of v1290) {
   }
-  const v1294 = v1289.isVariant
-  const v1295: boolean = v1294("lo-tek")
-  const v1296 = v1288.alert
-  const v1297: $index.AlertAttributes = v1296({ color: "danger" })
-  read_index_AlertAttributes(v1297)
-  void v1296({ color: "warning" })
-  void v1296({ color: "success" })
-  void v1296({ color: "info" })
-  void v1296({  })
-  void v1296()
-  const v1298: string = v1296.title
-  v1296.title = "lt-alert__title"
-  const v1299: readonly (string)[] = v1296.colors
-  for (const x1300 of v1299) {
+  const v1292 = v1287.isVariant
+  const v1293: boolean = v1292("lo-tek")
+  const v1294 = v1286.alert
+  const v1295: $index.AlertAttributes = v1294({ color: "danger" })
+  read_index_AlertAttributes(v1295)
+  void v1294({ color: "warning" })
+  void v1294({ color: "success" })
+  void v1294({ color: "info" })
+  void v1294({  })
+  void v1294()
+  const v1296: string = v1294.title
+  v1294.title = "lt-alert__title"
+  const v1297: readonly (string)[] = v1294.colors
+  for (const x1298 of v1297) {
   }
-  const v1301 = v1296.isColor
-  const v1302: boolean = v1301("lo-tek")
-  const v1303 = v1288.avatar
-  const v1304: $index.AvatarAttributes = v1303({ size: "small", variant: "circle" })
-  read_index_AvatarAttributes(v1304)
-  void v1303({ size: "medium", variant: "square" })
-  void v1303({ size: "large", variant: "circle" })
-  void v1303({  })
-  void v1303()
-  const v1305: string = v1303.stack
-  v1303.stack = "lt-avatar-stack"
-  const v1306: readonly (string)[] = v1303.sizes
-  for (const x1307 of v1306) {
+  const v1299 = v1294.isColor
+  const v1300: boolean = v1299("lo-tek")
+  const v1301 = v1286.avatar
+  const v1302: $index.AvatarAttributes = v1301({ size: "small", variant: "circle" })
+  read_index_AvatarAttributes(v1302)
+  void v1301({ size: "medium", variant: "square" })
+  void v1301({ size: "large", variant: "circle" })
+  void v1301({  })
+  void v1301()
+  const v1303: string = v1301.stack
+  v1301.stack = "lt-avatar-stack"
+  const v1304: readonly (string)[] = v1301.sizes
+  for (const x1305 of v1304) {
   }
-  const v1308 = v1303.isSize
-  const v1309: boolean = v1308("lo-tek")
-  const v1310: readonly (string)[] = v1303.variants
-  for (const x1311 of v1310) {
+  const v1306 = v1301.isSize
+  const v1307: boolean = v1306("lo-tek")
+  const v1308: readonly (string)[] = v1301.variants
+  for (const x1309 of v1308) {
   }
-  const v1312 = v1303.isVariant
-  const v1313: boolean = v1312("lo-tek")
-  const v1314 = v1288.badge
-  const v1315: $index.BadgeAttributes = v1314({ color: "neutral" })
-  read_index_BadgeAttributes(v1315)
-  void v1314({ color: "danger" })
-  void v1314({ color: "warning" })
-  void v1314({ color: "success" })
-  void v1314({ color: "info" })
-  void v1314({  })
-  void v1314()
-  const v1316: readonly (string)[] = v1314.colors
-  for (const x1317 of v1316) {
+  const v1310 = v1301.isVariant
+  const v1311: boolean = v1310("lo-tek")
+  const v1312 = v1286.badge
+  const v1313: $index.BadgeAttributes = v1312({ color: "neutral" })
+  read_index_BadgeAttributes(v1313)
+  void v1312({ color: "danger" })
+  void v1312({ color: "warning" })
+  void v1312({ color: "success" })
+  void v1312({ color: "info" })
+  void v1312({  })
+  void v1312()
+  const v1314: readonly (string)[] = v1312.colors
+  for (const x1315 of v1314) {
   }
-  const v1318 = v1314.isColor
-  const v1319: boolean = v1318("lo-tek")
-  const v1320 = v1288.breadcrumbs
-  const v1321: $index.BreadcrumbsAttributes = v1320()
-  read_index_BreadcrumbsAttributes(v1321)
-  const v1322 = v1288.button
-  const v1323: $index.ButtonAttributes = v1322({ variant: "danger", size: "small", iconOnly: false })
-  read_index_ButtonAttributes(v1323)
-  void v1322({ variant: "ghost", size: "medium", iconOnly: true })
-  void v1322({ variant: "primary", size: "small", iconOnly: false })
-  void v1322({ variant: "secondary", size: "medium", iconOnly: true })
-  void v1322({  })
-  void v1322()
-  const v1324: readonly (string)[] = v1322.sizes
-  for (const x1325 of v1324) {
+  const v1316 = v1312.isColor
+  const v1317: boolean = v1316("lo-tek")
+  const v1318 = v1286.breadcrumbs
+  const v1319: $index.BreadcrumbsAttributes = v1318()
+  read_index_BreadcrumbsAttributes(v1319)
+  const v1320 = v1286.button
+  const v1321: $index.ButtonAttributes = v1320({ variant: "danger", size: "small", iconOnly: false })
+  read_index_ButtonAttributes(v1321)
+  void v1320({ variant: "ghost", size: "medium", iconOnly: true })
+  void v1320({ variant: "primary", size: "small", iconOnly: false })
+  void v1320({ variant: "secondary", size: "medium", iconOnly: true })
+  void v1320({  })
+  void v1320()
+  const v1322: readonly (string)[] = v1320.sizes
+  for (const x1323 of v1322) {
   }
-  const v1326 = v1322.isSize
-  const v1327: boolean = v1326("lo-tek")
-  const v1328: readonly (string)[] = v1322.variants
-  for (const x1329 of v1328) {
+  const v1324 = v1320.isSize
+  const v1325: boolean = v1324("lo-tek")
+  const v1326: readonly (string)[] = v1320.variants
+  for (const x1327 of v1326) {
   }
-  const v1330 = v1322.isVariant
-  const v1331: boolean = v1330("lo-tek")
-  const v1332 = v1288.card
-  const v1333: $index.CardAttributes = v1332({ variant: "outline", interactive: false })
-  read_index_CardAttributes(v1333)
-  void v1332({ variant: "filled", interactive: true })
-  void v1332({  })
-  void v1332()
-  const v1334: string = v1332.title
-  v1332.title = "lt-card__title"
-  const v1335: readonly (string)[] = v1332.variants
-  for (const x1336 of v1335) {
+  const v1328 = v1320.isVariant
+  const v1329: boolean = v1328("lo-tek")
+  const v1330 = v1286.card
+  const v1331: $index.CardAttributes = v1330({ variant: "outline", interactive: false })
+  read_index_CardAttributes(v1331)
+  void v1330({ variant: "filled", interactive: true })
+  void v1330({  })
+  void v1330()
+  const v1332: string = v1330.title
+  v1330.title = "lt-card__title"
+  const v1333: readonly (string)[] = v1330.variants
+  for (const x1334 of v1333) {
   }
-  const v1337 = v1332.isVariant
-  const v1338: boolean = v1337("lo-tek")
-  const v1339 = v1288.checkbox
-  const v1340: $index.CheckboxAttributes = v1339({ state: "success" })
-  read_index_CheckboxAttributes(v1340)
-  void v1339({ state: "default" })
-  void v1339({ state: "invalid" })
-  void v1339({  })
-  void v1339()
-  const v1341: string = v1339.row
-  v1339.row = "lt-checkbox-row"
-  const v1342: readonly (string)[] = v1339.states
-  for (const x1343 of v1342) {
+  const v1335 = v1330.isVariant
+  const v1336: boolean = v1335("lo-tek")
+  const v1337 = v1286.checkbox
+  const v1338: $index.CheckboxAttributes = v1337({ state: "success" })
+  read_index_CheckboxAttributes(v1338)
+  void v1337({ state: "default" })
+  void v1337({ state: "invalid" })
+  void v1337({  })
+  void v1337()
+  const v1339: string = v1337.row
+  v1337.row = "lt-checkbox-row"
+  const v1340: readonly (string)[] = v1337.states
+  for (const x1341 of v1340) {
   }
-  const v1344 = v1339.isState
-  const v1345: boolean = v1344("lo-tek")
-  const v1346 = v1288.connectionStatus
-  const v1347: $index.ConnectionStatusAttributes = v1346({ offlineText: "lo-tek", onlineText: "lo-tek" })
-  read_index_ConnectionStatusAttributes(v1347)
+  const v1342 = v1337.isState
+  const v1343: boolean = v1342("lo-tek")
+  const v1344 = v1286.connectionStatus
+  const v1345: $index.ConnectionStatusAttributes = v1344({ offlineText: "lo-tek", onlineText: "lo-tek" })
+  read_index_ConnectionStatusAttributes(v1345)
+  void v1344({  })
+  void v1344()
+  const v1346 = v1286.descriptionList
+  const v1347: $index.DescriptionListAttributes = v1346({ variant: "default" })
+  read_index_DescriptionListAttributes(v1347)
+  void v1346({ variant: "divided" })
   void v1346({  })
   void v1346()
-  const v1348 = v1288.descriptionList
-  const v1349: $index.DescriptionListAttributes = v1348({ variant: "default" })
-  read_index_DescriptionListAttributes(v1349)
-  void v1348({ variant: "divided" })
-  void v1348({  })
-  void v1348()
-  const v1350: readonly (string)[] = v1348.variants
-  for (const x1351 of v1350) {
+  const v1348: readonly (string)[] = v1346.variants
+  for (const x1349 of v1348) {
   }
-  const v1352 = v1348.isVariant
-  const v1353: boolean = v1352("lo-tek")
-  const v1354 = v1288.dialog
-  const v1355: $index.DialogAttributes = v1354({ titleId: "lo-tek", open: false, color: "neutral" })
-  read_index_DialogAttributes(v1355)
-  void v1354({ titleId: "lo-tek", open: true, color: "danger" })
-  void v1354({ titleId: "lo-tek", open: false, color: "warning" })
-  void v1354({ titleId: "lo-tek", open: true, color: "success" })
-  void v1354({ titleId: "lo-tek", open: false, color: "info" })
-  void v1354({ titleId: "lo-tek", open: true, color: "brand" })
-  void v1354({ titleId: "lo-tek" })
-  const v1356: string = v1354.dialog
-  v1354.dialog = "lt-dialog"
-  const v1357: string = v1354.header
-  v1354.header = "lt-dialog__header"
-  const v1358: string = v1354.title
-  v1354.title = "lt-dialog__title"
-  const v1359: string = v1354.subtitle
-  v1354.subtitle = "lt-dialog__subtitle"
-  const v1360: string = v1354.body
-  v1354.body = "lt-dialog__body"
-  const v1361: string = v1354.footer
-  v1354.footer = "lt-dialog__footer"
-  const v1362: readonly (string)[] = v1354.colors
-  for (const x1363 of v1362) {
+  const v1350 = v1346.isVariant
+  const v1351: boolean = v1350("lo-tek")
+  const v1352 = v1286.dialog
+  const v1353: $index.DialogAttributes = v1352({ titleId: "lo-tek", open: false, color: "neutral" })
+  read_index_DialogAttributes(v1353)
+  void v1352({ titleId: "lo-tek", open: true, color: "danger" })
+  void v1352({ titleId: "lo-tek", open: false, color: "warning" })
+  void v1352({ titleId: "lo-tek", open: true, color: "success" })
+  void v1352({ titleId: "lo-tek", open: false, color: "info" })
+  void v1352({ titleId: "lo-tek", open: true, color: "brand" })
+  void v1352({ titleId: "lo-tek" })
+  const v1354: string = v1352.dialog
+  v1352.dialog = "lt-dialog"
+  const v1355: string = v1352.header
+  v1352.header = "lt-dialog__header"
+  const v1356: string = v1352.title
+  v1352.title = "lt-dialog__title"
+  const v1357: string = v1352.subtitle
+  v1352.subtitle = "lt-dialog__subtitle"
+  const v1358: string = v1352.body
+  v1352.body = "lt-dialog__body"
+  const v1359: string = v1352.footer
+  v1352.footer = "lt-dialog__footer"
+  const v1360: readonly (string)[] = v1352.colors
+  for (const x1361 of v1360) {
   }
-  const v1364 = v1354.isColor
-  const v1365: boolean = v1364("lo-tek")
-  const v1366 = v1288.divider
-  const v1367: $index.DividerAttributes = v1366({ variant: "default" })
-  read_index_DividerAttributes(v1367)
-  void v1366({ variant: "subtle" })
-  void v1366({ variant: "strong" })
-  void v1366({  })
-  void v1366()
-  const v1368: readonly (string)[] = v1366.variants
-  for (const x1369 of v1368) {
+  const v1362 = v1352.isColor
+  const v1363: boolean = v1362("lo-tek")
+  const v1364 = v1286.divider
+  const v1365: $index.DividerAttributes = v1364({ variant: "default" })
+  read_index_DividerAttributes(v1365)
+  void v1364({ variant: "subtle" })
+  void v1364({ variant: "strong" })
+  void v1364({  })
+  void v1364()
+  const v1366: readonly (string)[] = v1364.variants
+  for (const x1367 of v1366) {
   }
-  const v1370 = v1366.isVariant
-  const v1371: boolean = v1370("lo-tek")
-  const v1372 = v1288.errorText
-  const v1373: $index.ErrorTextAttributes = v1372({ variant: "warning" })
-  read_index_ErrorTextAttributes(v1373)
-  void v1372({ variant: "error" })
-  void v1372({  })
-  void v1372()
-  const v1374: readonly (string)[] = v1372.variants
-  for (const x1375 of v1374) {
+  const v1368 = v1364.isVariant
+  const v1369: boolean = v1368("lo-tek")
+  const v1370 = v1286.errorText
+  const v1371: $index.ErrorTextAttributes = v1370({ variant: "warning" })
+  read_index_ErrorTextAttributes(v1371)
+  void v1370({ variant: "error" })
+  void v1370({  })
+  void v1370()
+  const v1372: readonly (string)[] = v1370.variants
+  for (const x1373 of v1372) {
   }
-  const v1376 = v1372.isVariant
-  const v1377: boolean = v1376("lo-tek")
-  const v1378 = v1288.errorSummary
-  const v1379: $index.ErrorSummaryAttributes = v1378({ count: 1, id: "lo-tek", titleId: "lo-tek" })
-  read_index_ErrorSummaryAttributes(v1379)
-  void v1378({  })
-  void v1378()
-  const v1380 = v1288.field
-  const v1381: $index.FieldAttributes = v1380({ id: "lo-tek", help: false, error: false, warning: false, helpId: "lo-tek", errorId: "lo-tek", warningId: "lo-tek", required: "symbol", optional: false, invalid: false, disabled: false, describedBy: ["lo-tek"] })
-  read_index_FieldAttributes(v1381)
-  void v1380({ id: "lo-tek", help: true, error: true, warning: true, helpId: "lo-tek", errorId: "lo-tek", warningId: "lo-tek", required: "text", optional: true, invalid: true, disabled: true, describedBy: ["lo-tek"] })
-  void v1380({ id: "lo-tek" })
-  const v1382 = v1288.fieldset
-  const v1383: $index.FieldsetAttributes = v1382({ state: "success", disabled: false })
-  read_index_FieldsetAttributes(v1383)
-  void v1382({ state: "default", disabled: true })
-  void v1382({ state: "invalid", disabled: false })
-  void v1382({  })
-  void v1382()
-  const v1384: readonly (string)[] = v1382.states
-  for (const x1385 of v1384) {
+  const v1374 = v1370.isVariant
+  const v1375: boolean = v1374("lo-tek")
+  const v1376 = v1286.errorSummary
+  const v1377: $index.ErrorSummaryAttributes = v1376({ count: 1, id: "lo-tek", titleId: "lo-tek" })
+  read_index_ErrorSummaryAttributes(v1377)
+  void v1376({  })
+  void v1376()
+  const v1378 = v1286.field
+  const v1379: $index.FieldAttributes = v1378({ id: "lo-tek", help: false, error: false, warning: false, helpId: "lo-tek", errorId: "lo-tek", warningId: "lo-tek", required: "symbol", optional: false, invalid: false, disabled: false, describedBy: ["lo-tek"] })
+  read_index_FieldAttributes(v1379)
+  void v1378({ id: "lo-tek", help: true, error: true, warning: true, helpId: "lo-tek", errorId: "lo-tek", warningId: "lo-tek", required: "text", optional: true, invalid: true, disabled: true, describedBy: ["lo-tek"] })
+  void v1378({ id: "lo-tek" })
+  const v1380 = v1286.fieldset
+  const v1381: $index.FieldsetAttributes = v1380({ state: "success", disabled: false })
+  read_index_FieldsetAttributes(v1381)
+  void v1380({ state: "default", disabled: true })
+  void v1380({ state: "invalid", disabled: false })
+  void v1380({  })
+  void v1380()
+  const v1382: readonly (string)[] = v1380.states
+  for (const x1383 of v1382) {
   }
-  const v1386 = v1382.isState
-  const v1387: boolean = v1386("lo-tek")
-  const v1388 = v1288.heading
-  const v1389: $index.HeadingAttributes = v1388({ size: "xs" })
-  read_index_HeadingAttributes(v1389)
-  void v1388({ size: "s" })
-  void v1388({ size: "m" })
-  void v1388({ size: "l" })
-  void v1388({ size: "xl" })
-  void v1388({ size: "mega" })
-  void v1388({  })
-  void v1388()
-  const v1390: readonly (string)[] = v1388.sizes
-  for (const x1391 of v1390) {
+  const v1384 = v1380.isState
+  const v1385: boolean = v1384("lo-tek")
+  const v1386 = v1286.heading
+  const v1387: $index.HeadingAttributes = v1386({ size: "xs" })
+  read_index_HeadingAttributes(v1387)
+  void v1386({ size: "s" })
+  void v1386({ size: "m" })
+  void v1386({ size: "l" })
+  void v1386({ size: "xl" })
+  void v1386({ size: "mega" })
+  void v1386({  })
+  void v1386()
+  const v1388: readonly (string)[] = v1386.sizes
+  for (const x1389 of v1388) {
   }
-  const v1392 = v1388.isSize
-  const v1393: boolean = v1392("lo-tek")
-  const v1394 = v1288.fileUpload
-  const v1395: $index.FileUploadAttributes = v1394({ state: "success", multiple: false, accept: "lo-tek" })
-  read_index_FileUploadAttributes(v1395)
-  void v1394({ state: "default", multiple: true, accept: "lo-tek" })
-  void v1394({ state: "invalid", multiple: false, accept: "lo-tek" })
-  void v1394({  })
-  void v1394()
-  const v1396: string = v1394.list
-  v1394.list = "lt-file-upload-list"
-  const v1397: readonly (string)[] = v1394.states
-  for (const x1398 of v1397) {
+  const v1390 = v1386.isSize
+  const v1391: boolean = v1390("lo-tek")
+  const v1392 = v1286.fileUpload
+  const v1393: $index.FileUploadAttributes = v1392({ state: "success", multiple: false, accept: "lo-tek" })
+  read_index_FileUploadAttributes(v1393)
+  void v1392({ state: "default", multiple: true, accept: "lo-tek" })
+  void v1392({ state: "invalid", multiple: false, accept: "lo-tek" })
+  void v1392({  })
+  void v1392()
+  const v1394: string = v1392.list
+  v1392.list = "lt-file-upload-list"
+  const v1395: readonly (string)[] = v1392.states
+  for (const x1396 of v1395) {
   }
-  const v1399 = v1394.isState
-  const v1400: boolean = v1399("lo-tek")
-  const v1401 = v1288.helpText
-  const v1402: $index.HelpTextAttributes = v1401({ variant: "warning" })
-  read_index_HelpTextAttributes(v1402)
-  void v1401({ variant: "success" })
-  void v1401({ variant: "strong" })
-  void v1401({ variant: "muted" })
-  void v1401({  })
-  void v1401()
-  const v1403: readonly (string)[] = v1401.variants
-  for (const x1404 of v1403) {
+  const v1397 = v1392.isState
+  const v1398: boolean = v1397("lo-tek")
+  const v1399 = v1286.helpText
+  const v1400: $index.HelpTextAttributes = v1399({ variant: "warning" })
+  read_index_HelpTextAttributes(v1400)
+  void v1399({ variant: "success" })
+  void v1399({ variant: "strong" })
+  void v1399({ variant: "muted" })
+  void v1399({  })
+  void v1399()
+  const v1401: readonly (string)[] = v1399.variants
+  for (const x1402 of v1401) {
   }
-  const v1405 = v1401.isVariant
-  const v1406: boolean = v1405("lo-tek")
-  const v1407 = v1288.icon
-  const v1408: $index.IconAttributes = v1407({ label: "lo-tek" })
-  read_index_IconAttributes(v1408)
+  const v1403 = v1399.isVariant
+  const v1404: boolean = v1403("lo-tek")
+  const v1405 = v1286.icon
+  const v1406: $index.IconAttributes = v1405({ label: "lo-tek" })
+  read_index_IconAttributes(v1406)
+  void v1405({  })
+  void v1405()
+  const v1407 = v1286.input
+  const v1408: $index.InputAttributes = v1407({ type: "number", state: "success" })
+  read_index_InputAttributes(v1408)
+  void v1407({ type: "text", state: "default" })
+  void v1407({ type: "password", state: "invalid" })
+  void v1407({ type: "email", state: "success" })
+  void v1407({ type: "date", state: "default" })
+  void v1407({ type: "datetime-local", state: "invalid" })
+  void v1407({ type: "week", state: "success" })
+  void v1407({ type: "month", state: "default" })
+  void v1407({ type: "tel", state: "invalid" })
+  void v1407({ type: "url", state: "success" })
+  void v1407({ type: "search", state: "default" })
+  void v1407({ type: "time", state: "invalid" })
   void v1407({  })
   void v1407()
-  const v1409 = v1288.input
-  const v1410: $index.InputAttributes = v1409({ type: "number", state: "success" })
-  read_index_InputAttributes(v1410)
-  void v1409({ type: "text", state: "default" })
-  void v1409({ type: "password", state: "invalid" })
-  void v1409({ type: "email", state: "success" })
-  void v1409({ type: "date", state: "default" })
-  void v1409({ type: "datetime-local", state: "invalid" })
-  void v1409({ type: "week", state: "success" })
-  void v1409({ type: "month", state: "default" })
-  void v1409({ type: "tel", state: "invalid" })
-  void v1409({ type: "url", state: "success" })
-  void v1409({ type: "search", state: "default" })
-  void v1409({ type: "time", state: "invalid" })
-  void v1409({  })
-  void v1409()
-  const v1411: readonly (string)[] = v1409.types
-  for (const x1412 of v1411) {
+  const v1409: readonly (string)[] = v1407.types
+  for (const x1410 of v1409) {
   }
-  const v1413 = v1409.isType
-  const v1414: boolean = v1413("lo-tek")
-  const v1415: readonly (string)[] = v1409.states
-  for (const x1416 of v1415) {
+  const v1411 = v1407.isType
+  const v1412: boolean = v1411("lo-tek")
+  const v1413: readonly (string)[] = v1407.states
+  for (const x1414 of v1413) {
   }
-  const v1417 = v1409.isState
-  const v1418: boolean = v1417("lo-tek")
-  const v1419 = v1288.label
-  const v1420: $index.LabelAttributes = v1419({ required: "symbol", optional: false, disabled: false })
-  read_index_LabelAttributes(v1420)
-  void v1419({ required: "text", optional: true, disabled: true })
-  void v1419({  })
-  void v1419()
-  const v1421: readonly (string)[] = v1419.markers
-  for (const x1422 of v1421) {
+  const v1415 = v1407.isState
+  const v1416: boolean = v1415("lo-tek")
+  const v1417 = v1286.label
+  const v1418: $index.LabelAttributes = v1417({ required: "symbol", optional: false, disabled: false })
+  read_index_LabelAttributes(v1418)
+  void v1417({ required: "text", optional: true, disabled: true })
+  void v1417({  })
+  void v1417()
+  const v1419: readonly (string)[] = v1417.markers
+  for (const x1420 of v1419) {
   }
-  const v1423 = v1419.isMarker
-  const v1424: boolean = v1423("lo-tek")
-  const v1425 = v1288.legend
-  const v1426: $index.LegendAttributes = v1425({ required: "symbol", optional: false, disabled: false })
-  read_index_LegendAttributes(v1426)
-  void v1425({ required: "text", optional: true, disabled: true })
-  void v1425({  })
-  void v1425()
-  const v1427: readonly (string)[] = v1425.markers
-  for (const x1428 of v1427) {
+  const v1421 = v1417.isMarker
+  const v1422: boolean = v1421("lo-tek")
+  const v1423 = v1286.legend
+  const v1424: $index.LegendAttributes = v1423({ required: "symbol", optional: false, disabled: false })
+  read_index_LegendAttributes(v1424)
+  void v1423({ required: "text", optional: true, disabled: true })
+  void v1423({  })
+  void v1423()
+  const v1425: readonly (string)[] = v1423.markers
+  for (const x1426 of v1425) {
   }
-  const v1429 = v1425.isMarker
-  const v1430: boolean = v1429("lo-tek")
-  const v1431 = v1288.link
-  const v1432: $index.LinkAttributes = v1431({ disabled: false })
-  read_index_LinkAttributes(v1432)
-  void v1431({ disabled: true })
+  const v1427 = v1423.isMarker
+  const v1428: boolean = v1427("lo-tek")
+  const v1429 = v1286.link
+  const v1430: $index.LinkAttributes = v1429({ disabled: false })
+  read_index_LinkAttributes(v1430)
+  void v1429({ disabled: true })
+  void v1429({  })
+  void v1429()
+  const v1431 = v1286.list
+  const v1432: $index.ListAttributes = v1431({ variant: "default" })
+  read_index_ListAttributes(v1432)
+  void v1431({ variant: "plain" })
+  void v1431({ variant: "divided" })
   void v1431({  })
   void v1431()
-  const v1433 = v1288.list
-  const v1434: $index.ListAttributes = v1433({ variant: "default" })
-  read_index_ListAttributes(v1434)
-  void v1433({ variant: "plain" })
-  void v1433({ variant: "divided" })
-  void v1433({  })
-  void v1433()
-  const v1435: readonly (string)[] = v1433.variants
-  for (const x1436 of v1435) {
+  const v1433: readonly (string)[] = v1431.variants
+  for (const x1434 of v1433) {
   }
-  const v1437 = v1433.isVariant
-  const v1438: boolean = v1437("lo-tek")
-  const v1439 = v1288.menu
-  const v1440: $index.MenuAttributes = v1439()
-  read_index_MenuAttributes(v1440)
-  const v1441: string = v1439.group
-  v1439.group = "lt-menu__group"
-  const v1442 = v1288.navigation
-  const v1443: $index.NavigationAttributes = v1442({ id: "lo-tek", label: "lo-tek", orientation: "horizontal", fold: "md" })
-  read_index_NavigationAttributes(v1443)
-  void v1442({ id: "lo-tek", label: "lo-tek", orientation: "vertical", fold: "lg" })
-  void v1442({ id: "lo-tek", label: "lo-tek" })
-  const v1444: string = v1442.heading
-  v1442.heading = "lt-navigation__heading"
-  const v1445: readonly (string)[] = v1442.orientations
-  for (const x1446 of v1445) {
+  const v1435 = v1431.isVariant
+  const v1436: boolean = v1435("lo-tek")
+  const v1437 = v1286.menu
+  const v1438: $index.MenuAttributes = v1437()
+  read_index_MenuAttributes(v1438)
+  const v1439: string = v1437.group
+  v1437.group = "lt-menu__group"
+  const v1440 = v1286.navigation
+  const v1441: $index.NavigationAttributes = v1440({ id: "lo-tek", label: "lo-tek", orientation: "horizontal", fold: "md" })
+  read_index_NavigationAttributes(v1441)
+  void v1440({ id: "lo-tek", label: "lo-tek", orientation: "vertical", fold: "lg" })
+  void v1440({ id: "lo-tek", label: "lo-tek" })
+  const v1442: string = v1440.heading
+  v1440.heading = "lt-navigation__heading"
+  const v1443: readonly (string)[] = v1440.orientations
+  for (const x1444 of v1443) {
   }
-  const v1447 = v1442.isOrientation
-  const v1448: boolean = v1447("lo-tek")
-  const v1449: readonly (string)[] = v1442.folds
-  for (const x1450 of v1449) {
+  const v1445 = v1440.isOrientation
+  const v1446: boolean = v1445("lo-tek")
+  const v1447: readonly (string)[] = v1440.folds
+  for (const x1448 of v1447) {
   }
-  const v1451 = v1442.isFold
-  const v1452: boolean = v1451("lo-tek")
-  const v1453 = v1288.pagination
-  const v1454: $index.PaginationAttributes = v1453()
-  read_index_PaginationAttributes(v1454)
-  const v1455: string = v1453.gap
-  v1453.gap = "lt-pagination__gap"
-  const v1456 = v1288.paragraph
-  const v1457: $index.ParagraphAttributes = v1456({ size: "small", variant: "default" })
-  read_index_ParagraphAttributes(v1457)
-  void v1456({ size: "medium", variant: "muted" })
-  void v1456({ size: "large", variant: "lead" })
-  void v1456({  })
-  void v1456()
-  const v1458: readonly (string)[] = v1456.sizes
-  for (const x1459 of v1458) {
+  const v1449 = v1440.isFold
+  const v1450: boolean = v1449("lo-tek")
+  const v1451 = v1286.pagination
+  const v1452: $index.PaginationAttributes = v1451()
+  read_index_PaginationAttributes(v1452)
+  const v1453: string = v1451.gap
+  v1451.gap = "lt-pagination__gap"
+  const v1454 = v1286.paragraph
+  const v1455: $index.ParagraphAttributes = v1454({ size: "small", variant: "default" })
+  read_index_ParagraphAttributes(v1455)
+  void v1454({ size: "medium", variant: "muted" })
+  void v1454({ size: "large", variant: "lead" })
+  void v1454({  })
+  void v1454()
+  const v1456: readonly (string)[] = v1454.sizes
+  for (const x1457 of v1456) {
   }
-  const v1460 = v1456.isSize
-  const v1461: boolean = v1460("lo-tek")
-  const v1462: readonly (string)[] = v1456.variants
-  for (const x1463 of v1462) {
+  const v1458 = v1454.isSize
+  const v1459: boolean = v1458("lo-tek")
+  const v1460: readonly (string)[] = v1454.variants
+  for (const x1461 of v1460) {
   }
-  const v1464 = v1456.isVariant
-  const v1465: boolean = v1464("lo-tek")
-  const v1466 = v1288.popover
-  const v1467: $index.PopoverAttributes = v1466({ id: "lo-tek", open: false, placement: "bottom-start", menu: false })
-  read_index_PopoverAttributes(v1467)
-  void v1466({ id: "lo-tek", open: true, placement: "bottom-end", menu: true })
-  void v1466({ id: "lo-tek", open: false, placement: "top-start", menu: false })
-  void v1466({ id: "lo-tek", open: true, placement: "top-end", menu: true })
-  void v1466({ id: "lo-tek" })
-  const v1468 = v1466.isPlacement
-  const v1469: boolean = v1468("lo-tek")
-  const v1470 = v1288.radio
-  const v1471: $index.RadioAttributes = v1470({ state: "success" })
-  read_index_RadioAttributes(v1471)
-  void v1470({ state: "default" })
-  void v1470({ state: "invalid" })
-  void v1470({  })
-  void v1470()
-  const v1472: string = v1470.row
-  v1470.row = "lt-radio-row"
-  const v1473: readonly (string)[] = v1470.states
-  for (const x1474 of v1473) {
+  const v1462 = v1454.isVariant
+  const v1463: boolean = v1462("lo-tek")
+  const v1464 = v1286.popover
+  const v1465: $index.PopoverAttributes = v1464({ id: "lo-tek", open: false, placement: "bottom-start", menu: false })
+  read_index_PopoverAttributes(v1465)
+  void v1464({ id: "lo-tek", open: true, placement: "bottom-end", menu: true })
+  void v1464({ id: "lo-tek", open: false, placement: "top-start", menu: false })
+  void v1464({ id: "lo-tek", open: true, placement: "top-end", menu: true })
+  void v1464({ id: "lo-tek" })
+  const v1466 = v1464.isPlacement
+  const v1467: boolean = v1466("lo-tek")
+  const v1468 = v1286.radio
+  const v1469: $index.RadioAttributes = v1468({ state: "success" })
+  read_index_RadioAttributes(v1469)
+  void v1468({ state: "default" })
+  void v1468({ state: "invalid" })
+  void v1468({  })
+  void v1468()
+  const v1470: string = v1468.row
+  v1468.row = "lt-radio-row"
+  const v1471: readonly (string)[] = v1468.states
+  for (const x1472 of v1471) {
   }
-  const v1475 = v1470.isState
-  const v1476: boolean = v1475("lo-tek")
-  const v1477 = v1288.search
-  const v1478: $index.SearchAttributes = v1477({ state: "success" })
-  read_index_SearchAttributes(v1478)
-  void v1477({ state: "default" })
-  void v1477({ state: "invalid" })
-  void v1477({  })
-  void v1477()
-  const v1479: string = v1477.row
-  v1477.row = "lt-search-row"
-  const v1480: readonly (string)[] = v1477.states
-  for (const x1481 of v1480) {
+  const v1473 = v1468.isState
+  const v1474: boolean = v1473("lo-tek")
+  const v1475 = v1286.search
+  const v1476: $index.SearchAttributes = v1475({ state: "success" })
+  read_index_SearchAttributes(v1476)
+  void v1475({ state: "default" })
+  void v1475({ state: "invalid" })
+  void v1475({  })
+  void v1475()
+  const v1477: string = v1475.row
+  v1475.row = "lt-search-row"
+  const v1478: readonly (string)[] = v1475.states
+  for (const x1479 of v1478) {
   }
-  const v1482 = v1477.isState
-  const v1483: boolean = v1482("lo-tek")
-  const v1484 = v1288.select
-  const v1485: $index.SelectAttributes = v1484({ state: "success", picker: "auto" })
-  read_index_SelectAttributes(v1485)
-  void v1484({ state: "default", picker: "styled" })
-  void v1484({ state: "invalid", picker: "auto" })
-  void v1484({  })
-  void v1484()
-  const v1486: readonly (string)[] = v1484.states
-  for (const x1487 of v1486) {
+  const v1480 = v1475.isState
+  const v1481: boolean = v1480("lo-tek")
+  const v1482 = v1286.select
+  const v1483: $index.SelectAttributes = v1482({ state: "success", picker: "auto" })
+  read_index_SelectAttributes(v1483)
+  void v1482({ state: "default", picker: "styled" })
+  void v1482({ state: "invalid", picker: "auto" })
+  void v1482({  })
+  void v1482()
+  const v1484: readonly (string)[] = v1482.states
+  for (const x1485 of v1484) {
   }
-  const v1488 = v1484.isState
-  const v1489: boolean = v1488("lo-tek")
-  const v1490: readonly (string)[] = v1484.pickers
-  for (const x1491 of v1490) {
+  const v1486 = v1482.isState
+  const v1487: boolean = v1486("lo-tek")
+  const v1488: readonly (string)[] = v1482.pickers
+  for (const x1489 of v1488) {
   }
-  const v1492 = v1484.isPicker
-  const v1493: boolean = v1492("lo-tek")
-  const v1494 = v1288.sessionTimeout
-  const v1495: $index.SessionTimeoutAttributes = v1494({ titleId: "lo-tek", warnAt: 1, expiresAt: 1, activityInterval: 1, descriptionId: "lo-tek" })
-  read_index_SessionTimeoutAttributes(v1495)
-  void v1494({ titleId: "lo-tek" })
-  const v1496: string = v1494.dialog
-  v1494.dialog = "lt-session-timeout__dialog"
-  const v1497: string = v1494.title
-  v1494.title = "lt-session-timeout__title"
-  const v1498: string = v1494.text
-  v1494.text = "lt-session-timeout__text"
-  const v1499: string = v1494.count
-  v1494.count = "lt-session-timeout__count"
-  const v1500: string = v1494.description
-  v1494.description = "lt-session-timeout__description"
-  const v1501: string = v1494.actions
-  v1494.actions = "lt-session-timeout__actions"
-  const v1502 = v1288.skeleton
-  const v1503: $index.SkeletonAttributes = v1502({ variant: "text" })
-  read_index_SkeletonAttributes(v1503)
-  void v1502({ variant: "circle" })
-  void v1502({ variant: "block" })
-  void v1502({  })
-  void v1502()
-  const v1504: readonly (string)[] = v1502.variants
-  for (const x1505 of v1504) {
+  const v1490 = v1482.isPicker
+  const v1491: boolean = v1490("lo-tek")
+  const v1492 = v1286.sessionTimeout
+  const v1493: $index.SessionTimeoutAttributes = v1492({ titleId: "lo-tek", warnAt: 1, expiresAt: 1, activityInterval: 1, descriptionId: "lo-tek" })
+  read_index_SessionTimeoutAttributes(v1493)
+  void v1492({ titleId: "lo-tek" })
+  const v1494: string = v1492.dialog
+  v1492.dialog = "lt-session-timeout__dialog"
+  const v1495: string = v1492.title
+  v1492.title = "lt-session-timeout__title"
+  const v1496: string = v1492.text
+  v1492.text = "lt-session-timeout__text"
+  const v1497: string = v1492.count
+  v1492.count = "lt-session-timeout__count"
+  const v1498: string = v1492.description
+  v1492.description = "lt-session-timeout__description"
+  const v1499: string = v1492.actions
+  v1492.actions = "lt-session-timeout__actions"
+  const v1500 = v1286.skeleton
+  const v1501: $index.SkeletonAttributes = v1500({ variant: "text" })
+  read_index_SkeletonAttributes(v1501)
+  void v1500({ variant: "circle" })
+  void v1500({ variant: "block" })
+  void v1500({  })
+  void v1500()
+  const v1502: readonly (string)[] = v1500.variants
+  for (const x1503 of v1502) {
   }
-  const v1506 = v1502.isVariant
-  const v1507: boolean = v1506("lo-tek")
-  const v1508 = v1288.skipLink
-  const v1509: $index.SkipLinkAttributes = v1508()
-  read_index_SkipLinkAttributes(v1509)
-  const v1510 = v1288.progress
-  const v1511: $index.ProgressAttributes = v1510({ value: 1, max: 1, color: "danger", label: "lo-tek", valueText: "lo-tek" })
-  read_index_ProgressAttributes(v1511)
-  void v1510({ value: 1, max: 1, color: "warning", label: "lo-tek", valueText: "lo-tek" })
-  void v1510({ value: 1, max: 1, color: "success", label: "lo-tek", valueText: "lo-tek" })
-  void v1510({  })
-  void v1510()
-  const v1512: readonly (string)[] = v1510.colors
-  for (const x1513 of v1512) {
+  const v1504 = v1500.isVariant
+  const v1505: boolean = v1504("lo-tek")
+  const v1506 = v1286.skipLink
+  const v1507: $index.SkipLinkAttributes = v1506()
+  read_index_SkipLinkAttributes(v1507)
+  const v1508 = v1286.progress
+  const v1509: $index.ProgressAttributes = v1508({ value: 1, max: 1, color: "danger", label: "lo-tek", valueText: "lo-tek" })
+  read_index_ProgressAttributes(v1509)
+  void v1508({ value: 1, max: 1, color: "warning", label: "lo-tek", valueText: "lo-tek" })
+  void v1508({ value: 1, max: 1, color: "success", label: "lo-tek", valueText: "lo-tek" })
+  void v1508({  })
+  void v1508()
+  const v1510: readonly (string)[] = v1508.colors
+  for (const x1511 of v1510) {
   }
-  const v1514 = v1510.isColor
-  const v1515: boolean = v1514("lo-tek")
-  const v1516 = v1288.spinner
-  const v1517: $index.SpinnerAttributes = v1516({ size: "small", label: "lo-tek" })
-  read_index_SpinnerAttributes(v1517)
-  void v1516({ size: "medium", label: "lo-tek" })
-  void v1516({ size: "large", label: "lo-tek" })
-  void v1516({  })
-  void v1516()
-  const v1518: readonly (string)[] = v1516.sizes
-  for (const x1519 of v1518) {
+  const v1512 = v1508.isColor
+  const v1513: boolean = v1512("lo-tek")
+  const v1514 = v1286.spinner
+  const v1515: $index.SpinnerAttributes = v1514({ size: "small", label: "lo-tek" })
+  read_index_SpinnerAttributes(v1515)
+  void v1514({ size: "medium", label: "lo-tek" })
+  void v1514({ size: "large", label: "lo-tek" })
+  void v1514({  })
+  void v1514()
+  const v1516: readonly (string)[] = v1514.sizes
+  for (const x1517 of v1516) {
   }
-  const v1520 = v1516.isSize
-  const v1521: boolean = v1520("lo-tek")
-  const v1522 = v1288.srOnly
-  const v1523: $index.SrOnlyAttributes = v1522()
-  read_index_SrOnlyAttributes(v1523)
-  const v1524 = v1288.steps
-  const v1525: $index.StepsAttributes = v1524()
-  read_index_StepsAttributes(v1525)
-  const v1526 = v1288.suggestion
-  const v1527 = v1526({ warning: false, disabled: false, optional: false, invalid: false, error: false, help: false, helpId: "lo-tek", errorId: "lo-tek", warningId: "lo-tek", required: "symbol", describedBy: ["lo-tek"], id: "lo-tek", keys: ["lo-tek"], activeIndex: 1, open: false, pending: false })
-  const v1528 = v1527.label
-  const v1529: string = v1528.id
-  v1528.id = "lo-tek"
-  const v1530: string = v1528.class
-  v1528.class = "lt-label"
-  const v1531: string = v1528.for
-  v1528.for = "lo-tek"
-  const v1532: undefined | string = v1528["data-required"]
+  const v1518 = v1514.isSize
+  const v1519: boolean = v1518("lo-tek")
+  const v1520 = v1286.srOnly
+  const v1521: $index.SrOnlyAttributes = v1520()
+  read_index_SrOnlyAttributes(v1521)
+  const v1522 = v1286.steps
+  const v1523: $index.StepsAttributes = v1522()
+  read_index_StepsAttributes(v1523)
+  const v1524 = v1286.suggestion
+  const v1525 = v1524({ warning: false, disabled: false, optional: false, invalid: false, error: false, help: false, helpId: "lo-tek", errorId: "lo-tek", warningId: "lo-tek", required: "symbol", describedBy: ["lo-tek"], id: "lo-tek", keys: ["lo-tek"], activeIndex: 1, open: false, pending: false })
+  const v1526 = v1525.label
+  const v1527: string = v1526.id
+  v1526.id = "lo-tek"
+  const v1528: string = v1526.class
+  v1526.class = "lt-label"
+  const v1529: string = v1526.for
+  v1526.for = "lo-tek"
+  const v1530: undefined | string = v1526["data-required"]
+  if (v1530 != null) {
+  }
+  v1526["data-required"] = "symbol"
+  const v1531: undefined | string = v1526["data-optional"]
+  if (v1531 != null) {
+  }
+  v1526["data-optional"] = ""
+  const v1532: undefined | string = v1526["aria-disabled"]
   if (v1532 != null) {
   }
-  v1528["data-required"] = "symbol"
-  const v1533: undefined | string = v1528["data-optional"]
-  if (v1533 != null) {
+  v1526["aria-disabled"] = "true"
+  v1525.label = v1525.label
+  const v1533 = v1525.control
+  const v1534: string = v1533.class
+  v1533.class = "lt-input"
+  const v1535: string = v1533.type
+  v1533.type = "text"
+  const v1536: string = v1533.role
+  v1533.role = "combobox"
+  const v1537: string = v1533.autocomplete
+  v1533.autocomplete = "off"
+  const v1538: string = v1533["aria-expanded"]
+  v1533["aria-expanded"] = "true"
+  const v1539: string = v1533["aria-controls"]
+  v1533["aria-controls"] = "lo-tek"
+  const v1540: string = v1533["aria-describedby"]
+  v1533["aria-describedby"] = "lo-tek"
+  const v1541: string = v1533["aria-autocomplete"]
+  v1533["aria-autocomplete"] = "list"
+  const v1542: undefined | string = v1533["aria-activedescendant"]
+  if (v1542 != null) {
   }
-  v1528["data-optional"] = ""
-  const v1534: undefined | string = v1528["aria-disabled"]
-  if (v1534 != null) {
-  }
-  v1528["aria-disabled"] = "true"
-  v1527.label = v1527.label
-  const v1535 = v1527.control
-  const v1536: string = v1535.class
-  v1535.class = "lt-input"
-  const v1537: string = v1535.type
-  v1535.type = "text"
-  const v1538: string = v1535.role
-  v1535.role = "combobox"
-  const v1539: string = v1535.autocomplete
-  v1535.autocomplete = "off"
-  const v1540: string = v1535["aria-expanded"]
-  v1535["aria-expanded"] = "true"
-  const v1541: string = v1535["aria-controls"]
-  v1535["aria-controls"] = "lo-tek"
-  const v1542: string = v1535["aria-describedby"]
-  v1535["aria-describedby"] = "lo-tek"
-  const v1543: string = v1535["aria-autocomplete"]
-  v1535["aria-autocomplete"] = "list"
-  const v1544: undefined | string = v1535["aria-activedescendant"]
+  v1533["aria-activedescendant"] = "lo-tek"
+  const v1543: string = v1533.id
+  v1533.id = "lo-tek"
+  const v1544: undefined | string = v1533["aria-invalid"]
   if (v1544 != null) {
   }
-  v1535["aria-activedescendant"] = "lo-tek"
-  const v1545: string = v1535.id
-  v1535.id = "lo-tek"
-  const v1546: undefined | string = v1535["aria-invalid"]
+  v1533["aria-invalid"] = "true"
+  const v1545: undefined | string = v1533["data-state"]
+  if (v1545 != null) {
+  }
+  v1533["data-state"] = "invalid"
+  const v1546: undefined | boolean = v1533.disabled
   if (v1546 != null) {
   }
-  v1535["aria-invalid"] = "true"
-  const v1547: undefined | string = v1535["data-state"]
-  if (v1547 != null) {
+  v1533.disabled = true
+  v1525.control = v1525.control
+  const v1547 = v1525.list
+  const v1548: string = v1547.class
+  v1547.class = "lt-suggestion__list"
+  const v1549: string = v1547.id
+  v1547.id = "lo-tek"
+  const v1550: string = v1547.role
+  v1547.role = "listbox"
+  const v1551: string = v1547.tabindex
+  v1547.tabindex = "-1"
+  const v1552: string = v1547["aria-labelledby"]
+  v1547["aria-labelledby"] = "lo-tek"
+  const v1553: string = v1547.popover
+  v1547.popover = "manual"
+  const v1554: undefined | boolean = v1547.hidden
+  if (v1554 != null) {
   }
-  v1535["data-state"] = "invalid"
-  const v1548: undefined | boolean = v1535.disabled
-  if (v1548 != null) {
+  v1547.hidden = true
+  const v1555: undefined | string = v1547["aria-busy"]
+  if (v1555 != null) {
   }
-  v1535.disabled = true
-  v1527.control = v1527.control
-  const v1549 = v1527.list
-  const v1550: string = v1549.class
-  v1549.class = "lt-suggestion__list"
-  const v1551: string = v1549.id
-  v1549.id = "lo-tek"
-  const v1552: string = v1549.role
-  v1549.role = "listbox"
-  const v1553: string = v1549.tabindex
-  v1549.tabindex = "-1"
-  const v1554: string = v1549["aria-labelledby"]
-  v1549["aria-labelledby"] = "lo-tek"
-  const v1555: string = v1549.popover
-  v1549.popover = "manual"
-  const v1556: undefined | boolean = v1549.hidden
-  if (v1556 != null) {
+  v1547["aria-busy"] = "true"
+  v1525.list = v1525.list
+  const v1556 = v1525.options
+  v1525.options = v1525.options
+  const v1557 = v1525.empty
+  const v1558: string = v1557.class
+  v1557.class = "lt-suggestion__empty"
+  const v1559: string = v1557.popover
+  v1557.popover = "manual"
+  const v1560: undefined | boolean = v1557.hidden
+  if (v1560 != null) {
   }
-  v1549.hidden = true
-  const v1557: undefined | string = v1549["aria-busy"]
-  if (v1557 != null) {
-  }
-  v1549["aria-busy"] = "true"
-  v1527.list = v1527.list
-  const v1558 = v1527.options
-  v1527.options = v1527.options
-  const v1559 = v1527.empty
-  const v1560: string = v1559.class
-  v1559.class = "lt-suggestion__empty"
-  const v1561: string = v1559.popover
-  v1559.popover = "manual"
-  const v1562: undefined | boolean = v1559.hidden
-  if (v1562 != null) {
-  }
-  v1559.hidden = true
-  v1527.empty = v1527.empty
-  const v1563 = v1527.status
-  const v1564: string = v1563.class
-  v1563.class = "lt-sr-only"
-  const v1565: string = v1563.id
-  v1563.id = "lo-tek"
-  const v1566: string = v1563.role
-  v1563.role = "status"
-  v1527.status = v1527.status
-  const v1567 = v1527.value
-  const v1568: string = v1567.class
-  v1567.class = "lt-suggestion__value"
-  const v1569: string = v1567.type
-  v1567.type = "hidden"
-  v1527.value = v1527.value
-  const v1570 = v1527.help
+  v1557.hidden = true
+  v1525.empty = v1525.empty
+  const v1561 = v1525.status
+  const v1562: string = v1561.class
+  v1561.class = "lt-sr-only"
+  const v1563: string = v1561.id
+  v1561.id = "lo-tek"
+  const v1564: string = v1561.role
+  v1561.role = "status"
+  v1525.status = v1525.status
+  const v1565 = v1525.value
+  const v1566: string = v1565.class
+  v1565.class = "lt-suggestion__value"
+  const v1567: string = v1565.type
+  v1565.type = "hidden"
+  v1525.value = v1525.value
+  const v1568 = v1525.help
+  const v1569: string = v1568.id
+  v1568.id = "lo-tek"
+  v1525.help = v1525.help
+  const v1570 = v1525.error
   const v1571: string = v1570.id
   v1570.id = "lo-tek"
-  v1527.help = v1527.help
-  const v1572 = v1527.error
-  const v1573: string = v1572.id
-  v1572.id = "lo-tek"
-  const v1574: undefined | boolean = v1572.hidden
-  if (v1574 != null) {
+  const v1572: undefined | boolean = v1570.hidden
+  if (v1572 != null) {
   }
-  v1572.hidden = true
-  v1527.error = v1527.error
-  const v1575 = v1527.warning
-  const v1576: string = v1575.id
-  v1575.id = "lo-tek"
-  v1527.warning = v1527.warning
-  const v1577: string = v1527.state
-  v1527.state = "success"
-  void v1526({ warning: true, disabled: true, optional: true, invalid: true, error: true, help: true, helpId: "lo-tek", errorId: "lo-tek", warningId: "lo-tek", required: "text", describedBy: ["lo-tek"], id: "lo-tek", keys: ["lo-tek"], activeIndex: 1, open: true, pending: true })
-  void v1526({ id: "lo-tek" })
-  const v1578 = v1288.switchControl
-  const v1579: $index.SwitchAttributes = v1578({ disabled: false })
-  read_index_SwitchAttributes(v1579)
-  void v1578({ disabled: true })
-  void v1578({  })
-  void v1578()
-  const v1580: string = v1578.row
-  v1578.row = "lt-switch-row"
-  const v1581 = v1288.tabs
-  const v1582: $index.TabsAttributes = v1581({ id: "lo-tek", keys: ["lo-tek"], label: "lo-tek" })
-  read_index_TabsAttributes(v1582)
-  const v1583 = v1288.toast
-  const v1584: $index.ToastAttributes = v1583({ closeLabel: "lo-tek" })
-  read_index_ToastAttributes(v1584)
-  void v1583({  })
-  void v1583()
-  const v1585 = v1288.toggleGroup
-  const v1586: $index.ToggleGroupAttributes = v1585()
-  read_index_ToggleGroupAttributes(v1586)
-  const v1587: string = v1585.option
-  v1585.option = "lt-toggle-group__option"
-  const v1588 = v1288.tooltip
-  const v1589: $index.TooltipAttributes = v1588()
-  read_index_TooltipAttributes(v1589)
-  const v1590: string = v1588.bubble
-  v1588.bubble = "lt-tooltip__bubble"
-  const v1591 = v1288.table
-  const v1592: $index.TableAttributes = v1591({ variant: "default", hoverable: false, density: "default", sticky: false })
-  read_index_TableAttributes(v1592)
-  void v1591({ variant: "striped", hoverable: true, density: "compact", sticky: true })
-  void v1591({  })
-  void v1591()
-  const v1593: string = v1591.select
-  v1591.select = "lt-table__select"
-  const v1594: string = v1591.opener
-  v1591.opener = "lt-table__opener"
-  const v1595: string = v1591.content
-  v1591.content = "lt-table__content"
-  const v1596: readonly (string)[] = v1591.densities
-  for (const x1597 of v1596) {
+  v1570.hidden = true
+  v1525.error = v1525.error
+  const v1573 = v1525.warning
+  const v1574: string = v1573.id
+  v1573.id = "lo-tek"
+  v1525.warning = v1525.warning
+  const v1575: string = v1525.state
+  v1525.state = "success"
+  void v1524({ warning: true, disabled: true, optional: true, invalid: true, error: true, help: true, helpId: "lo-tek", errorId: "lo-tek", warningId: "lo-tek", required: "text", describedBy: ["lo-tek"], id: "lo-tek", keys: ["lo-tek"], activeIndex: 1, open: true, pending: true })
+  void v1524({ id: "lo-tek" })
+  const v1576 = v1286.switchControl
+  const v1577: $index.SwitchAttributes = v1576({ disabled: false })
+  read_index_SwitchAttributes(v1577)
+  void v1576({ disabled: true })
+  void v1576({  })
+  void v1576()
+  const v1578: string = v1576.row
+  v1576.row = "lt-switch-row"
+  const v1579 = v1286.tabs
+  const v1580: $index.TabsAttributes = v1579({ id: "lo-tek", keys: ["lo-tek"], label: "lo-tek" })
+  read_index_TabsAttributes(v1580)
+  const v1581 = v1286.toast
+  const v1582: $index.ToastAttributes = v1581({ closeLabel: "lo-tek" })
+  read_index_ToastAttributes(v1582)
+  void v1581({  })
+  void v1581()
+  const v1583 = v1286.toggleGroup
+  const v1584: $index.ToggleGroupAttributes = v1583()
+  read_index_ToggleGroupAttributes(v1584)
+  const v1585: string = v1583.option
+  v1583.option = "lt-toggle-group__option"
+  const v1586 = v1286.tooltip
+  const v1587: $index.TooltipAttributes = v1586()
+  read_index_TooltipAttributes(v1587)
+  const v1588: string = v1586.bubble
+  v1586.bubble = "lt-tooltip__bubble"
+  const v1589 = v1286.table
+  const v1590: $index.TableAttributes = v1589({ variant: "default", hoverable: false, density: "default", sticky: false })
+  read_index_TableAttributes(v1590)
+  void v1589({ variant: "striped", hoverable: true, density: "compact", sticky: true })
+  void v1589({  })
+  void v1589()
+  const v1591: string = v1589.select
+  v1589.select = "lt-table__select"
+  const v1592: string = v1589.opener
+  v1589.opener = "lt-table__opener"
+  const v1593: string = v1589.content
+  v1589.content = "lt-table__content"
+  const v1594: readonly (string)[] = v1589.densities
+  for (const x1595 of v1594) {
   }
-  const v1598 = v1591.isDensity
-  const v1599: boolean = v1598("lo-tek")
-  const v1600: readonly (string)[] = v1591.variants
-  for (const x1601 of v1600) {
+  const v1596 = v1589.isDensity
+  const v1597: boolean = v1596("lo-tek")
+  const v1598: readonly (string)[] = v1589.variants
+  for (const x1599 of v1598) {
   }
-  const v1602 = v1591.isVariant
-  const v1603: boolean = v1602("lo-tek")
-  const v1604 = v1288.tableScroll
-  const v1605: $index.TableScrollAttributes = v1604({ label: "lo-tek", axis: "inline" })
-  read_index_TableScrollAttributes(v1605)
-  void v1604({ label: "lo-tek", axis: "both" })
-  void v1604({ label: "lo-tek" })
-  const v1606: readonly (string)[] = v1604.axes
-  for (const x1607 of v1606) {
+  const v1600 = v1589.isVariant
+  const v1601: boolean = v1600("lo-tek")
+  const v1602 = v1286.tableScroll
+  const v1603: $index.TableScrollAttributes = v1602({ label: "lo-tek", axis: "inline" })
+  read_index_TableScrollAttributes(v1603)
+  void v1602({ label: "lo-tek", axis: "both" })
+  void v1602({ label: "lo-tek" })
+  const v1604: readonly (string)[] = v1602.axes
+  for (const x1605 of v1604) {
   }
-  const v1608 = v1604.isAxis
-  const v1609: boolean = v1608("lo-tek")
-  const v1610 = v1288.tableSort
-  const v1611: $index.TableSortAttributes = v1610({ direction: "ascending", link: false })
-  read_index_TableSortAttributes(v1611)
-  void v1610({ direction: "descending", link: true })
-  void v1610({  })
-  void v1610()
-  const v1612 = v1610.isDirection
-  const v1613: boolean = v1612("lo-tek")
-  const v1614 = v1288.tag
-  const v1615: $index.TagAttributes = v1614({ variant: "outline", selectable: false })
-  read_index_TagAttributes(v1615)
-  void v1614({ variant: "filled", selectable: true })
-  void v1614({  })
-  void v1614()
-  const v1616: readonly (string)[] = v1614.variants
-  for (const x1617 of v1616) {
+  const v1606 = v1602.isAxis
+  const v1607: boolean = v1606("lo-tek")
+  const v1608 = v1286.tableSort
+  const v1609: $index.TableSortAttributes = v1608({ direction: "ascending", link: false })
+  read_index_TableSortAttributes(v1609)
+  void v1608({ direction: "descending", link: true })
+  void v1608({  })
+  void v1608()
+  const v1610 = v1608.isDirection
+  const v1611: boolean = v1610("lo-tek")
+  const v1612 = v1286.tag
+  const v1613: $index.TagAttributes = v1612({ variant: "outline", selectable: false })
+  read_index_TagAttributes(v1613)
+  void v1612({ variant: "filled", selectable: true })
+  void v1612({  })
+  void v1612()
+  const v1614: readonly (string)[] = v1612.variants
+  for (const x1615 of v1614) {
   }
-  const v1618 = v1614.isVariant
-  const v1619: boolean = v1618("lo-tek")
-  const v1620 = v1288.term
-  const v1621: $index.TermAttributes = v1620({ id: "lo-tek" })
-  read_index_TermAttributes(v1621)
-  const v1622 = v1288.textarea
-  const v1623: $index.TextareaAttributes = v1622({ state: "success" })
-  read_index_TextareaAttributes(v1623)
-  void v1622({ state: "default" })
-  void v1622({ state: "invalid" })
-  void v1622({  })
-  void v1622()
-  const v1624: readonly (string)[] = v1622.states
-  for (const x1625 of v1624) {
+  const v1616 = v1612.isVariant
+  const v1617: boolean = v1616("lo-tek")
+  const v1618 = v1286.term
+  const v1619: $index.TermAttributes = v1618({ id: "lo-tek" })
+  read_index_TermAttributes(v1619)
+  const v1620 = v1286.textarea
+  const v1621: $index.TextareaAttributes = v1620({ state: "success" })
+  read_index_TextareaAttributes(v1621)
+  void v1620({ state: "default" })
+  void v1620({ state: "invalid" })
+  void v1620({  })
+  void v1620()
+  const v1622: readonly (string)[] = v1620.states
+  for (const x1623 of v1622) {
   }
-  const v1626 = v1622.isState
-  const v1627: boolean = v1626("lo-tek")
-  const v1628 = v1288.setAttributes
-  void v1628(given<Element>(), { "lo-tek": "lo-tek" })
-  void v1628(given<Element>(), { "lo-tek": false })
-  void v1628(given<Element>(), { "lo-tek": true })
-  void v1628(given<Element>(), {  })
-  void v1628(given<Element>())
-  const v1629 = v1288.toHtml
-  const v1630: string = v1629({ "lo-tek": "lo-tek" })
-  void v1629({ "lo-tek": 1 })
-  void v1629({ "lo-tek": false })
-  void v1629({ "lo-tek": true })
-  void v1629({  })
-  void v1629()
-  const v1631: readonly (string)[] = v1288.states
-  for (const x1632 of v1631) {
+  const v1624 = v1620.isState
+  const v1625: boolean = v1624("lo-tek")
+  const v1626 = v1286.setAttributes
+  void v1626(given<Element>(), { "lo-tek": "lo-tek" })
+  void v1626(given<Element>(), { "lo-tek": false })
+  void v1626(given<Element>(), { "lo-tek": true })
+  void v1626(given<Element>(), {  })
+  void v1626(given<Element>())
+  const v1627 = v1286.toHtml
+  const v1628: string = v1627({ "lo-tek": "lo-tek" })
+  void v1627({ "lo-tek": 1 })
+  void v1627({ "lo-tek": false })
+  void v1627({ "lo-tek": true })
+  void v1627({  })
+  void v1627()
+  const v1629: readonly (string)[] = v1286.states
+  for (const x1630 of v1629) {
   }
-  const v1633 = v1288.isState
-  const v1634: boolean = v1633("lo-tek")
-  const v1635: readonly (string)[] = v1288.markers
-  for (const x1636 of v1635) {
+  const v1631 = v1286.isState
+  const v1632: boolean = v1631("lo-tek")
+  const v1633: readonly (string)[] = v1286.markers
+  for (const x1634 of v1633) {
   }
-  const v1637 = v1288.isMarker
-  const v1638: boolean = v1637("lo-tek")
+  const v1635 = v1286.isMarker
+  const v1636: boolean = v1635("lo-tek")
 }
 /* type LtConnectionStatus */ {
-  const v1639: $index.LtConnectionStatus = given<$index.LtConnectionStatus>()
-  read_index_LtConnectionStatus(v1639)
+  const v1637: $index.LtConnectionStatus = given<$index.LtConnectionStatus>()
+  read_index_LtConnectionStatus(v1637)
 }
 /* type LtDialog */ {
-  const v1640: $index.LtDialog = given<$index.LtDialog>()
-  read_index_LtDialog(v1640)
+  const v1638: $index.LtDialog = given<$index.LtDialog>()
+  read_index_LtDialog(v1638)
 }
 /* type LtErrorSummary */ {
-  const v1641: $index.LtErrorSummary = given<$index.LtErrorSummary>()
-  read_index_LtErrorSummary(v1641)
+  const v1639: $index.LtErrorSummary = given<$index.LtErrorSummary>()
+  read_index_LtErrorSummary(v1639)
 }
 /* type LtEventMap */ {
-  const v1642: $index.LtEventMap = given<$index.LtEventMap>()
-  read_index_LtEventMap(v1642)
+  const v1640: $index.LtEventMap = given<$index.LtEventMap>()
+  read_index_LtEventMap(v1640)
 }
 /* type LtField */ {
-  const v1643: $index.LtField = given<$index.LtField>()
-  read_index_LtField(v1643)
+  const v1641: $index.LtField = given<$index.LtField>()
+  read_index_LtField(v1641)
 }
 /* type LtPopover */ {
-  const v1644: $index.LtPopover = given<$index.LtPopover>()
-  read_index_LtPopover(v1644)
+  const v1642: $index.LtPopover = given<$index.LtPopover>()
+  read_index_LtPopover(v1642)
 }
 /* type LtRows */ {
-  const v1645: $index.LtRows = given<$index.LtRows>()
-  read_index_LtRows(v1645)
+  const v1643: $index.LtRows = given<$index.LtRows>()
+  read_index_LtRows(v1643)
 }
 /* type LtSessionTimeout */ {
-  const v1646: $index.LtSessionTimeout = given<$index.LtSessionTimeout>()
-  read_index_LtSessionTimeout(v1646)
+  const v1644: $index.LtSessionTimeout = given<$index.LtSessionTimeout>()
+  read_index_LtSessionTimeout(v1644)
 }
 /* type LtSuggestion */ {
-  const v1647: $index.LtSuggestion = given<$index.LtSuggestion>()
-  read_index_LtSuggestion(v1647)
+  const v1645: $index.LtSuggestion = given<$index.LtSuggestion>()
+  read_index_LtSuggestion(v1645)
 }
 /* type LtTabs */ {
-  const v1648: $index.LtTabs = given<$index.LtTabs>()
-  read_index_LtTabs(v1648)
+  const v1646: $index.LtTabs = given<$index.LtTabs>()
+  read_index_LtTabs(v1646)
 }
 /* type LtTerm */ {
-  const v1649: $index.LtTerm = given<$index.LtTerm>()
-  read_index_LtTerm(v1649)
+  const v1647: $index.LtTerm = given<$index.LtTerm>()
+  read_index_LtTerm(v1647)
 }
 /* type LtToast */ {
-  const v1650: $index.LtToast = given<$index.LtToast>()
-  read_index_LtToast(v1650)
+  const v1648: $index.LtToast = given<$index.LtToast>()
+  read_index_LtToast(v1648)
 }
 /* type MatrixToken */ {
-  const w1651: $index.MatrixToken = "--lt-color-accent-surface"
-  const w1652: $index.MatrixToken = "--lt-color-accent-border-subtle"
-  const w1653: $index.MatrixToken = "--lt-color-accent-border"
-  const w1654: $index.MatrixToken = "--lt-color-accent-border-strong"
-  const w1655: $index.MatrixToken = "--lt-color-accent-fill"
-  const w1656: $index.MatrixToken = "--lt-color-accent-text"
-  const w1657: $index.MatrixToken = "--lt-color-accent-text-strong"
-  const w1658: $index.MatrixToken = "--lt-color-accent-text-subtle"
-  const w1659: $index.MatrixToken = "--lt-color-accent-content"
-  const w1660: $index.MatrixToken = "--lt-color-visited-surface"
-  const w1661: $index.MatrixToken = "--lt-color-visited-border-subtle"
-  const w1662: $index.MatrixToken = "--lt-color-visited-border"
-  const w1663: $index.MatrixToken = "--lt-color-visited-border-strong"
-  const w1664: $index.MatrixToken = "--lt-color-visited-fill"
-  const w1665: $index.MatrixToken = "--lt-color-visited-text"
-  const w1666: $index.MatrixToken = "--lt-color-visited-text-strong"
-  const w1667: $index.MatrixToken = "--lt-color-visited-text-subtle"
-  const w1668: $index.MatrixToken = "--lt-color-visited-content"
-  const w1669: $index.MatrixToken = "--lt-color-brand1-surface"
-  const w1670: $index.MatrixToken = "--lt-color-brand1-border-subtle"
-  const w1671: $index.MatrixToken = "--lt-color-brand1-border"
-  const w1672: $index.MatrixToken = "--lt-color-brand1-border-strong"
-  const w1673: $index.MatrixToken = "--lt-color-brand1-fill"
-  const w1674: $index.MatrixToken = "--lt-color-brand1-text"
-  const w1675: $index.MatrixToken = "--lt-color-brand1-text-strong"
-  const w1676: $index.MatrixToken = "--lt-color-brand1-text-subtle"
-  const w1677: $index.MatrixToken = "--lt-color-brand1-content"
-  const w1678: $index.MatrixToken = "--lt-color-brand2-surface"
-  const w1679: $index.MatrixToken = "--lt-color-brand2-border-subtle"
-  const w1680: $index.MatrixToken = "--lt-color-brand2-border"
-  const w1681: $index.MatrixToken = "--lt-color-brand2-border-strong"
-  const w1682: $index.MatrixToken = "--lt-color-brand2-fill"
-  const w1683: $index.MatrixToken = "--lt-color-brand2-text"
-  const w1684: $index.MatrixToken = "--lt-color-brand2-text-strong"
-  const w1685: $index.MatrixToken = "--lt-color-brand2-text-subtle"
-  const w1686: $index.MatrixToken = "--lt-color-brand2-content"
-  const w1687: $index.MatrixToken = "--lt-color-brand3-surface"
-  const w1688: $index.MatrixToken = "--lt-color-brand3-border-subtle"
-  const w1689: $index.MatrixToken = "--lt-color-brand3-border"
-  const w1690: $index.MatrixToken = "--lt-color-brand3-border-strong"
-  const w1691: $index.MatrixToken = "--lt-color-brand3-fill"
-  const w1692: $index.MatrixToken = "--lt-color-brand3-text"
-  const w1693: $index.MatrixToken = "--lt-color-brand3-text-strong"
-  const w1694: $index.MatrixToken = "--lt-color-brand3-text-subtle"
-  const w1695: $index.MatrixToken = "--lt-color-brand3-content"
-  const w1696: $index.MatrixToken = "--lt-color-neutral-surface"
-  const w1697: $index.MatrixToken = "--lt-color-neutral-border-subtle"
-  const w1698: $index.MatrixToken = "--lt-color-neutral-border"
-  const w1699: $index.MatrixToken = "--lt-color-neutral-border-strong"
-  const w1700: $index.MatrixToken = "--lt-color-neutral-fill"
-  const w1701: $index.MatrixToken = "--lt-color-neutral-text"
-  const w1702: $index.MatrixToken = "--lt-color-neutral-text-strong"
-  const w1703: $index.MatrixToken = "--lt-color-neutral-text-subtle"
-  const w1704: $index.MatrixToken = "--lt-color-neutral-content"
-  const w1705: $index.MatrixToken = "--lt-color-danger-surface"
-  const w1706: $index.MatrixToken = "--lt-color-danger-border-subtle"
-  const w1707: $index.MatrixToken = "--lt-color-danger-border"
-  const w1708: $index.MatrixToken = "--lt-color-danger-border-strong"
-  const w1709: $index.MatrixToken = "--lt-color-danger-fill"
-  const w1710: $index.MatrixToken = "--lt-color-danger-text"
-  const w1711: $index.MatrixToken = "--lt-color-danger-text-strong"
-  const w1712: $index.MatrixToken = "--lt-color-danger-text-subtle"
-  const w1713: $index.MatrixToken = "--lt-color-danger-content"
-  const w1714: $index.MatrixToken = "--lt-color-warning-surface"
-  const w1715: $index.MatrixToken = "--lt-color-warning-border-subtle"
-  const w1716: $index.MatrixToken = "--lt-color-warning-border"
-  const w1717: $index.MatrixToken = "--lt-color-warning-border-strong"
-  const w1718: $index.MatrixToken = "--lt-color-warning-fill"
-  const w1719: $index.MatrixToken = "--lt-color-warning-text"
-  const w1720: $index.MatrixToken = "--lt-color-warning-text-strong"
-  const w1721: $index.MatrixToken = "--lt-color-warning-text-subtle"
-  const w1722: $index.MatrixToken = "--lt-color-warning-content"
-  const w1723: $index.MatrixToken = "--lt-color-success-surface"
-  const w1724: $index.MatrixToken = "--lt-color-success-border-subtle"
-  const w1725: $index.MatrixToken = "--lt-color-success-border"
-  const w1726: $index.MatrixToken = "--lt-color-success-border-strong"
-  const w1727: $index.MatrixToken = "--lt-color-success-fill"
-  const w1728: $index.MatrixToken = "--lt-color-success-text"
-  const w1729: $index.MatrixToken = "--lt-color-success-text-strong"
-  const w1730: $index.MatrixToken = "--lt-color-success-text-subtle"
-  const w1731: $index.MatrixToken = "--lt-color-success-content"
-  const w1732: $index.MatrixToken = "--lt-color-neutral-canvas"
-  const w1733: $index.MatrixToken = "--lt-color-neutral-raised"
-  const v1734: string = given<$index.MatrixToken>()
+  const w1649: $index.MatrixToken = "--lt-color-accent-surface"
+  const w1650: $index.MatrixToken = "--lt-color-accent-border-subtle"
+  const w1651: $index.MatrixToken = "--lt-color-accent-border"
+  const w1652: $index.MatrixToken = "--lt-color-accent-border-strong"
+  const w1653: $index.MatrixToken = "--lt-color-accent-fill"
+  const w1654: $index.MatrixToken = "--lt-color-accent-text"
+  const w1655: $index.MatrixToken = "--lt-color-accent-text-strong"
+  const w1656: $index.MatrixToken = "--lt-color-accent-text-subtle"
+  const w1657: $index.MatrixToken = "--lt-color-accent-content"
+  const w1658: $index.MatrixToken = "--lt-color-visited-surface"
+  const w1659: $index.MatrixToken = "--lt-color-visited-border-subtle"
+  const w1660: $index.MatrixToken = "--lt-color-visited-border"
+  const w1661: $index.MatrixToken = "--lt-color-visited-border-strong"
+  const w1662: $index.MatrixToken = "--lt-color-visited-fill"
+  const w1663: $index.MatrixToken = "--lt-color-visited-text"
+  const w1664: $index.MatrixToken = "--lt-color-visited-text-strong"
+  const w1665: $index.MatrixToken = "--lt-color-visited-text-subtle"
+  const w1666: $index.MatrixToken = "--lt-color-visited-content"
+  const w1667: $index.MatrixToken = "--lt-color-brand1-surface"
+  const w1668: $index.MatrixToken = "--lt-color-brand1-border-subtle"
+  const w1669: $index.MatrixToken = "--lt-color-brand1-border"
+  const w1670: $index.MatrixToken = "--lt-color-brand1-border-strong"
+  const w1671: $index.MatrixToken = "--lt-color-brand1-fill"
+  const w1672: $index.MatrixToken = "--lt-color-brand1-text"
+  const w1673: $index.MatrixToken = "--lt-color-brand1-text-strong"
+  const w1674: $index.MatrixToken = "--lt-color-brand1-text-subtle"
+  const w1675: $index.MatrixToken = "--lt-color-brand1-content"
+  const w1676: $index.MatrixToken = "--lt-color-brand2-surface"
+  const w1677: $index.MatrixToken = "--lt-color-brand2-border-subtle"
+  const w1678: $index.MatrixToken = "--lt-color-brand2-border"
+  const w1679: $index.MatrixToken = "--lt-color-brand2-border-strong"
+  const w1680: $index.MatrixToken = "--lt-color-brand2-fill"
+  const w1681: $index.MatrixToken = "--lt-color-brand2-text"
+  const w1682: $index.MatrixToken = "--lt-color-brand2-text-strong"
+  const w1683: $index.MatrixToken = "--lt-color-brand2-text-subtle"
+  const w1684: $index.MatrixToken = "--lt-color-brand2-content"
+  const w1685: $index.MatrixToken = "--lt-color-brand3-surface"
+  const w1686: $index.MatrixToken = "--lt-color-brand3-border-subtle"
+  const w1687: $index.MatrixToken = "--lt-color-brand3-border"
+  const w1688: $index.MatrixToken = "--lt-color-brand3-border-strong"
+  const w1689: $index.MatrixToken = "--lt-color-brand3-fill"
+  const w1690: $index.MatrixToken = "--lt-color-brand3-text"
+  const w1691: $index.MatrixToken = "--lt-color-brand3-text-strong"
+  const w1692: $index.MatrixToken = "--lt-color-brand3-text-subtle"
+  const w1693: $index.MatrixToken = "--lt-color-brand3-content"
+  const w1694: $index.MatrixToken = "--lt-color-neutral-surface"
+  const w1695: $index.MatrixToken = "--lt-color-neutral-border-subtle"
+  const w1696: $index.MatrixToken = "--lt-color-neutral-border"
+  const w1697: $index.MatrixToken = "--lt-color-neutral-border-strong"
+  const w1698: $index.MatrixToken = "--lt-color-neutral-fill"
+  const w1699: $index.MatrixToken = "--lt-color-neutral-text"
+  const w1700: $index.MatrixToken = "--lt-color-neutral-text-strong"
+  const w1701: $index.MatrixToken = "--lt-color-neutral-text-subtle"
+  const w1702: $index.MatrixToken = "--lt-color-neutral-content"
+  const w1703: $index.MatrixToken = "--lt-color-danger-surface"
+  const w1704: $index.MatrixToken = "--lt-color-danger-border-subtle"
+  const w1705: $index.MatrixToken = "--lt-color-danger-border"
+  const w1706: $index.MatrixToken = "--lt-color-danger-border-strong"
+  const w1707: $index.MatrixToken = "--lt-color-danger-fill"
+  const w1708: $index.MatrixToken = "--lt-color-danger-text"
+  const w1709: $index.MatrixToken = "--lt-color-danger-text-strong"
+  const w1710: $index.MatrixToken = "--lt-color-danger-text-subtle"
+  const w1711: $index.MatrixToken = "--lt-color-danger-content"
+  const w1712: $index.MatrixToken = "--lt-color-warning-surface"
+  const w1713: $index.MatrixToken = "--lt-color-warning-border-subtle"
+  const w1714: $index.MatrixToken = "--lt-color-warning-border"
+  const w1715: $index.MatrixToken = "--lt-color-warning-border-strong"
+  const w1716: $index.MatrixToken = "--lt-color-warning-fill"
+  const w1717: $index.MatrixToken = "--lt-color-warning-text"
+  const w1718: $index.MatrixToken = "--lt-color-warning-text-strong"
+  const w1719: $index.MatrixToken = "--lt-color-warning-text-subtle"
+  const w1720: $index.MatrixToken = "--lt-color-warning-content"
+  const w1721: $index.MatrixToken = "--lt-color-success-surface"
+  const w1722: $index.MatrixToken = "--lt-color-success-border-subtle"
+  const w1723: $index.MatrixToken = "--lt-color-success-border"
+  const w1724: $index.MatrixToken = "--lt-color-success-border-strong"
+  const w1725: $index.MatrixToken = "--lt-color-success-fill"
+  const w1726: $index.MatrixToken = "--lt-color-success-text"
+  const w1727: $index.MatrixToken = "--lt-color-success-text-strong"
+  const w1728: $index.MatrixToken = "--lt-color-success-text-subtle"
+  const w1729: $index.MatrixToken = "--lt-color-success-content"
+  const w1730: $index.MatrixToken = "--lt-color-neutral-canvas"
+  const w1731: $index.MatrixToken = "--lt-color-neutral-raised"
+  const v1732: string = given<$index.MatrixToken>()
 }
 /* type MenuAttributes */ {
-  const v1735: $index.MenuAttributes = given<$index.MenuAttributes>()
-  read_index_MenuAttributes(v1735)
+  const v1733: $index.MenuAttributes = given<$index.MenuAttributes>()
+  read_index_MenuAttributes(v1733)
 }
 /* type NavigationAttributes */ {
-  const v1736: $index.NavigationAttributes = given<$index.NavigationAttributes>()
-  read_index_NavigationAttributes(v1736)
+  const v1734: $index.NavigationAttributes = given<$index.NavigationAttributes>()
+  read_index_NavigationAttributes(v1734)
 }
 /* type NavigationFold */ {
-  const w1737: $index.NavigationFold = "md"
-  const w1738: $index.NavigationFold = "lg"
-  const v1739: string = given<$index.NavigationFold>()
+  const w1735: $index.NavigationFold = "md"
+  const w1736: $index.NavigationFold = "lg"
+  const v1737: string = given<$index.NavigationFold>()
 }
 /* type NavigationOptions */ {
-  const w1740: $index.NavigationOptions = { id: "lo-tek", label: "lo-tek", orientation: "horizontal", fold: "md" }
-  const w1741: $index.NavigationOptions = { id: "lo-tek", label: "lo-tek", orientation: "vertical", fold: "lg" }
-  const w1742: $index.NavigationOptions = { id: "lo-tek", label: "lo-tek" }
+  const w1738: $index.NavigationOptions = { id: "lo-tek", label: "lo-tek", orientation: "horizontal", fold: "md" }
+  const w1739: $index.NavigationOptions = { id: "lo-tek", label: "lo-tek", orientation: "vertical", fold: "lg" }
+  const w1740: $index.NavigationOptions = { id: "lo-tek", label: "lo-tek" }
 }
 /* type NavigationOrientation */ {
-  const w1743: $index.NavigationOrientation = "horizontal"
-  const w1744: $index.NavigationOrientation = "vertical"
-  const v1745: string = given<$index.NavigationOrientation>()
+  const w1741: $index.NavigationOrientation = "horizontal"
+  const w1742: $index.NavigationOrientation = "vertical"
+  const v1743: string = given<$index.NavigationOrientation>()
 }
 /* type NonDefaultAccordionVariant */ {
-  const w1746: $index.NonDefaultAccordionVariant = "plain"
-  const w1747: $index.NonDefaultAccordionVariant = "ghost"
-  const v1748: string = given<$index.NonDefaultAccordionVariant>()
+  const w1744: $index.NonDefaultAccordionVariant = "plain"
+  const w1745: $index.NonDefaultAccordionVariant = "ghost"
+  const v1746: string = given<$index.NonDefaultAccordionVariant>()
 }
 /* type NonDefaultAvatarSize */ {
-  const w1749: $index.NonDefaultAvatarSize = "small"
-  const w1750: $index.NonDefaultAvatarSize = "large"
-  const v1751: string = given<$index.NonDefaultAvatarSize>()
+  const w1747: $index.NonDefaultAvatarSize = "small"
+  const w1748: $index.NonDefaultAvatarSize = "large"
+  const v1749: string = given<$index.NonDefaultAvatarSize>()
 }
 /* type NonDefaultAvatarVariant */ {
-  const w1752: $index.NonDefaultAvatarVariant = "square"
-  const v1753: string = given<$index.NonDefaultAvatarVariant>()
+  const w1750: $index.NonDefaultAvatarVariant = "square"
+  const v1751: string = given<$index.NonDefaultAvatarVariant>()
 }
 /* type NonDefaultButtonSize */ {
-  const w1754: $index.NonDefaultButtonSize = "small"
-  const v1755: string = given<$index.NonDefaultButtonSize>()
+  const w1752: $index.NonDefaultButtonSize = "small"
+  const v1753: string = given<$index.NonDefaultButtonSize>()
 }
 /* type NonDefaultCardVariant */ {
-  const w1756: $index.NonDefaultCardVariant = "filled"
-  const v1757: string = given<$index.NonDefaultCardVariant>()
+  const w1754: $index.NonDefaultCardVariant = "filled"
+  const v1755: string = given<$index.NonDefaultCardVariant>()
 }
 /* type NonDefaultDescriptionListVariant */ {
-  const w1758: $index.NonDefaultDescriptionListVariant = "divided"
-  const v1759: string = given<$index.NonDefaultDescriptionListVariant>()
+  const w1756: $index.NonDefaultDescriptionListVariant = "divided"
+  const v1757: string = given<$index.NonDefaultDescriptionListVariant>()
 }
 /* type NonDefaultDividerVariant */ {
-  const w1760: $index.NonDefaultDividerVariant = "subtle"
-  const w1761: $index.NonDefaultDividerVariant = "strong"
-  const v1762: string = given<$index.NonDefaultDividerVariant>()
+  const w1758: $index.NonDefaultDividerVariant = "subtle"
+  const w1759: $index.NonDefaultDividerVariant = "strong"
+  const v1760: string = given<$index.NonDefaultDividerVariant>()
 }
 /* type NonDefaultErrorTextVariant */ {
-  const w1763: $index.NonDefaultErrorTextVariant = "warning"
-  const v1764: string = given<$index.NonDefaultErrorTextVariant>()
+  const w1761: $index.NonDefaultErrorTextVariant = "warning"
+  const v1762: string = given<$index.NonDefaultErrorTextVariant>()
 }
 /* type NonDefaultFieldState */ {
-  const w1765: $index.NonDefaultFieldState = "success"
-  const w1766: $index.NonDefaultFieldState = "invalid"
-  const v1767: string = given<$index.NonDefaultFieldState>()
+  const w1763: $index.NonDefaultFieldState = "success"
+  const w1764: $index.NonDefaultFieldState = "invalid"
+  const v1765: string = given<$index.NonDefaultFieldState>()
 }
 /* type NonDefaultHeadingSize */ {
-  const w1768: $index.NonDefaultHeadingSize = "xs"
-  const w1769: $index.NonDefaultHeadingSize = "s"
-  const w1770: $index.NonDefaultHeadingSize = "m"
-  const w1771: $index.NonDefaultHeadingSize = "xl"
-  const w1772: $index.NonDefaultHeadingSize = "mega"
-  const v1773: string = given<$index.NonDefaultHeadingSize>()
+  const w1766: $index.NonDefaultHeadingSize = "xs"
+  const w1767: $index.NonDefaultHeadingSize = "s"
+  const w1768: $index.NonDefaultHeadingSize = "m"
+  const w1769: $index.NonDefaultHeadingSize = "xl"
+  const w1770: $index.NonDefaultHeadingSize = "mega"
+  const v1771: string = given<$index.NonDefaultHeadingSize>()
 }
 /* type NonDefaultHelpTextVariant */ {
-  const w1774: $index.NonDefaultHelpTextVariant = "warning"
-  const w1775: $index.NonDefaultHelpTextVariant = "success"
-  const w1776: $index.NonDefaultHelpTextVariant = "strong"
-  const v1777: string = given<$index.NonDefaultHelpTextVariant>()
+  const w1772: $index.NonDefaultHelpTextVariant = "warning"
+  const w1773: $index.NonDefaultHelpTextVariant = "success"
+  const w1774: $index.NonDefaultHelpTextVariant = "strong"
+  const v1775: string = given<$index.NonDefaultHelpTextVariant>()
 }
 /* type NonDefaultListVariant */ {
-  const w1778: $index.NonDefaultListVariant = "plain"
-  const w1779: $index.NonDefaultListVariant = "divided"
-  const v1780: string = given<$index.NonDefaultListVariant>()
+  const w1776: $index.NonDefaultListVariant = "plain"
+  const w1777: $index.NonDefaultListVariant = "divided"
+  const v1778: string = given<$index.NonDefaultListVariant>()
 }
 /* type NonDefaultNavigationFold */ {
-  const w1781: $index.NonDefaultNavigationFold = "lg"
-  const v1782: string = given<$index.NonDefaultNavigationFold>()
+  const w1779: $index.NonDefaultNavigationFold = "lg"
+  const v1780: string = given<$index.NonDefaultNavigationFold>()
 }
 /* type NonDefaultNavigationOrientation */ {
-  const w1783: $index.NonDefaultNavigationOrientation = "vertical"
-  const v1784: string = given<$index.NonDefaultNavigationOrientation>()
+  const w1781: $index.NonDefaultNavigationOrientation = "vertical"
+  const v1782: string = given<$index.NonDefaultNavigationOrientation>()
 }
 /* type NonDefaultParagraphSize */ {
-  const w1785: $index.NonDefaultParagraphSize = "small"
-  const w1786: $index.NonDefaultParagraphSize = "large"
-  const v1787: string = given<$index.NonDefaultParagraphSize>()
+  const w1783: $index.NonDefaultParagraphSize = "small"
+  const w1784: $index.NonDefaultParagraphSize = "large"
+  const v1785: string = given<$index.NonDefaultParagraphSize>()
 }
 /* type NonDefaultParagraphVariant */ {
-  const w1788: $index.NonDefaultParagraphVariant = "muted"
-  const w1789: $index.NonDefaultParagraphVariant = "lead"
-  const v1790: string = given<$index.NonDefaultParagraphVariant>()
+  const w1786: $index.NonDefaultParagraphVariant = "muted"
+  const w1787: $index.NonDefaultParagraphVariant = "lead"
+  const v1788: string = given<$index.NonDefaultParagraphVariant>()
 }
 /* type NonDefaultSelectPicker */ {
-  const w1791: $index.NonDefaultSelectPicker = "styled"
-  const v1792: string = given<$index.NonDefaultSelectPicker>()
+  const w1789: $index.NonDefaultSelectPicker = "styled"
+  const v1790: string = given<$index.NonDefaultSelectPicker>()
 }
 /* type NonDefaultSkeletonVariant */ {
-  const w1793: $index.NonDefaultSkeletonVariant = "text"
-  const w1794: $index.NonDefaultSkeletonVariant = "circle"
-  const v1795: string = given<$index.NonDefaultSkeletonVariant>()
+  const w1791: $index.NonDefaultSkeletonVariant = "text"
+  const w1792: $index.NonDefaultSkeletonVariant = "circle"
+  const v1793: string = given<$index.NonDefaultSkeletonVariant>()
 }
 /* type NonDefaultSpinnerSize */ {
-  const w1796: $index.NonDefaultSpinnerSize = "small"
-  const w1797: $index.NonDefaultSpinnerSize = "large"
-  const v1798: string = given<$index.NonDefaultSpinnerSize>()
+  const w1794: $index.NonDefaultSpinnerSize = "small"
+  const w1795: $index.NonDefaultSpinnerSize = "large"
+  const v1796: string = given<$index.NonDefaultSpinnerSize>()
 }
 /* type NonDefaultTableDensity */ {
-  const w1799: $index.NonDefaultTableDensity = "compact"
-  const v1800: string = given<$index.NonDefaultTableDensity>()
+  const w1797: $index.NonDefaultTableDensity = "compact"
+  const v1798: string = given<$index.NonDefaultTableDensity>()
 }
 /* type NonDefaultTableScrollAxis */ {
-  const w1801: $index.NonDefaultTableScrollAxis = "both"
-  const v1802: string = given<$index.NonDefaultTableScrollAxis>()
+  const w1799: $index.NonDefaultTableScrollAxis = "both"
+  const v1800: string = given<$index.NonDefaultTableScrollAxis>()
 }
 /* type NonDefaultTableVariant */ {
-  const w1803: $index.NonDefaultTableVariant = "striped"
-  const v1804: string = given<$index.NonDefaultTableVariant>()
+  const w1801: $index.NonDefaultTableVariant = "striped"
+  const v1802: string = given<$index.NonDefaultTableVariant>()
 }
 /* type NonDefaultTagVariant */ {
-  const w1805: $index.NonDefaultTagVariant = "filled"
-  const v1806: string = given<$index.NonDefaultTagVariant>()
-}
-/* type NonInfoBadgeColor */ {
-  const w1807: $index.NonInfoBadgeColor = "neutral"
-  const w1808: $index.NonInfoBadgeColor = "danger"
-  const w1809: $index.NonInfoBadgeColor = "warning"
-  const w1810: $index.NonInfoBadgeColor = "success"
-  const v1811: string = given<$index.NonInfoBadgeColor>()
+  const w1803: $index.NonDefaultTagVariant = "filled"
+  const v1804: string = given<$index.NonDefaultTagVariant>()
 }
 /* type NonNeutralAlertColor */ {
-  const w1812: $index.NonNeutralAlertColor = "danger"
-  const w1813: $index.NonNeutralAlertColor = "warning"
-  const w1814: $index.NonNeutralAlertColor = "success"
-  const w1815: $index.NonNeutralAlertColor = "info"
-  const v1816: string = given<$index.NonNeutralAlertColor>()
+  const w1805: $index.NonNeutralAlertColor = "danger"
+  const w1806: $index.NonNeutralAlertColor = "warning"
+  const w1807: $index.NonNeutralAlertColor = "success"
+  const w1808: $index.NonNeutralAlertColor = "info"
+  const v1809: string = given<$index.NonNeutralAlertColor>()
+}
+/* type NonNeutralBadgeColor */ {
+  const w1810: $index.NonNeutralBadgeColor = "danger"
+  const w1811: $index.NonNeutralBadgeColor = "warning"
+  const w1812: $index.NonNeutralBadgeColor = "success"
+  const w1813: $index.NonNeutralBadgeColor = "info"
+  const v1814: string = given<$index.NonNeutralBadgeColor>()
 }
 /* type NonPrimaryButtonVariant */ {
-  const w1817: $index.NonPrimaryButtonVariant = "danger"
-  const w1818: $index.NonPrimaryButtonVariant = "ghost"
-  const w1819: $index.NonPrimaryButtonVariant = "secondary"
-  const v1820: string = given<$index.NonPrimaryButtonVariant>()
+  const w1815: $index.NonPrimaryButtonVariant = "danger"
+  const w1816: $index.NonPrimaryButtonVariant = "ghost"
+  const w1817: $index.NonPrimaryButtonVariant = "secondary"
+  const v1818: string = given<$index.NonPrimaryButtonVariant>()
 }
 /* type Ownership */ {
-  const v1821: $index.Ownership = given<$index.Ownership>()
-  read_index_Ownership(v1821)
+  const v1819: $index.Ownership = given<$index.Ownership>()
+  read_index_Ownership(v1819)
 }
 /* type PaginationAttributes */ {
-  const v1822: $index.PaginationAttributes = given<$index.PaginationAttributes>()
-  read_index_PaginationAttributes(v1822)
+  const v1820: $index.PaginationAttributes = given<$index.PaginationAttributes>()
+  read_index_PaginationAttributes(v1820)
 }
 /* type ParagraphAttributes */ {
-  const v1823: $index.ParagraphAttributes = given<$index.ParagraphAttributes>()
-  read_index_ParagraphAttributes(v1823)
+  const v1821: $index.ParagraphAttributes = given<$index.ParagraphAttributes>()
+  read_index_ParagraphAttributes(v1821)
 }
 /* type ParagraphOptions */ {
-  const w1824: $index.ParagraphOptions = { size: "small", variant: "default" }
-  const w1825: $index.ParagraphOptions = { size: "medium", variant: "muted" }
-  const w1826: $index.ParagraphOptions = { size: "large", variant: "lead" }
-  const w1827: $index.ParagraphOptions = {  }
+  const w1822: $index.ParagraphOptions = { size: "small", variant: "default" }
+  const w1823: $index.ParagraphOptions = { size: "medium", variant: "muted" }
+  const w1824: $index.ParagraphOptions = { size: "large", variant: "lead" }
+  const w1825: $index.ParagraphOptions = {  }
 }
 /* type ParagraphSize */ {
-  const w1828: $index.ParagraphSize = "small"
-  const w1829: $index.ParagraphSize = "medium"
-  const w1830: $index.ParagraphSize = "large"
-  const v1831: string = given<$index.ParagraphSize>()
+  const w1826: $index.ParagraphSize = "small"
+  const w1827: $index.ParagraphSize = "medium"
+  const w1828: $index.ParagraphSize = "large"
+  const v1829: string = given<$index.ParagraphSize>()
 }
 /* type ParagraphVariant */ {
-  const w1832: $index.ParagraphVariant = "default"
-  const w1833: $index.ParagraphVariant = "muted"
-  const w1834: $index.ParagraphVariant = "lead"
-  const v1835: string = given<$index.ParagraphVariant>()
+  const w1830: $index.ParagraphVariant = "default"
+  const w1831: $index.ParagraphVariant = "muted"
+  const w1832: $index.ParagraphVariant = "lead"
+  const v1833: string = given<$index.ParagraphVariant>()
 }
 /* type PopoverAttributes */ {
-  const v1836: $index.PopoverAttributes = given<$index.PopoverAttributes>()
-  read_index_PopoverAttributes(v1836)
+  const v1834: $index.PopoverAttributes = given<$index.PopoverAttributes>()
+  read_index_PopoverAttributes(v1834)
 }
 /* type PopoverOptions */ {
-  const w1837: $index.PopoverOptions = { id: "lo-tek", open: false, placement: "bottom-start", menu: false }
-  const w1838: $index.PopoverOptions = { id: "lo-tek", open: true, placement: "bottom-end", menu: true }
-  const w1839: $index.PopoverOptions = { id: "lo-tek", open: false, placement: "top-start", menu: false }
-  const w1840: $index.PopoverOptions = { id: "lo-tek", open: true, placement: "top-end", menu: true }
-  const w1841: $index.PopoverOptions = { id: "lo-tek" }
+  const w1835: $index.PopoverOptions = { id: "lo-tek", open: false, placement: "bottom-start", menu: false }
+  const w1836: $index.PopoverOptions = { id: "lo-tek", open: true, placement: "bottom-end", menu: true }
+  const w1837: $index.PopoverOptions = { id: "lo-tek", open: false, placement: "top-start", menu: false }
+  const w1838: $index.PopoverOptions = { id: "lo-tek", open: true, placement: "top-end", menu: true }
+  const w1839: $index.PopoverOptions = { id: "lo-tek" }
 }
 /* type PopoverPlacement */ {
-  const w1842: $index.PopoverPlacement = "bottom-start"
-  const w1843: $index.PopoverPlacement = "bottom-end"
-  const w1844: $index.PopoverPlacement = "top-start"
-  const w1845: $index.PopoverPlacement = "top-end"
-  const v1846: string = given<$index.PopoverPlacement>()
+  const w1840: $index.PopoverPlacement = "bottom-start"
+  const w1841: $index.PopoverPlacement = "bottom-end"
+  const w1842: $index.PopoverPlacement = "top-start"
+  const w1843: $index.PopoverPlacement = "top-end"
+  const v1844: string = given<$index.PopoverPlacement>()
 }
 /* type ProgressAttributes */ {
-  const v1847: $index.ProgressAttributes = given<$index.ProgressAttributes>()
-  read_index_ProgressAttributes(v1847)
+  const v1845: $index.ProgressAttributes = given<$index.ProgressAttributes>()
+  read_index_ProgressAttributes(v1845)
 }
 /* type ProgressColor */ {
-  const w1848: $index.ProgressColor = "danger"
-  const w1849: $index.ProgressColor = "warning"
-  const w1850: $index.ProgressColor = "success"
-  const v1851: string = given<$index.ProgressColor>()
+  const w1846: $index.ProgressColor = "danger"
+  const w1847: $index.ProgressColor = "warning"
+  const w1848: $index.ProgressColor = "success"
+  const v1849: string = given<$index.ProgressColor>()
 }
 /* type ProgressOptions */ {
-  const w1852: $index.ProgressOptions = { value: 1, max: 1, color: "danger", label: "lo-tek", valueText: "lo-tek" }
-  const w1853: $index.ProgressOptions = { value: 1, max: 1, color: "warning", label: "lo-tek", valueText: "lo-tek" }
-  const w1854: $index.ProgressOptions = { value: 1, max: 1, color: "success", label: "lo-tek", valueText: "lo-tek" }
-  const w1855: $index.ProgressOptions = {  }
+  const w1850: $index.ProgressOptions = { value: 1, max: 1, color: "danger", label: "lo-tek", valueText: "lo-tek" }
+  const w1851: $index.ProgressOptions = { value: 1, max: 1, color: "warning", label: "lo-tek", valueText: "lo-tek" }
+  const w1852: $index.ProgressOptions = { value: 1, max: 1, color: "success", label: "lo-tek", valueText: "lo-tek" }
+  const w1853: $index.ProgressOptions = {  }
 }
 /* type RadioAttributes */ {
-  const v1856: $index.RadioAttributes = given<$index.RadioAttributes>()
-  read_index_RadioAttributes(v1856)
+  const v1854: $index.RadioAttributes = given<$index.RadioAttributes>()
+  read_index_RadioAttributes(v1854)
 }
 /* type RadioOptions */ {
-  const w1857: $index.RadioOptions = { state: "success" }
-  const w1858: $index.RadioOptions = { state: "default" }
-  const w1859: $index.RadioOptions = { state: "invalid" }
-  const w1860: $index.RadioOptions = {  }
+  const w1855: $index.RadioOptions = { state: "success" }
+  const w1856: $index.RadioOptions = { state: "default" }
+  const w1857: $index.RadioOptions = { state: "invalid" }
+  const w1858: $index.RadioOptions = {  }
 }
 /* type RequiredMarker */ {
-  const w1861: $index.RequiredMarker = "symbol"
-  const w1862: $index.RequiredMarker = "text"
-  const v1863: string = given<$index.RequiredMarker>()
+  const w1859: $index.RequiredMarker = "symbol"
+  const w1860: $index.RequiredMarker = "text"
+  const v1861: string = given<$index.RequiredMarker>()
 }
 /* type Role */ {
-  const w1864: $index.Role = "surface"
-  const w1865: $index.Role = "borderSubtle"
-  const w1866: $index.Role = "border"
-  const w1867: $index.Role = "borderStrong"
-  const w1868: $index.Role = "fill"
-  const w1869: $index.Role = "text"
-  const w1870: $index.Role = "textStrong"
-  const w1871: $index.Role = "textSubtle"
-  const w1872: $index.Role = "content"
-  const v1873: string = given<$index.Role>()
+  const w1862: $index.Role = "surface"
+  const w1863: $index.Role = "borderSubtle"
+  const w1864: $index.Role = "border"
+  const w1865: $index.Role = "borderStrong"
+  const w1866: $index.Role = "fill"
+  const w1867: $index.Role = "text"
+  const w1868: $index.Role = "textStrong"
+  const w1869: $index.Role = "textSubtle"
+  const w1870: $index.Role = "content"
+  const v1871: string = given<$index.Role>()
 }
 /* type SearchAttributes */ {
-  const v1874: $index.SearchAttributes = given<$index.SearchAttributes>()
-  read_index_SearchAttributes(v1874)
+  const v1872: $index.SearchAttributes = given<$index.SearchAttributes>()
+  read_index_SearchAttributes(v1872)
 }
 /* type SearchOptions */ {
-  const w1875: $index.SearchOptions = { state: "success" }
-  const w1876: $index.SearchOptions = { state: "default" }
-  const w1877: $index.SearchOptions = { state: "invalid" }
-  const w1878: $index.SearchOptions = {  }
+  const w1873: $index.SearchOptions = { state: "success" }
+  const w1874: $index.SearchOptions = { state: "default" }
+  const w1875: $index.SearchOptions = { state: "invalid" }
+  const w1876: $index.SearchOptions = {  }
 }
 /* type SelectAttributes */ {
-  const v1879: $index.SelectAttributes = given<$index.SelectAttributes>()
-  read_index_SelectAttributes(v1879)
+  const v1877: $index.SelectAttributes = given<$index.SelectAttributes>()
+  read_index_SelectAttributes(v1877)
 }
 /* type SelectOptions */ {
-  const w1880: $index.SelectOptions = { state: "success", picker: "auto" }
-  const w1881: $index.SelectOptions = { state: "default", picker: "styled" }
-  const w1882: $index.SelectOptions = { state: "invalid", picker: "auto" }
-  const w1883: $index.SelectOptions = {  }
+  const w1878: $index.SelectOptions = { state: "success", picker: "auto" }
+  const w1879: $index.SelectOptions = { state: "default", picker: "styled" }
+  const w1880: $index.SelectOptions = { state: "invalid", picker: "auto" }
+  const w1881: $index.SelectOptions = {  }
 }
 /* type SelectPicker */ {
-  const w1884: $index.SelectPicker = "auto"
-  const w1885: $index.SelectPicker = "styled"
-  const v1886: string = given<$index.SelectPicker>()
+  const w1882: $index.SelectPicker = "auto"
+  const w1883: $index.SelectPicker = "styled"
+  const v1884: string = given<$index.SelectPicker>()
 }
 /* type SessionTimeoutAttributes */ {
-  const v1887: $index.SessionTimeoutAttributes = given<$index.SessionTimeoutAttributes>()
-  read_index_SessionTimeoutAttributes(v1887)
+  const v1885: $index.SessionTimeoutAttributes = given<$index.SessionTimeoutAttributes>()
+  read_index_SessionTimeoutAttributes(v1885)
 }
 /* type SessionTimeoutOptions */ {
-  const w1888: $index.SessionTimeoutOptions = { titleId: "lo-tek", warnAt: 1, expiresAt: 1, activityInterval: 1, descriptionId: "lo-tek" }
-  const w1889: $index.SessionTimeoutOptions = { titleId: "lo-tek" }
+  const w1886: $index.SessionTimeoutOptions = { titleId: "lo-tek", warnAt: 1, expiresAt: 1, activityInterval: 1, descriptionId: "lo-tek" }
+  const w1887: $index.SessionTimeoutOptions = { titleId: "lo-tek" }
 }
 /* type ShowOptions */ {
-  const w1890: $index.ShowOptions = { color: "neutral", duration: 1, closeLabel: "lo-tek" }
-  const w1891: $index.ShowOptions = { color: "danger", duration: 1, closeLabel: "lo-tek" }
-  const w1892: $index.ShowOptions = { color: "warning", duration: 1, closeLabel: "lo-tek" }
-  const w1893: $index.ShowOptions = { color: "success", duration: 1, closeLabel: "lo-tek" }
-  const w1894: $index.ShowOptions = {  }
+  const w1888: $index.ShowOptions = { color: "neutral", duration: 1, closeLabel: "lo-tek" }
+  const w1889: $index.ShowOptions = { color: "danger", duration: 1, closeLabel: "lo-tek" }
+  const w1890: $index.ShowOptions = { color: "warning", duration: 1, closeLabel: "lo-tek" }
+  const w1891: $index.ShowOptions = { color: "success", duration: 1, closeLabel: "lo-tek" }
+  const w1892: $index.ShowOptions = {  }
 }
 /* type SkeletonAttributes */ {
-  const v1895: $index.SkeletonAttributes = given<$index.SkeletonAttributes>()
-  read_index_SkeletonAttributes(v1895)
+  const v1893: $index.SkeletonAttributes = given<$index.SkeletonAttributes>()
+  read_index_SkeletonAttributes(v1893)
 }
 /* type SkeletonOptions */ {
-  const w1896: $index.SkeletonOptions = { variant: "text" }
-  const w1897: $index.SkeletonOptions = { variant: "circle" }
-  const w1898: $index.SkeletonOptions = { variant: "block" }
-  const w1899: $index.SkeletonOptions = {  }
+  const w1894: $index.SkeletonOptions = { variant: "text" }
+  const w1895: $index.SkeletonOptions = { variant: "circle" }
+  const w1896: $index.SkeletonOptions = { variant: "block" }
+  const w1897: $index.SkeletonOptions = {  }
 }
 /* type SkeletonVariant */ {
-  const w1900: $index.SkeletonVariant = "text"
-  const w1901: $index.SkeletonVariant = "circle"
-  const w1902: $index.SkeletonVariant = "block"
-  const v1903: string = given<$index.SkeletonVariant>()
+  const w1898: $index.SkeletonVariant = "text"
+  const w1899: $index.SkeletonVariant = "circle"
+  const w1900: $index.SkeletonVariant = "block"
+  const v1901: string = given<$index.SkeletonVariant>()
 }
 /* type SkipLinkAttributes */ {
-  const v1904: $index.SkipLinkAttributes = given<$index.SkipLinkAttributes>()
-  read_index_SkipLinkAttributes(v1904)
+  const v1902: $index.SkipLinkAttributes = given<$index.SkipLinkAttributes>()
+  read_index_SkipLinkAttributes(v1902)
 }
 /* type SpinnerAttributes */ {
-  const v1905: $index.SpinnerAttributes = given<$index.SpinnerAttributes>()
-  read_index_SpinnerAttributes(v1905)
+  const v1903: $index.SpinnerAttributes = given<$index.SpinnerAttributes>()
+  read_index_SpinnerAttributes(v1903)
 }
 /* type SpinnerOptions */ {
-  const w1906: $index.SpinnerOptions = { size: "small", label: "lo-tek" }
-  const w1907: $index.SpinnerOptions = { size: "medium", label: "lo-tek" }
-  const w1908: $index.SpinnerOptions = { size: "large", label: "lo-tek" }
-  const w1909: $index.SpinnerOptions = {  }
+  const w1904: $index.SpinnerOptions = { size: "small", label: "lo-tek" }
+  const w1905: $index.SpinnerOptions = { size: "medium", label: "lo-tek" }
+  const w1906: $index.SpinnerOptions = { size: "large", label: "lo-tek" }
+  const w1907: $index.SpinnerOptions = {  }
 }
 /* type SpinnerSize */ {
-  const w1910: $index.SpinnerSize = "small"
-  const w1911: $index.SpinnerSize = "medium"
-  const w1912: $index.SpinnerSize = "large"
-  const v1913: string = given<$index.SpinnerSize>()
+  const w1908: $index.SpinnerSize = "small"
+  const w1909: $index.SpinnerSize = "medium"
+  const w1910: $index.SpinnerSize = "large"
+  const v1911: string = given<$index.SpinnerSize>()
 }
 /* type SrOnlyAttributes */ {
-  const v1914: $index.SrOnlyAttributes = given<$index.SrOnlyAttributes>()
-  read_index_SrOnlyAttributes(v1914)
+  const v1912: $index.SrOnlyAttributes = given<$index.SrOnlyAttributes>()
+  read_index_SrOnlyAttributes(v1912)
 }
 /* type StepsAttributes */ {
-  const v1915: $index.StepsAttributes = given<$index.StepsAttributes>()
-  read_index_StepsAttributes(v1915)
+  const v1913: $index.StepsAttributes = given<$index.StepsAttributes>()
+  read_index_StepsAttributes(v1913)
 }
 /* type SuggestionOptions */ {
-  const w1916: $index.SuggestionOptions = { warning: false, disabled: false, optional: false, invalid: false, error: false, help: false, helpId: "lo-tek", errorId: "lo-tek", warningId: "lo-tek", required: "symbol", describedBy: ["lo-tek"], id: "lo-tek", keys: ["lo-tek"], activeIndex: 1, open: false, pending: false }
-  const w1917: $index.SuggestionOptions = { warning: true, disabled: true, optional: true, invalid: true, error: true, help: true, helpId: "lo-tek", errorId: "lo-tek", warningId: "lo-tek", required: "text", describedBy: ["lo-tek"], id: "lo-tek", keys: ["lo-tek"], activeIndex: 1, open: true, pending: true }
-  const w1918: $index.SuggestionOptions = { id: "lo-tek" }
+  const w1914: $index.SuggestionOptions = { warning: false, disabled: false, optional: false, invalid: false, error: false, help: false, helpId: "lo-tek", errorId: "lo-tek", warningId: "lo-tek", required: "symbol", describedBy: ["lo-tek"], id: "lo-tek", keys: ["lo-tek"], activeIndex: 1, open: false, pending: false }
+  const w1915: $index.SuggestionOptions = { warning: true, disabled: true, optional: true, invalid: true, error: true, help: true, helpId: "lo-tek", errorId: "lo-tek", warningId: "lo-tek", required: "text", describedBy: ["lo-tek"], id: "lo-tek", keys: ["lo-tek"], activeIndex: 1, open: true, pending: true }
+  const w1916: $index.SuggestionOptions = { id: "lo-tek" }
 }
 /* type SwitchAttributes */ {
-  const v1919: $index.SwitchAttributes = given<$index.SwitchAttributes>()
-  read_index_SwitchAttributes(v1919)
+  const v1917: $index.SwitchAttributes = given<$index.SwitchAttributes>()
+  read_index_SwitchAttributes(v1917)
 }
 /* type SwitchOptions */ {
-  const w1920: $index.SwitchOptions = { disabled: false }
-  const w1921: $index.SwitchOptions = { disabled: true }
-  const w1922: $index.SwitchOptions = {  }
+  const w1918: $index.SwitchOptions = { disabled: false }
+  const w1919: $index.SwitchOptions = { disabled: true }
+  const w1920: $index.SwitchOptions = {  }
 }
 /* type SystemColorToken */ {
-  const w1923: $index.SystemColorToken = "--lt-color-disabled-surface"
-  const w1924: $index.SystemColorToken = "--lt-color-disabled-text"
-  const w1925: $index.SystemColorToken = "--lt-focus-ring"
-  const w1926: $index.SystemColorToken = "--lt-color-overlay"
-  const w1927: $index.SystemColorToken = "--lt-shadow-overlay"
-  const v1928: string = given<$index.SystemColorToken>()
+  const w1921: $index.SystemColorToken = "--lt-color-disabled-surface"
+  const w1922: $index.SystemColorToken = "--lt-color-disabled-text"
+  const w1923: $index.SystemColorToken = "--lt-focus-ring"
+  const w1924: $index.SystemColorToken = "--lt-color-overlay"
+  const w1925: $index.SystemColorToken = "--lt-shadow-overlay"
+  const v1926: string = given<$index.SystemColorToken>()
 }
 /* type TableAttributes */ {
-  const v1929: $index.TableAttributes = given<$index.TableAttributes>()
-  read_index_TableAttributes(v1929)
+  const v1927: $index.TableAttributes = given<$index.TableAttributes>()
+  read_index_TableAttributes(v1927)
 }
 /* type TableDensity */ {
-  const w1930: $index.TableDensity = "default"
-  const w1931: $index.TableDensity = "compact"
-  const v1932: string = given<$index.TableDensity>()
+  const w1928: $index.TableDensity = "default"
+  const w1929: $index.TableDensity = "compact"
+  const v1930: string = given<$index.TableDensity>()
 }
 /* type TableOptions */ {
-  const w1933: $index.TableOptions = { variant: "default", hoverable: false, density: "default", sticky: false }
-  const w1934: $index.TableOptions = { variant: "striped", hoverable: true, density: "compact", sticky: true }
-  const w1935: $index.TableOptions = {  }
+  const w1931: $index.TableOptions = { variant: "default", hoverable: false, density: "default", sticky: false }
+  const w1932: $index.TableOptions = { variant: "striped", hoverable: true, density: "compact", sticky: true }
+  const w1933: $index.TableOptions = {  }
 }
 /* type TableScrollAttributes */ {
-  const v1936: $index.TableScrollAttributes = given<$index.TableScrollAttributes>()
-  read_index_TableScrollAttributes(v1936)
+  const v1934: $index.TableScrollAttributes = given<$index.TableScrollAttributes>()
+  read_index_TableScrollAttributes(v1934)
 }
 /* type TableScrollAxis */ {
-  const w1937: $index.TableScrollAxis = "inline"
-  const w1938: $index.TableScrollAxis = "both"
-  const v1939: string = given<$index.TableScrollAxis>()
+  const w1935: $index.TableScrollAxis = "inline"
+  const w1936: $index.TableScrollAxis = "both"
+  const v1937: string = given<$index.TableScrollAxis>()
 }
 /* type TableScrollOptions */ {
-  const w1940: $index.TableScrollOptions = { label: "lo-tek", axis: "inline" }
-  const w1941: $index.TableScrollOptions = { label: "lo-tek", axis: "both" }
-  const w1942: $index.TableScrollOptions = { label: "lo-tek" }
+  const w1938: $index.TableScrollOptions = { label: "lo-tek", axis: "inline" }
+  const w1939: $index.TableScrollOptions = { label: "lo-tek", axis: "both" }
+  const w1940: $index.TableScrollOptions = { label: "lo-tek" }
 }
 /* type TableSortAttributes */ {
-  const v1943: $index.TableSortAttributes = given<$index.TableSortAttributes>()
-  read_index_TableSortAttributes(v1943)
+  const v1941: $index.TableSortAttributes = given<$index.TableSortAttributes>()
+  read_index_TableSortAttributes(v1941)
 }
 /* type TableSortDirection */ {
-  const w1944: $index.TableSortDirection = "ascending"
-  const w1945: $index.TableSortDirection = "descending"
-  const v1946: string = given<$index.TableSortDirection>()
+  const w1942: $index.TableSortDirection = "ascending"
+  const w1943: $index.TableSortDirection = "descending"
+  const v1944: string = given<$index.TableSortDirection>()
 }
 /* type TableSortOptions */ {
-  const w1947: $index.TableSortOptions = { direction: "ascending", link: false }
-  const w1948: $index.TableSortOptions = { direction: "descending", link: true }
-  const w1949: $index.TableSortOptions = {  }
+  const w1945: $index.TableSortOptions = { direction: "ascending", link: false }
+  const w1946: $index.TableSortOptions = { direction: "descending", link: true }
+  const w1947: $index.TableSortOptions = {  }
 }
 /* type TableVariant */ {
-  const w1950: $index.TableVariant = "default"
-  const w1951: $index.TableVariant = "striped"
-  const v1952: string = given<$index.TableVariant>()
+  const w1948: $index.TableVariant = "default"
+  const w1949: $index.TableVariant = "striped"
+  const v1950: string = given<$index.TableVariant>()
 }
 /* type TabsAttributes */ {
-  const v1953: $index.TabsAttributes = given<$index.TabsAttributes>()
-  read_index_TabsAttributes(v1953)
+  const v1951: $index.TabsAttributes = given<$index.TabsAttributes>()
+  read_index_TabsAttributes(v1951)
 }
 /* type TabsOptions */ {
-  const w1954: $index.TabsOptions = { id: "lo-tek", keys: ["lo-tek"], label: "lo-tek" }
+  const w1952: $index.TabsOptions = { id: "lo-tek", keys: ["lo-tek"], label: "lo-tek" }
 }
 /* type TagAttributes */ {
-  const v1955: $index.TagAttributes = given<$index.TagAttributes>()
-  read_index_TagAttributes(v1955)
+  const v1953: $index.TagAttributes = given<$index.TagAttributes>()
+  read_index_TagAttributes(v1953)
 }
 /* type TagOptions */ {
-  const w1956: $index.TagOptions = { variant: "outline", selectable: false }
-  const w1957: $index.TagOptions = { variant: "filled", selectable: true }
-  const w1958: $index.TagOptions = {  }
+  const w1954: $index.TagOptions = { variant: "outline", selectable: false }
+  const w1955: $index.TagOptions = { variant: "filled", selectable: true }
+  const w1956: $index.TagOptions = {  }
 }
 /* type TagVariant */ {
-  const w1959: $index.TagVariant = "outline"
-  const w1960: $index.TagVariant = "filled"
-  const v1961: string = given<$index.TagVariant>()
+  const w1957: $index.TagVariant = "outline"
+  const w1958: $index.TagVariant = "filled"
+  const v1959: string = given<$index.TagVariant>()
 }
 /* type TermAttributes */ {
-  const v1962: $index.TermAttributes = given<$index.TermAttributes>()
-  read_index_TermAttributes(v1962)
+  const v1960: $index.TermAttributes = given<$index.TermAttributes>()
+  read_index_TermAttributes(v1960)
 }
 /* type TermOptions */ {
-  const w1963: $index.TermOptions = { id: "lo-tek" }
+  const w1961: $index.TermOptions = { id: "lo-tek" }
 }
 /* type TextareaAttributes */ {
-  const v1964: $index.TextareaAttributes = given<$index.TextareaAttributes>()
-  read_index_TextareaAttributes(v1964)
+  const v1962: $index.TextareaAttributes = given<$index.TextareaAttributes>()
+  read_index_TextareaAttributes(v1962)
 }
 /* type TextareaOptions */ {
-  const w1965: $index.TextareaOptions = { state: "success" }
-  const w1966: $index.TextareaOptions = { state: "default" }
-  const w1967: $index.TextareaOptions = { state: "invalid" }
-  const w1968: $index.TextareaOptions = {  }
+  const w1963: $index.TextareaOptions = { state: "success" }
+  const w1964: $index.TextareaOptions = { state: "default" }
+  const w1965: $index.TextareaOptions = { state: "invalid" }
+  const w1966: $index.TextareaOptions = {  }
 }
 /* type ToastAttributes */ {
-  const v1969: $index.ToastAttributes = given<$index.ToastAttributes>()
-  read_index_ToastAttributes(v1969)
+  const v1967: $index.ToastAttributes = given<$index.ToastAttributes>()
+  read_index_ToastAttributes(v1967)
 }
 /* type ToastColor */ {
-  const w1970: $index.ToastColor = "neutral"
-  const w1971: $index.ToastColor = "danger"
-  const w1972: $index.ToastColor = "warning"
-  const w1973: $index.ToastColor = "success"
-  const v1974: string = given<$index.ToastColor>()
+  const w1968: $index.ToastColor = "neutral"
+  const w1969: $index.ToastColor = "danger"
+  const w1970: $index.ToastColor = "warning"
+  const w1971: $index.ToastColor = "success"
+  const v1972: string = given<$index.ToastColor>()
 }
 /* type ToastOptions */ {
-  const w1975: $index.ToastOptions = { closeLabel: "lo-tek" }
-  const w1976: $index.ToastOptions = {  }
+  const w1973: $index.ToastOptions = { closeLabel: "lo-tek" }
+  const w1974: $index.ToastOptions = {  }
 }
 /* type ToggleGroupAttributes */ {
-  const v1977: $index.ToggleGroupAttributes = given<$index.ToggleGroupAttributes>()
-  read_index_ToggleGroupAttributes(v1977)
+  const v1975: $index.ToggleGroupAttributes = given<$index.ToggleGroupAttributes>()
+  read_index_ToggleGroupAttributes(v1975)
 }
 /* type TooltipAttributes */ {
-  const v1978: $index.TooltipAttributes = given<$index.TooltipAttributes>()
-  read_index_TooltipAttributes(v1978)
+  const v1976: $index.TooltipAttributes = given<$index.TooltipAttributes>()
+  read_index_TooltipAttributes(v1976)
 }

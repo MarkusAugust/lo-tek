@@ -25,6 +25,18 @@ describe("lt-avatar", () => {
     `)
   })
 
+  // The accent's surface on every face in a list is what generated pages
+  // are known by. A page picks its own colours with the two variables.
+  it("takes its surface and text from --lt-avatar-surface and --lt-avatar-text", () => {
+    const element = document.getElementById("regular") as HTMLElement
+    element.style.setProperty("--lt-avatar-surface", "rgb(1, 2, 3)")
+    element.style.setProperty("--lt-avatar-text", "rgb(4, 5, 6)")
+    const style = getComputedStyle(element)
+
+    expect(style.backgroundColor).toBe("rgb(1, 2, 3)")
+    expect(style.color).toBe("rgb(4, 5, 6)")
+  })
+
   it("tells the sizes apart", () => {
     const widths = ["small", "regular", "large"].map(
       (id) =>

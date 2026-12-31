@@ -22,7 +22,7 @@
       main {
         display: flex;
         flex-direction: column;
-        gap: var(--lt-spacing-4);
+        gap: var(--lt-spacing-6);
         padding: var(--lt-spacing-5);
       }
 
@@ -60,7 +60,7 @@
       <form class="lt-search-row" id="search" role="search">
         <label class="lt-label lt-sr-only" for="q">Search the recoveries</label>
         <input class="lt-input lt-search" id="q" name="q" type="search" placeholder="Reference or handler">
-        <button class="lt-button" type="submit">Search</button>
+        <button class="lt-button" data-variant="secondary" type="submit">Search</button>
       </form>
 
       <!-- Always here. A bar that came when a row was chosen would push the table
@@ -68,7 +68,7 @@
       <div class="bar">
         <p class="lt-paragraph" role="status" id="status"></p>
         <button class="lt-button" data-variant="secondary" type="button" id="release" disabled>
-          Release the chosen
+          Release the chosen recoveries
         </button>
         <p class="lt-paragraph" role="status" id="chosen"></p>
         <button class="lt-button" data-variant="ghost" type="button" id="again">Fetch again</button>

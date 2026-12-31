@@ -9,7 +9,7 @@ The package has a command line that checks your markup, makes a theme, copies a 
 npx @lo-tek/interfaces check templates/*.html
 ```
 
-If the package is in your `package.json`, the command is called `lotek`, and you can write `npx lotek check`. `--help` shows all the commands and their flags. A flag that takes a value is written with an equals sign, as in `--out=theme.css`.
+If the package is in your `package.json`, the command is called `lotek`, and you can write `npx lotek check`. `--help` shows all the commands and their flags, and `takeover --help` the flags of one command. A flag that takes a value is written with an equals sign, as in `--out=theme.css`.
 
 | Command | What it does |
 | --- | --- |
@@ -59,21 +59,27 @@ The exit code tells a script or CI how it went:
 
 ### Templates and whole pages
 
-A file is checked as a template. A template is often only a part of a page, with the label in one file and the field in another, so the check only reports what it can see in one file. It does not read template syntax such as `{{ }}`, `{% %}`, `<?= ?>`, `@variable` and `<%= %>`.
+A file is checked as a template. A template is often only a part of a page, with the label in one file and the field in another, so the check only reports what it can see in one file. It does not run template syntax such as `{{ }}`, `{% %}`, `<?= ?>`, `@variable` and `<%= %>`.
+
+A condition or a loop, such as `{{if .Error}}`, `th:if` or `v-for`, only decides whether the markup in it is there, so the check reads that markup as it is written. A label with the wrong `for` inside it is reported, but two error texts, one in each branch, are not two. An id written as it is in a loop is reported, since every pass writes it again.
+
+An include or an expression, such as `{{ template }}`, `th:replace` or `{{ .Input }}`, can give a part where it stands, so that part is not reported as missing, but a fault beside it is. Syntax in a value or a tag, such as `{{if .Required}} required{{end}}`, gives only the attributes it writes.
 
 An address is checked as a whole page, and so are files and standard input with `--rendered`. The check then also requires that the parts are connected:
 
-- Every id in `for`, `aria-describedby`, `aria-labelledby`, `aria-controls` and `popovertarget` is on the page, and is there only once.
+- Every id in `for`, `aria-describedby`, `aria-labelledby`, `aria-controls`, `popovertarget` and `commandfor` is on the page, and is there only once. `popovertarget` and `commandfor` are read on a button, as the browser reads them.
 - `for` points to a field or a button.
-- Every field has a label or an `aria-label`.
-- A field points to each help text and error text that shows. Texts with `role="status"`, `role="alert"` or `aria-live` do not need it.
+- Every LO-TEK field, one with an LO-TEK class or in `<lt-field>`, has a label or an `aria-label`.
+- A field points to each help text and error text that shows, with `aria-describedby`. An error text can also be named in `aria-errormessage` on a field with `aria-invalid="true"`. A text that is, or is inside, an element with `role="status"`, `role="alert"` or `aria-live="polite"` or `"assertive"` does not need it, and nor does one that is empty or hidden by `hidden`, a closed popover, or `display` or `visibility` in a `style` attribute.
 - Every link in `<lt-error-summary>` leads to something on the page.
 
 ```text
 http://localhost:8080/form:12:30: error: for="fixer" points at the id "fixer", which does not exist on the page. The screen reader loses the label. … [id-not-found]
 ```
 
-This works the same for every language on the server, since it is the HTML that is checked. Fields in `<lt-field>` and `<lt-suggestion>` can be without the connections, since the web component makes them in the browser. The content of `<template>` and `<textarea>` is not checked.
+This works the same for every language on the server, since it is the HTML that is checked. Fields in `<lt-field>` can be without the connections, since the web component makes them in the browser. `<lt-suggestion>` connects its list to the field, and a help text or an error text there is connected by hand.
+
+The page is read as the browser builds it. A `<div>` closes a `<p>` that is still open, and a `<b>` closed in the wrong place is copied into the next paragraph, with its id. The content of `<template>`, `<textarea>`, `<title>` and `<xmp>` is text and is not checked. `<noscript>` is read as a browser without JavaScript reads it.
 
 ### HTML in strings
 
@@ -204,7 +210,11 @@ Without a name, the command lists the components. This is what it writes for `bu
 | `src/ui/button/lotek-manifest.json` | The fragment, which tells the check about the classes and values of the copy. If you add a variant, add it here too |
 | `src/ui/lotek-shared.ts` | What the copies in the folder are built on. A web component also gets `lotek-host-element.ts`, and `lotek-default-texts.ts` if it writes texts |
 
-The copy of a web component, such as `popover`, is TypeScript, and can import `@lo-tek/interfaces` by name. A browser runs it once a build step has compiled it and resolved those imports, as a bundler does in an npm project. An app without one, such as a Kotlin app, can serve the stylesheet of a copy beside LO-TEK's own and give the fragment to the check. A copy of a CSS component needs nothing more.
+Inside, the copy keeps LO-TEK's names, such as the file `lt-popover.ts`, the variables `--lt-popover-*` and the event `popover-toggle`, and the command lists them. In an npm project, the command names the imports in your sources that load the original, which can go when nothing uses it.
+
+The scripts in a copy are TypeScript, and import `@lo-tek/interfaces` by name. They need a build step: in an npm project the bundler compiles them and resolves those imports. Without npm, you compile them yourself, with esbuild for example, and the command prints an import map that loads those imports from the package's `dist/` on jsDelivr, or from where you serve it. In a Gradle or Maven project the map points to the WebJar, at `LotekWebJar.ROOT`.
+
+Without npm, a copied stylesheet does not import LO-TEK's other stylesheets, such as `input.css`, since a browser cannot load a package by its name. A comment at its top names them, and they are all in `lotek.css`, which a Kotlin app links as `LotekWebJar.CSS`.
 
 Without the fragment, the check says nothing about names that do not begin with `lt-`. With it, the markup for the copy is checked too:
 

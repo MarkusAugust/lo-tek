@@ -2,6 +2,9 @@
 //! and the language server read it. Each case was a false alarm on a correct
 //! app, or a fault nothing found.
 
+// The helpers unwrap too, as the tests may (see clippy.toml).
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
 use lotek_core::text::{lossy, utf16};
 use lotek_core::types::{Finding, Reading, Vocabulary};
 use lotek_core::{diagnose, manifest};
@@ -870,12 +873,23 @@ fn tags_that_never_end_are_read_in_a_time_that_grows_with_the_text() {
 /// `a_long_form_is_read_in_time` in names.rs. The runs take turns, and the
 /// fastest of each counts, so a spike of load lands on both sizes alike.
 fn growth(vocabulary: &Vocabulary, reading: Reading, text: &dyn Fn(usize) -> String) -> f64 {
+    growth_from(vocabulary, reading, text, 250)
+}
+
+/// [`growth`] from `n` to eight times `n`, for work whose square shows only
+/// in a longer text.
+fn growth_from(
+    vocabulary: &Vocabulary,
+    reading: Reading,
+    text: &dyn Fn(usize) -> String,
+    n: usize,
+) -> f64 {
     let time = |source: &[u16]| {
         let started = std::time::Instant::now();
         diagnose(source, vocabulary, None, reading);
         started.elapsed()
     };
-    let (small, large) = (utf16(&text(250)), utf16(&text(2000)));
+    let (small, large) = (utf16(&text(n)), utf16(&text(8 * n)));
     let (mut once, mut eight_times) = (std::time::Duration::MAX, std::time::Duration::MAX);
     for _ in 0..2 {
         once = once.min(time(&small)).min(time(&small));
@@ -1311,6 +1325,72 @@ fn a_place_still_to_come_is_empty_as_trim_sees_it() {
     }
 }
 
+/// An error text without text says nothing yet, and blank is what `trim()`
+/// takes away there too: U+FEFF is blank and U+0085 is text, which Rust's
+/// `char::is_whitespace` judges the other way round.
+#[test]
+fn an_error_text_is_empty_as_trim_sees_it() {
+    let page = |text: &str| {
+        format!("<input id=\"due\" aria-describedby=\"due-error\"><p class=\"lt-error-text\" id=\"due-error\">{text}</p>")
+    };
+    for blank in ["", "&nbsp;", "\u{3000}", "\u{feff}", "&#xFEFF;"] {
+        clean("page", &page(blank));
+    }
+    // Spaces by a name with a digit in it, and one of two characters.
+    for blank in ["&emsp13;", "&emsp14;", "&ThickSpace;", "&ensp;&emsp13;"] {
+        clean("page", &page(blank));
+    }
+    // A name is read as it is written: HTML has no `&thickspace;` or
+    // `&NBSP;`, and shows them as text.
+    for text in [
+        "\u{85}",
+        "Write a date",
+        "&thickspace;",
+        "&NBSP;",
+        "&EMSP13;",
+    ] {
+        assert_eq!(
+            one("page", &page(text)).0,
+            "error-without-invalid",
+            "{text:?}"
+        );
+    }
+}
+
+/// A number from 128 to 159 is read as windows-1252, as HTML reads it, and
+/// one that is no character (0, a surrogate, above U+10FFFF) as U+FFFD:
+/// `&#133;` is "…" and `&#150;` is "–", where the code points themselves are
+/// control characters. The five numbers windows-1252 leaves out stay as they
+/// are.
+#[test]
+fn a_number_is_read_as_html_reads_it() {
+    let page = |reference: &str, id: &str| {
+        format!("<input aria-label=\"Due\" aria-describedby=\"{reference}\"><p id=\"{id}\">Write a date</p>")
+    };
+    for (reference, id) in [
+        ("note&#133;", "note\u{2026}"),
+        ("note&#x85;", "note\u{2026}"),
+        ("note&#150;", "note\u{2013}"),
+        ("note&#128;", "note\u{20ac}"),
+        ("note&#159;", "note\u{178}"),
+        ("note&#129;", "note\u{81}"),
+        ("note&#157;", "note\u{9d}"),
+        // What is no character is U+FFFD.
+        ("note&#0;", "note\u{fffd}"),
+        ("note&#xD800;", "note\u{fffd}"),
+        ("note&#x110000;", "note\u{fffd}"),
+        ("note&#99999999999999999999;", "note\u{fffd}"),
+        // The few names HTML also has in capitals.
+        ("a&AMP;b", "a&b"),
+    ] {
+        clean("page", &page(reference, id));
+    }
+    assert_eq!(
+        one("page", &page("note&#133;", "note\u{85}")).0,
+        "id-not-found"
+    );
+}
+
 /// What the component sees in a real DOM decides: an element in an SVG
 /// `<foreignObject>` or a MathML `<mi>` is HTML, what is in a `<noscript>`
 /// is text with scripting on, and `--!>` ends a comment.
@@ -1548,5 +1628,247 @@ fn a_term_word_without_aria_expanded_is_a_warning() {
     clean(
         "a.html",
         "<a class=\"lt-term\" href=\"#t\" aria-details=\"t\">act of God</a>",
+    );
+}
+
+/// A field another file puts in the page, with Thymeleaf's `th:replace` or
+/// `th:insert`, is that file's to wire. The label beside it is not reported
+/// as unwired: what takes the tag's place is not known here.
+#[test]
+fn a_field_from_another_file_is_not_reported_as_unwired() {
+    for attribute in [
+        "th:replace=\"~{fragments :: email}\"",
+        "th:insert=\"~{fragments :: email}\"",
+        "data-th-replace=\"~{fragments :: email}\"",
+    ] {
+        for file in ["page", "form.html"] {
+            clean(
+                file,
+                &format!("<lt-field><label class=\"lt-label\">Email</label><input class=\"lt-input\" {attribute}></lt-field>"),
+            );
+        }
+    }
+}
+
+#[test]
+fn a_class_in_a_template_is_read_as_html_reads_it() {
+    // Chromium: a reference is read in the value, and the classes are split
+    // on HTML's whitespace, `&#9;`, `&#10;`, `&#12;`, `&#13;` and `&#32;`,
+    // and not on a vertical tab or a no-break space.
+    clean(
+        "a.html",
+        r#"<p class="lt-paragraph&#32;lt-error&#45;text">x</p>"#,
+    );
+    for space in ["&#9;", "&#10;", "&#12;", "&#13;", "&#32;", "&#x20;"] {
+        let text = format!(r#"<p class="lt-paragraph{space}lt-paragrap">x</p>"#);
+        assert_eq!(
+            one("a.html", &text),
+            ("unknown-class".into(), "lt-paragrap".into())
+        );
+    }
+    for joined in ["&#11;", "&#160;"] {
+        let text = format!(r#"<p class="lt-paragraph{joined}lt-paragraph">x</p>"#);
+        assert_eq!(one("a.html", &text).0, "unknown-class", "{joined}");
+    }
+}
+
+#[test]
+fn ids_in_a_long_loop_are_read_in_a_time_that_grows_with_the_text() {
+    // Each id in the loop read the whole body of the loop again, and looked
+    // through every region of the text: 16,000 of them in one `{{range}}`
+    // took 18 s (third disproof, 2026-12-29).
+    let vocabulary = vocabulary();
+    let mut slow = Vec::new();
+    for (name, open, close) in [
+        ("a loop", "{{range .Items}}", "{{end}}"),
+        (
+            "a loop with a break",
+            "{{range .Items}}",
+            "{{if .Last}}{{break}}{{end}}{{end}}",
+        ),
+        ("a loop in Jinja", "{% for x in y %}", "{% endfor %}"),
+    ] {
+        let growth = growth(&vocabulary, Reading::Template, &|n| {
+            let items: String = (0..n)
+                .map(|i| format!("<li id=\"a{i}\">x</li>\n"))
+                .collect();
+            format!("<button type=\"button\">Go</button>\n{open}\n{items}{close}")
+        });
+        if growth >= 20.0 {
+            slow.push(format!(
+                "{name}: eight times the text took {growth:.1} times as long"
+            ));
+        }
+    }
+    assert!(slow.is_empty(), "{}", slow.join("\n"));
+}
+
+#[test]
+fn tabs_in_many_conditions_are_read_in_a_time_that_grows_with_the_text() {
+    // Each node of a host looked through every region of the text to see
+    // whether it was kept for elsewhere: 64,000 tabs in conditions took
+    // 13 s (fourth disproof, 2026-12-29).
+    let growth = growth_from(
+        &vocabulary(),
+        Reading::Template,
+        &|n| {
+            let tabs: String = (0..n)
+                .map(|i| format!("{{% if a{i} %}}<li><a href=\"#p{i}\">P</a></li>{{% endif %}}\n"))
+                .collect();
+            format!("<lt-tabs><ul class=\"lt-tabs__list\" aria-label=\"T\">\n{tabs}</ul></lt-tabs>")
+        },
+        1500,
+    );
+    assert!(
+        growth < 20.0,
+        "eight times the text took {growth:.1} times as long"
+    );
+}
+
+/// In SVG and MathML a `<script>` or a `<style>` holds markup, as the
+/// browser reads it, and the classes in it are checked; outside them, and in
+/// a `<foreignObject>`, it is raw text (blind tester c, 2026-12-17). A
+/// compiler's language keeps its own rules.
+#[test]
+fn a_script_or_a_style_in_svg_holds_markup() {
+    for name in ["script", "style"] {
+        let text = format!(r#"<main><svg><{name}><p class="lt-buton">x</p></{name}></svg></main>"#);
+        assert_eq!(
+            marks("page", &text),
+            vec![("unknown-class".to_string(), "lt-buton".to_string())],
+            "{text}"
+        );
+        for raw in [
+            format!(r#"<main><{name}><p class="lt-buton">x</p></{name}></main>"#),
+            format!(
+                r#"<main><svg><foreignObject><{name}><p class="lt-buton">x</p></{name}></foreignObject></svg></main>"#
+            ),
+            format!(r#"<main><svg></svg><{name}><p class="lt-buton">x</p></{name}></main>"#),
+        ] {
+            clean("page", &raw);
+        }
+    }
+}
+
+/// A template keeps every script and style sheet as text, in SVG too: the
+/// `<svg>` the page's reading follows can be in a template comment, in one
+/// branch of a condition or in another file, and the script after it then
+/// read as markup (disproof 2026-12-31). So can CDATA in an SVG script,
+/// which is text in the browser.
+#[test]
+fn a_template_keeps_a_script_in_svg_as_text() {
+    let script = r#"<script>const badge = (tone) => '<span class="lt-badge lt-badge--' + tone + '">x</span>';</script>"#;
+    for (file, before) in [
+        (
+            "a.gohtml",
+            "{{/* Replaced the inline <svg> with an image */}}",
+        ),
+        ("a.html.j2", "{# The old logo was an inline <svg> #}"),
+        ("a.cshtml", "@* The old logo was an inline <svg> *@"),
+        ("a.hbs", "{{!-- The old logo was an inline <svg> --}}"),
+        (
+            "a.gohtml",
+            r##"{{ if .Large }}<svg width="48">{{ else }}<svg width="24">{{ end }}<use href="#logo"/></svg>"##,
+        ),
+        (
+            "a.html",
+            r#"<th:block th:if="${big}"><svg width="48"></th:block>"#,
+        ),
+        ("a.html", r#"<svg width="24"><desc>Logo</desc>"#),
+    ] {
+        clean(file, &format!("{before}{script}"));
+    }
+    let cdata = r#"<svg viewBox="0 0 10 10" aria-hidden="true"><script><![CDATA[ const badge = (tone) => '<span class="lt-badge lt-badge--' + tone + '">x</span>'; ]]></script><rect width="10" height="10"/></svg>"#;
+    clean("a.html", cdata);
+    clean("page", &format!("<main>{cdata}</main>"));
+}
+
+#[test]
+fn scripts_in_svg_side_by_side_are_read_in_a_time_that_grows_with_the_text() {
+    // A `<script/>` closes itself in SVG, and each one searched to the next
+    // `</script>` or to the end of the page again (disproof 2026-12-31).
+    let vocabulary = vocabulary();
+    for name in ["script", "style"] {
+        let text = |n: usize| {
+            format!(
+                "<main><svg>{}</svg></main>",
+                format!(r#"<{name} href="a.js"/>"#).repeat(n)
+            )
+        };
+        let ratio = growth_from(&vocabulary, Reading::Page, &text, 1000);
+        assert!(
+            ratio < 24.0,
+            "{name}: eight times as many took {ratio:.1} times as long"
+        );
+    }
+}
+
+/// `<style-guide>` and `<script-loader>` are custom elements, and the
+/// template hid the rest of the file up to the next `</style>` or
+/// `</script>` as if they were a style sheet or a script (disproof
+/// 2026-12-31).
+#[test]
+fn an_element_whose_name_begins_with_script_or_style_is_markup() {
+    for name in [
+        "style-guide",
+        "script-loader",
+        "style.guide-x",
+        "scriptä-x",
+        "script·x-y",
+    ] {
+        for file in ["a.html", "page"] {
+            let text = format!(r#"<main><{name}><p class="lt-buton">x</p></{name}></main>"#);
+            assert_eq!(
+                marks(file, &text),
+                vec![("unknown-class".to_string(), "lt-buton".to_string())],
+                "{file}: {text}"
+            );
+        }
+    }
+}
+
+/// The field round such an element found its control, which the template
+/// had hidden as a style sheet (disproof 2026-12-31).
+#[test]
+fn a_field_round_such_an_element_finds_its_control() {
+    for name in ["style-guide", "style.guide-x", "styleé-x"] {
+        clean(
+            "a.html",
+            &format!(
+                r#"<main><form><lt-field><label class="lt-label" for="e">E</label><{name}></{name}><input class="lt-input" id="e"></lt-field></form></main>"#
+            ),
+        );
+    }
+}
+
+/// In template code a `<` and a letter is often a comparison, and a script
+/// after it stays hidden: passing every `<` and letter as a tag swallowed
+/// the script, which was then read as markup (3342e052, taken back).
+#[test]
+fn a_script_after_a_comparison_in_template_code_stays_hidden() {
+    let script = r#"<script>document.body.innerHTML = '<p class="lt-buton">x</p>'; for (let i = 0; i < 3; i++) {}</script>"#;
+    for (file, before, after) in [
+        ("a.html", "{% if rows|length<limit %}", "{% endif %}"),
+        ("a.php", "<?php if ($a<max($b)) { ?>", "<?php } ?>"),
+        ("a.cshtml", "@if (count<max) {", "}"),
+    ] {
+        clean(file, &format!("<main>{before}\n{script}\n{after}</main>"));
+    }
+}
+
+/// A NUL in a `<textarea>` is U+FFFD there, as in a `<title>`, where a text
+/// drops it: the field's value names a link round it, as the browser
+/// names it (blind tester c, 2026-12-17).
+#[test]
+fn a_nul_in_a_text_area_is_its_value() {
+    let rules = |text: &str| -> Vec<String> {
+        found("page", text)
+            .iter()
+            .map(|f| f.rule.to_string())
+            .collect()
+    };
+    assert_eq!(
+        rules("<main><a href=\"/x\"><textarea>\0</textarea></a></main>"),
+        rules("<main><a href=\"/x\"><textarea>a</textarea></a></main>"),
     );
 }

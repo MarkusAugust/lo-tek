@@ -37,6 +37,7 @@ function fileOf(path: string): string | undefined {
   const at = join(DIST, path)
   for (const file of [at, join(at, "index.html"), `${at}.html`])
     if (existsSync(file) && statSync(file).isFile()) return file
+  return undefined
 }
 
 const idsOf = new Map<string, Set<string>>()

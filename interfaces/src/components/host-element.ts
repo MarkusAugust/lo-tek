@@ -690,30 +690,99 @@ export function watcher(
 }
 
 /**
- * The form a press or a key sends: a press on a button that submits it, or
- * Enter in a field that submits it implicitly. Enter on a button comes as a
- * press, and in a text area it is a new line.
+ * The form a press or a key sends and the browser checks: a press on a button
+ * that submits it, or Enter in a field that submits it implicitly through its
+ * first submit button. Enter on a button comes as a press, and in a text area
+ * it is a new line. A form with `novalidate`, or sent by a button with
+ * `formnovalidate`, is sent without stopping on a field, and an app's own
+ * `checkValidity()` while it is sent must not move anything.
  */
 function sentForm(event: Event): HTMLFormElement | null {
   const target = event.composedPath()[0]
-  if (event instanceof KeyboardEvent)
-    return event.key === "Enter" &&
-      target instanceof HTMLInputElement &&
-      !NO_IMPLICIT_SUBMISSION.has(target.type)
-      ? target.form
-      : null
-  const submitter =
-    target instanceof Element ? target.closest("button, input") : null
-  if (submitter instanceof HTMLButtonElement)
-    return submitter.type === "submit" ? submitter.form : null
-  if (submitter instanceof HTMLInputElement)
-    return submitter.type === "submit" || submitter.type === "image"
-      ? submitter.form
-      : null
-  return null
+  let form: HTMLFormElement | null = null
+  let submitter: HTMLButtonElement | HTMLInputElement | undefined
+  if (event instanceof KeyboardEvent) {
+    if (
+      event.key !== "Enter" ||
+      !(target instanceof HTMLInputElement) ||
+      NO_IMPLICIT_SUBMISSION.has(target.type)
+    )
+      return null
+    form = target.form
+    submitter = form ? defaultButton(form) : undefined
+    // Enter sends nothing when the default button is disabled, nor in a
+    // form without one that has more than one field of the kind that
+    // blocks it.
+    if (submitter?.disabled) return null
+    if (form && !submitter && blocksEnter(form)) return null
+  } else {
+    const pressed =
+      target instanceof Element ? target.closest("button, input") : null
+    if (pressed && submits(pressed)) {
+      form = pressed.form
+      submitter = pressed
+    }
+  }
+  return form?.noValidate || submitter?.formNoValidate ? null : form
+}
+
+/**
+ * The form's default button, the first button in the document that submits
+ * it, which Enter in a field presses. Not from `form.elements`, which leaves
+ * out `<input type="image">`.
+ */
+function defaultButton(
+  form: HTMLFormElement,
+): HTMLButtonElement | HTMLInputElement | undefined {
+  const root = form.getRootNode() as Document | ShadowRoot
+  for (const element of root.querySelectorAll("button, input"))
+    if (submits(element) && element.form === form) return element
+  return undefined
+}
+
+/** Whether an element is a button that submits its form. */
+function submits(
+  element: Element,
+): element is HTMLButtonElement | HTMLInputElement {
+  if (element instanceof HTMLButtonElement) return element.type === "submit"
+  if (element instanceof HTMLInputElement)
+    return element.type === "submit" || element.type === "image"
+  return false
 }
 
 /** The inputs where Enter does not send the form: buttons and files. */
+/**
+ * Whether Enter in a form without a submit button sends nothing: it has
+ * more than one field of the types that block implicit submission.
+ *
+ * Documented: https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#field-that-blocks-implicit-submission
+ */
+function blocksEnter(form: HTMLFormElement): boolean {
+  let fields = 0
+  for (const element of form.elements)
+    if (
+      element instanceof HTMLInputElement &&
+      BLOCKS_IMPLICIT_SUBMISSION.has(element.type)
+    )
+      fields += 1
+  return fields > 1
+}
+
+const BLOCKS_IMPLICIT_SUBMISSION = new Set([
+  "text",
+  "search",
+  "email",
+  "url",
+  "tel",
+  "password",
+  "date",
+  "month",
+  "week",
+  "time",
+  "datetime-local",
+  "number",
+])
+
 const NO_IMPLICIT_SUBMISSION = new Set([
   "button",
   "reset",
@@ -1016,6 +1085,20 @@ function copyAttributes(from: Element, to: Element, names: string[]): void {
 /** The window of the document a node is in. See `documentOf()`. */
 export function windowOf(node: Node): Window {
   return documentOf(node).defaultView ?? window
+}
+
+/**
+ * Whether the document a node is in still has its window. It loses it when
+ * the app removes the `<iframe>` it was in, and the node stays connected
+ * there, so a component gets no `disconnectedCallback()`, and its timers and
+ * observers run on. `showPopover()` and `hidePopover()` then throw.
+ *
+ * Documented: https://html.spec.whatwg.org/multipage/popover.html#check-popover-validity
+ * (a document that is not fully active) and
+ * https://html.spec.whatwg.org/multipage/nav-history-apis.html#dom-document-defaultview
+ */
+export function hasWindow(node: Node): boolean {
+  return documentOf(node).defaultView !== null
 }
 
 /**

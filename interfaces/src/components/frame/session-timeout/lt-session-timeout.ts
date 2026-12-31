@@ -4,6 +4,7 @@ import {
   documentOf,
   HostElement,
   hasName,
+  hasWindow,
   languageOf,
   nameFromHeading,
   ownership,
@@ -687,6 +688,14 @@ export class LtSessionTimeout extends HostElement {
 
   private tick(): void {
     if (this.expired) return
+    // The app removed the iframe the element was in. It stays connected
+    // there, so `disconnectedCallback()` never stopped the clock, and
+    // `showModal()` throws in a document without a window.
+    if (!hasWindow(this)) {
+      window.clearInterval(this.ticker)
+      this.ticker = undefined
+      return
+    }
     // The end of an interval: the user was active, but no event has been sent
     // since the start.
     this.reportActivity()

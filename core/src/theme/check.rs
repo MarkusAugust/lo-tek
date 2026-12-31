@@ -688,6 +688,20 @@ pub fn verdict(reports: &[Report]) -> Verdict {
     Verdict { kind, message }
 }
 
+/// The answer when nothing can be checked: one problem, and no counts.
+fn unchecked(message: String) -> Report {
+    Report {
+        problems: vec![Problem {
+            selector: String::new(),
+            message,
+        }],
+        blocks: 0,
+        declarations: 0,
+        promises: 0,
+        others: 0,
+    }
+}
+
 /// Reads a theme and checks every promise in every block.
 ///
 /// Missing values are filled from LO-TEK's own theme, so a consumer who has
@@ -695,16 +709,7 @@ pub fn verdict(reports: &[Report]) -> Verdict {
 /// rather than against nothing.
 pub fn inspect_theme(css: &str) -> Report {
     if !super::contract::loaded() {
-        return Report {
-            problems: vec![Problem {
-                selector: String::new(),
-                message: super::contract::NOT_LOADED.into(),
-            }],
-            blocks: 0,
-            declarations: 0,
-            promises: 0,
-            others: 0,
-        };
+        return unchecked(super::contract::NOT_LOADED.into());
     }
     let mut problems = Vec::new();
     let (blocks, others) = read_blocks(css);
@@ -781,10 +786,13 @@ pub fn inspect_theme(css: &str) -> Report {
     let all: Vec<&ParsedBlock> = blocks.iter().chain(checks.iter()).collect();
 
     for (nth, block) in all.iter().enumerate() {
-        let defaults = build_matrix(&contract().brands, block.appearance)
-            .expect("LO-TEK's own colours must always give a matrix")
-            .tokens;
-        let mut values: Vec<(String, String)> = defaults;
+        // The contract is the host's, and one that cannot give LO-TEK's own
+        // colours a matrix leaves nothing to check the theme against.
+        let mut values: Vec<(String, String)> =
+            match build_matrix(&contract().brands, block.appearance) {
+                Ok(matrix) => matrix.tokens,
+                Err(message) => return unchecked(message),
+            };
 
         for (name, value) in &block.declarations {
             if !is_hex(value) {

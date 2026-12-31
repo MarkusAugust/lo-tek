@@ -15,7 +15,10 @@
  *   - every `lt-` class is in a stylesheet the package ships;
  *   - a package name appears only in tabs that have a build step, and a URL
  *     in those that do not;
- *   - a standalone component in an Astro tab has `transition:persist`.
+ *   - a standalone component in an Astro tab has `transition:persist`;
+ *   - no markup on any page or in any pattern has two filled buttons in one
+ *     form, dialog or card, or a button that says Submit, OK or Send
+ *     (`button-choice.ts`). A reader copies the examples.
  *
  * The last one is not pedantry. `import … from "@lo-tek/interfaces/dialog"`
  * in a `<script type="module">` does not resolve in a browser: without an
@@ -27,6 +30,10 @@
 import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
+import {
+  buttonChoice,
+  writtenButtons,
+} from "../../interfaces/scripts/button-choice"
 import {
   BUILDER_CLASSES,
   checkSetup,
@@ -579,6 +586,76 @@ if (pages === 0 || pages !== onDisk)
     `read ${pages} component pages from recipes.json, where the folder has ${onDisk}`,
   )
 
+/*
+ * How the buttons are chosen, in the markup of every page, the guides
+ * included, in every pattern, and in the Astro files of the site's own
+ * pages and demos. A code block is read when it is `html` or `astro`, in
+ * any tab, the "Go and PHP" tab included, or outside the tabs; the reader
+ * in `button-choice.ts` does not read TypeScript, JSX or Kotlin.
+ *
+ * The reader's count of buttons is compared with `writtenButtons()`, a
+ * count of the text, so a reader that stops seeing buttons is red here.
+ * And every kind of source must have given buttons, so a filter that stops
+ * handing over the tabs, the blocks outside them, the examples or the
+ * site's files is red too. An Astro file's frontmatter is script, and is
+ * left out.
+ */
+const MARKUP_LANGS = new Set(["html", "astro"])
+const isMarkup = (block: { lang: string | null }) =>
+  MARKUP_LANGS.has(block.lang ?? "")
+let buttonsRead = 0
+let buttonsWritten = 0
+const buttonsFrom = { tabs: 0, examples: 0, rest: 0, site: 0 }
+const readButtons = (
+  kind: keyof typeof buttonsFrom,
+  where: string,
+  markup: string,
+) => {
+  const choice = buttonChoice(markup)
+  for (const fault of choice.faults) report(where, fault)
+  buttonsRead += choice.buttons
+  buttonsFrom[kind] += choice.buttons
+  buttonsWritten += writtenButtons(markup)
+}
+for (const page of recipes.pages) {
+  const where = page.path.replace(/\.mdx$/, "")
+  for (const tab of page.tabs)
+    for (const block of tab.blocks.filter(isMarkup))
+      readButtons("tabs", where, block.code)
+  for (const example of page.examples)
+    readButtons("examples", where, example.code)
+  for (const block of page.rest.filter(isMarkup))
+    readButtons("rest", where, block.code)
+}
+const SITE_FILES = [
+  ...readdirSync(join(ROOT, "documentation/src/patterns"))
+    .filter((f) => f.endsWith(".html"))
+    .map((f) => `patterns/${f}`),
+  ...["components", "pages"].flatMap((folder) =>
+    readdirSync(join(ROOT, "documentation/src", folder), { recursive: true })
+      .map(String)
+      .filter((f) => f.endsWith(".astro"))
+      .map((f) => `${folder}/${f}`),
+  ),
+]
+for (const file of SITE_FILES)
+  readButtons(
+    "site",
+    file,
+    readFileSync(join(ROOT, "documentation/src", file), "utf8").replace(
+      /^---\n[\s\S]*?\n---\n/,
+      "",
+    ),
+  )
+for (const [kind, count] of Object.entries(buttonsFrom))
+  if (count === 0)
+    report("all pages", `the reader of buttons found no button in the ${kind}`)
+if (buttonsRead === 0 || buttonsRead !== buttonsWritten)
+  report(
+    "all pages",
+    `the reader of buttons found ${buttonsRead} buttons, where the text names ${buttonsWritten}`,
+  )
+
 // Counted last, from what was checked, against what the file says has a
 // setup, so a change that checks no tab cannot pass for one that checked all.
 const withSetup = recipes.pages.reduce(
@@ -598,5 +675,5 @@ if (findings.length > 0) {
   process.exit(1)
 }
 console.log(
-  `The recipes on ${pages} component pages point at things that exist. The setup is right in ${setupTabs} tabs, and ${persisted} standalone components in the Astro tabs have transition:persist.`,
+  `The recipes on ${pages} component pages point at things that exist. The setup is right in ${setupTabs} tabs, ${persisted} standalone components in the Astro tabs have transition:persist, and ${buttonsRead} buttons on the pages, in the patterns and in the site's own files have one main action at most and none that says Submit, OK or Send.`,
 )

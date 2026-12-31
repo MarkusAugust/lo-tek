@@ -17,6 +17,7 @@ import {
   warnAboutMarkup,
   watcher,
   watchInView,
+  windowOf,
 } from "../../host-element.js"
 import {
   SUGGESTION_EMPTY_CLASS,
@@ -294,6 +295,13 @@ export class LtSuggestion extends HostElement {
    */
   private announcedText?: string
 
+  /**
+   * The window the list follows, the one the element is in. Kept, so the
+   * listeners come off the window they were put on after a move into
+   * another document. See `documentOf()`.
+   */
+  private view?: Window
+
   connectedCallback(): void {
     /*
      * The attributes are included, not just the children. Every write below
@@ -301,8 +309,9 @@ export class LtSuggestion extends HostElement {
      */
     this.watch.start(this)
     this.sync()
-    window.addEventListener("resize", this.reposition)
-    window.addEventListener("scroll", this.reposition, true)
+    this.view = windowOf(this)
+    this.view.addEventListener("resize", this.reposition)
+    this.view.addEventListener("scroll", this.reposition, true)
     // The list closes when focus leaves the web component, with Tab as with
     // anything else. On the host and not on the field: if focus goes through
     // a button inside the web component and then out, the list must close
@@ -455,10 +464,11 @@ export class LtSuggestion extends HostElement {
   /** Where something this high begins: below the field, or above it without room below. */
   private topFor(field: DOMRect, height: number): number {
     let top = field.bottom + SPACE
-    if (top + height > window.innerHeight && field.top - height - SPACE >= 0) {
+    const room = windowOf(this).innerHeight
+    if (top + height > room && field.top - height - SPACE >= 0) {
       top = field.top - height - SPACE
     }
-    return Math.max(SPACE, Math.min(top, window.innerHeight - height - SPACE))
+    return Math.max(SPACE, Math.min(top, room - height - SPACE))
   }
 
   private place(shown: HTMLElement, top: number, field: DOMRect): void {
@@ -869,8 +879,9 @@ export class LtSuggestion extends HostElement {
   }
 
   disconnectedCallback(): void {
-    window.removeEventListener("resize", this.reposition)
-    window.removeEventListener("scroll", this.reposition, true)
+    this.view?.removeEventListener("resize", this.reposition)
+    this.view?.removeEventListener("scroll", this.reposition, true)
+    this.view = undefined
     this.removeEventListener("focusout", this.handleFocusOut)
     this.watch.stop()
     this.unbind()

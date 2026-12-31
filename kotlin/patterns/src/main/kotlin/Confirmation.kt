@@ -138,7 +138,7 @@ fun HTML.jobPage(heading: String, content: FlowContent.() -> Unit) {
                   display: flex;
                   flex-direction: column;
                   align-items: start;
-                  gap: var(--lt-spacing-4);
+                  gap: var(--lt-spacing-6);
                 }
                 """.trimIndent()
             }

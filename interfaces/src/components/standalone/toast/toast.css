@@ -47,8 +47,13 @@
     line-height: var(--lt-line-height-default);
     color: var(--lt-color-neutral-text-strong);
     background: var(--lt-color-neutral-canvas);
+    /* A message with a status has the family's surface and a thin edge of
+       it, set further down, as an alert has. A thick stripe in the colour
+       along one edge is what generated pages are known by, and
+       `--lt-toast-accent` widens the edge at the start for a page that
+       wants one. */
     border: 1px solid var(--lt-color-neutral-border-subtle);
-    border-inline-start: var(--lt-spacing-1) solid var(--lt-color-neutral-text);
+    border-inline-start-width: var(--lt-toast-accent, 1px);
     border-radius: var(--lt-toast-radius, var(--lt-spacing-1));
     box-shadow: var(--lt-shadow-overlay);
     pointer-events: auto;
@@ -64,15 +69,18 @@
   }
 
   .lt-toast__message[data-color="success"] {
-    border-inline-start-color: var(--lt-color-success-text);
+    background: var(--lt-color-success-surface);
+    border-color: var(--lt-color-success-border);
   }
 
   .lt-toast__message[data-color="warning"] {
-    border-inline-start-color: var(--lt-color-warning-text);
+    background: var(--lt-color-warning-surface);
+    border-color: var(--lt-color-warning-border);
   }
 
   .lt-toast__message[data-color="danger"] {
-    border-inline-start-color: var(--lt-color-danger-text);
+    background: var(--lt-color-danger-surface);
+    border-color: var(--lt-color-danger-border);
   }
 
   .lt-toast__close {

@@ -180,6 +180,39 @@ describe("lt-term", () => {
     expect(entry.getBoundingClientRect().height).toBeGreaterThan(0)
   })
 
+  // The label says where the card comes from, and says it quietly: in the
+  // case it is written in and in the subtle text colour, not as a label in
+  // capitals in the accent colour. The card has one edge all round, with no
+  // stripe in the accent colour at the start.
+  it("labels the card quietly, with one edge all round", async () => {
+    page1()
+    await paint()
+    await userEvent.click($("word"))
+    await paint()
+    const entry = $("term-signal")
+    const label = getComputedStyle(entry, "::before")
+    const probe = document.createElement("span")
+    probe.style.color = "var(--lt-color-neutral-text-subtle)"
+    document.body.append(probe)
+
+    expect(label.textTransform).toBe("none")
+    expect(label.letterSpacing).toBe("normal")
+    expect(label.color).toBe(getComputedStyle(probe).color)
+    const card = getComputedStyle(entry)
+    expect(card.borderInlineStartWidth).toBe(card.borderInlineEndWidth)
+    expect(card.borderInlineStartColor).toBe(card.borderInlineEndColor)
+  })
+
+  it("leaves the label out when its text is none", async () => {
+    page1()
+    $("glossary").style.setProperty("--lt-term-label-text", "none")
+    await paint()
+    await userEvent.click($("word"))
+    await paint()
+
+    expect(getComputedStyle($("term-signal"), "::before").content).toBe("none")
+  })
+
   it("opens the entry itself as a card under the word on a click, and pins it", async () => {
     page1()
     await paint()
@@ -2265,4 +2298,70 @@ describe("lt-term in another document", () => {
       expect(into.activeElement?.id).toBe("word")
     })
   }
+
+  /*
+   * The app removes the iframe while a card in it is open. The document in
+   * the frame is then no longer fully active, and `hidePopover()` throws
+   * there: the card's timer and its IntersectionObserver ran on, and the
+   * page got an uncaught `InvalidStateError`. A card the mouse had only
+   * started to open does not open, since `canShow()` finds no box.
+   */
+  describe("and the frame removed", () => {
+    let errors: string[] = []
+    const collect = (event: ErrorEvent) => {
+      errors.push(event.message)
+      event.preventDefault()
+    }
+
+    beforeEach(() => {
+      errors = []
+      window.addEventListener("error", collect)
+    })
+
+    afterEach(() => {
+      window.removeEventListener("error", collect)
+    })
+
+    async function inFrame() {
+      mount(`<div id="block">
+        <p>Datastar keeps <lt-term><a ${attr(SIGNAL.word)} id="word">signals</a></lt-term> in the browser.</p>
+        ${GLOSSARY}
+      </div>`)
+      const into = await frameDocument()
+      into.body.append($("block"))
+      await paint()
+      const find = (id: string) => into.getElementById(id) as HTMLElement
+      return {
+        frame: into.defaultView?.frameElement as HTMLIFrameElement,
+        find,
+      }
+    }
+
+    it("throws nothing when a pinned card's frame is removed", async (context) => {
+      if (!(await keepsComponents())) return context.skip()
+      const { frame, find } = await inFrame()
+      find("word").click()
+      await paint()
+      expect(find("term-signal").matches(":popover-open")).toBe(true)
+
+      frame.remove()
+      await rest(500)
+
+      expect(errors).toEqual([])
+    })
+
+    it("throws nothing when the card the mouse left closes after its frame is removed", async (context) => {
+      if (!(await keepsComponents())) return context.skip()
+      const { frame, find } = await inFrame()
+      pointer("pointerenter", find("word"), "mouse")
+      await rest(500)
+      expect(find("term-signal").matches(":popover-open")).toBe(true)
+
+      pointer("pointerleave", find("word"), "mouse")
+      frame.remove()
+      await rest(500)
+
+      expect(errors).toEqual([])
+    })
+  })
 })

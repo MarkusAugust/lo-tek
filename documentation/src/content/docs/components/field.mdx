@@ -265,7 +265,7 @@ const field = lt.field({ id: "fixer", required: "text", help: true, error: true,
 
 <label {...field.label}>Fixer's address</label>
 <input {...lt.input({ type: "email" })} {...field.control} name="fixer" required />
-<p {...lt.helpText()} {...field.help}>The board writes to the fixer, never to the crew.</p>
+<p {...lt.helpText()} {...field.help}>The board writes here when a crew takes the job.</p>
 <p {...lt.errorText()} {...field.error}>Enter the fixer's address, for example fixer@relay.example.</p>
 ```
 
@@ -275,7 +275,7 @@ const field = lt.field({ id: "fixer", required: "text", help: true, error: true,
 <lt-field>
   <label class="lt-label" for="fixer" data-required="text">Fixer's address</label>
   <input class="lt-input" id="fixer" type="email" name="fixer" required />
-  <p class="lt-help-text">The board writes to the fixer, never to the crew.</p>
+  <p class="lt-help-text">The board writes here when a crew takes the job.</p>
   <p class="lt-error-text" hidden>Enter the fixer's address, for example fixer@relay.example.</p>
 </lt-field>
 ```

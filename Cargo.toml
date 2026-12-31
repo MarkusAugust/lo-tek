@@ -11,3 +11,13 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = true
+
+# A panic in the core stops the WebAssembly module, and the editor or the
+# command line gets "unreachable" in place of an answer. An `unwrap` or an
+# `expect` is therefore written as `?`, `let … else` or a match. Where the
+# value cannot be missing for a reason outside the expression, the line says
+# so with `#[expect(clippy::expect_used, reason = "…")]`. The tests may
+# unwrap, see clippy.toml.
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"

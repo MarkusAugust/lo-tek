@@ -19,3 +19,6 @@ crate-type = ["cdylib", "rlib"]
 # written out by hand, so the module needs no regex engine.
 [dependencies]
 cssparser = "0.38"
+
+[lints]
+workspace = true

@@ -15,7 +15,9 @@
  *   - every `lt.x()` is a builder function that exists;
  *   - every token name is in `tokens.css`;
  *   - only the React rulebook shows the React entry, `useEffect` and `createRoot`;
- *   - no markup for the browser imports a package name.
+ *   - no markup for the browser imports a package name;
+ *   - no markup block has two filled buttons in one form, dialog or card,
+ *     or a button that says Submit, OK or Send (`button-choice.ts`).
  *
  * Run with: bun scripts/check-agent.ts, or as part of `bun run build`.
  */
@@ -27,6 +29,7 @@ import { lt } from "../src/index.js"
 import { classes } from "../src/vocabulary/classes.js"
 import { elements } from "../src/vocabulary/elements.js"
 import { PACKAGE, packageJson } from "./agent-parts.js"
+import { buttonChoice, writtenButtons } from "./button-choice.js"
 import { FAMILIES, ROLES, roleToCss } from "./color-contract.js"
 import { files, NAMES } from "./generate-agent.js"
 import { checkSetup } from "./page-setup.js"
@@ -83,6 +86,9 @@ const KINDS = [
 ]
 const kindsRead = new Map<string, Set<string>>()
 let checkedBlocks = 0
+/** The buttons the reader found, and the buttons the text names. */
+let buttonsRead = 0
+let buttonsWritten = 0
 /** The html blocks whose setup `checkSetup` has held, counted where it holds them. */
 let checkedSetups = 0
 const blocksPerFile = new Map<string, number>()
@@ -187,6 +193,12 @@ for (const [path, content] of Object.entries(expected)) {
     for (const finding of diagnoseMarkup(block[1])) {
       demand(false, `${path}, markup block ${index + 1}: ${finding.message}`)
     }
+    const choice = buttonChoice(block[1])
+    for (const fault of choice.faults) {
+      demand(false, `${path}, markup block ${index + 1}: ${fault}`)
+    }
+    buttonsRead += choice.buttons
+    buttonsWritten += writtenButtons(block[1])
     checkedBlocks += 1
   }
 
@@ -477,6 +489,10 @@ for (const kind of KINDS) {
     )
 }
 if (checkedBlocks === 0) shortfalls.push("no markup blocks")
+if (buttonsRead === 0 || buttonsRead !== buttonsWritten)
+  shortfalls.push(
+    `the reader of buttons found ${buttonsRead} buttons in the markup blocks, where the text names ${buttonsWritten}`,
+  )
 if (checkedSetups === 0) shortfalls.push("no setup held to pageSetup")
 
 /*
@@ -515,5 +531,5 @@ if (shortfalls.length > 0) {
 if (problems.length > 0 || shortfalls.length > 0) process.exit(1)
 
 console.log(
-  `The rulebooks match: ${checkedFiles} files, ${checkedClasses} class claims, ${checkedElements} element claims, ${checkedTokens} token names, ${checkedAxes} axes and ${checkedBlocks} markup blocks, and the setup in ${checkedSetups} html blocks.`,
+  `The rulebooks match: ${checkedFiles} files, ${checkedClasses} class claims, ${checkedElements} element claims, ${checkedTokens} token names, ${checkedAxes} axes and ${checkedBlocks} markup blocks, the setup in ${checkedSetups} html blocks, and ${buttonsRead} buttons, one main action at most and none that says Submit, OK or Send.`,
 )

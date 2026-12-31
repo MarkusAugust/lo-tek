@@ -64,6 +64,11 @@ expect(
   "none",
 )
 expect(
+  "snippet, data-id beside an id",
+  snippetIdFindings("lt-x", '<input id="$1" data-id="7">').length,
+  "none",
+)
+expect(
   "snippet, an id left as text",
   snippetIdFindings("lt-x", '<input id="codename">').length,
   "some",
@@ -92,6 +97,17 @@ expect(
   "live template, an id left as text",
   liveTemplateIdFindings(template("id=&quot;codename&quot;", [])).length,
   "some",
+)
+expect(
+  // An attribute whose name ends in "id" is no id.
+  "live template, aria-invalid and data-id beside an id",
+  liveTemplateIdFindings(
+    template(
+      "id=&quot;$codename$&quot; aria-invalid=&quot;false&quot; data-id=&quot;7&quot;",
+      ["codename"],
+    ),
+  ).length,
+  "none",
 )
 expect(
   "live template, an id filled in",
@@ -492,7 +508,7 @@ if (findings.length) {
 function snippetIdFindings(tag: string, text: string): string[] {
   const out: string[] = []
   const defined = new Set<string>()
-  for (const m of text.matchAll(/\bid="([^"]*)"/g)) {
+  for (const m of text.matchAll(/(?<![\w-])id="([^"]*)"/g)) {
     const stop = m[1].match(/^\$(\d+)$/)
     if (stop) defined.add(stop[1])
     else
@@ -515,7 +531,7 @@ function snippetIdFindings(tag: string, text: string): string[] {
 /** The ids in the HTML live templates are variables, and left empty. */
 function liveTemplateIdFindings(xml: string): string[] {
   const out: string[] = []
-  for (const m of xml.matchAll(/id=&quot;([^&]*)&quot;/g))
+  for (const m of xml.matchAll(/(?<![\w-])id=&quot;([^&]*)&quot;/g))
     if (!/^\$[A-Za-z0-9_]+\$$/.test(m[1]))
       out.push(`Live templates have id=&quot;${m[1]}&quot; without a variable`)
   for (const m of xml.matchAll(/defaultValue="([^"]*)"/g))

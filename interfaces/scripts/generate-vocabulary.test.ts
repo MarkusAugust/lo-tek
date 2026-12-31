@@ -171,3 +171,112 @@ test("leaves no pointer at an id that a snippet or a live template made a place 
   }
   expect(left).toEqual([])
 })
+
+/*
+ * The ids an HTML recipe gives, which a snippet and a live template make
+ * places to fill in. Only `id="…"` was read: an id written another way
+ * stayed in the template as text, so the template inserted twice gave two
+ * elements one id, and `data-id="…"` became a place to fill in.
+ */
+test("reads the ids of an HTML recipe, and not data-id", async () => {
+  const { htmlRecipeIds } = await import("./generate-vocabulary")
+  expect(
+    htmlRecipeIds(
+      "x",
+      '<label for="codename">Codename</label>\n<input id="codename" data-id="row-7" aria-invalid="false">',
+    ),
+  ).toEqual(["codename"])
+})
+
+for (const written of [
+  "id='codename'",
+  "id=codename",
+  'id = "codename"',
+  'ID="codename"',
+])
+  test(`stops on an id written as ${written}, which would stay in the template as text`, async () => {
+    const { htmlRecipeIds } = await import("./generate-vocabulary")
+    expect(() =>
+      htmlRecipeIds("x", `<input class="lt-input" ${written} type="text">`),
+    ).toThrow(/x\.mdx: the HTML recipe writes /)
+  })
+
+test("stops on a pointer to an id written another way, which would point at nothing", async () => {
+  const { htmlRecipeIds } = await import("./generate-vocabulary")
+  expect(() =>
+    htmlRecipeIds(
+      "x",
+      "<label for='codename'>Codename</label><input id=\"codename\">",
+    ),
+  ).toThrow(/x\.mdx: the HTML recipe writes for='codename'/)
+})
+
+test("makes no place to fill in of data-id in a snippet or a live template", async () => {
+  const { snippets, liveTemplates } = await import("./generate-vocabulary")
+  const bodies = [
+    ...Object.values(snippets()).map((s) => s.body.join("\n")),
+    liveTemplates(),
+  ].join("\n")
+  expect(bodies).not.toMatch(/data-id="\$/)
+})
+
+test("leaves an href that points to no id alone, however it is written", async () => {
+  const { htmlRecipeIds } = await import("./generate-vocabulary")
+  expect(htmlRecipeIds("x", "<a href='/claims' id=\"c\">Claims</a>")).toEqual([
+    "c",
+  ])
+})
+
+test("reads an id with no space after the attribute before it, as the browser does", async () => {
+  const { htmlRecipeIds } = await import("./generate-vocabulary")
+  expect(htmlRecipeIds("x", '<a href="#x"id="y">Y</a>')).toEqual(["y"])
+})
+
+test("stops on xlink:href to an id written another way", async () => {
+  const { htmlRecipeIds } = await import("./generate-vocabulary")
+  expect(() =>
+    htmlRecipeIds(
+      "x",
+      "<svg><use xlink:href='#icon'></use></svg><b id=\"icon\"></b>",
+    ),
+  ).toThrow(/x\.mdx: the HTML recipe writes xlink:href='#icon'/)
+})
+
+test("follows an id in a list across lines or after a tab", async () => {
+  const { withTabstops } = await import("./generate-vocabulary")
+  const body = withTabstops(
+    "x",
+    '<input id="code" aria-describedby="code-help\n    code-error">\n<p id="code-help"></p><p id="code-error"></p>\n<label for="a\tcode">C</label>',
+  )
+  expect(body).toContain('aria-describedby="$2\n    $3"')
+  expect(body).toContain('for="a\t$1"')
+})
+
+test("follows the ids in itemref, anchor and interestfor", async () => {
+  const { withTabstops } = await import("./generate-vocabulary")
+  const body = withTabstops(
+    "x",
+    '<p id="tip"></p><div itemref="tip"></div><div anchor="tip"></div><button interestfor="tip"></button>',
+  )
+  expect(body).not.toMatch(/="tip"/)
+})
+
+test("reads no id in a comment, and leaves data-attr:id alone", async () => {
+  const { htmlRecipeIds, withTabstops } = await import("./generate-vocabulary")
+  expect(
+    htmlRecipeIds("x", '<!-- <input id=codename> -->\n<input id="real">'),
+  ).toEqual(["real"])
+  expect(withTabstops("x", '<input id="real" data-attr:id="real">')).toContain(
+    'data-attr:id="real"',
+  )
+})
+
+test("stops on two ids that make one live-template variable, or one of IntelliJ's own", async () => {
+  const { liveTemplate } = await import("./generate-vocabulary")
+  expect(liveTemplate("x", '<p id="a"></p>').variables).toEqual(["a"])
+  expect(() =>
+    liveTemplate("x", '<p id="code-x"></p><p id="code_x"></p>'),
+  ).toThrow(/x\.mdx: .*code-x.*code_x/)
+  for (const id of ["END", "SELECTION"])
+    expect(() => liveTemplate("x", `<p id="${id}"></p>`)).toThrow(/x\.mdx: /)
+})

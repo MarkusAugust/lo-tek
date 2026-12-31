@@ -20,16 +20,17 @@
 use std::collections::HashSet;
 
 use crate::accessibility::{name_required, Markup, MarkupNames, Name};
-use crate::parts::{host_content, matches, parse, templated_host};
-use crate::references::{has_class, value, Node, HOW};
+use crate::parts::{host_content, is_any_part, matches, parse, templated_host, Template};
+use crate::references::{class_names, has_class, value, Node, HOW};
 use crate::text::*;
 use crate::types::*;
 
 const ICON_LINK: &str = "https://lo-tek.sobernetics.no/components/icon/";
 
-/// Elements whose content is never what a screen reader is given, so one
-/// that is empty is not waiting to be filled: its name must be there now.
-const NEVER_FILLED: &[&str] = &["progress"];
+/// Elements whose content is never what names them, so one that is empty
+/// is not waiting to be filled: its name must be there now. A text area's
+/// content is its value, and a select's its options.
+const NEVER_FILLED: &[&str] = &["progress", "textarea", "select"];
 
 /// The roles of the fields: their name is a label.
 const FIELDS: &[&str] = &[
@@ -44,8 +45,13 @@ const FIELDS: &[&str] = &[
     "textbox",
 ];
 
+/// `source` is the text as `without_hidden` gives it, and on a whole page
+/// `original` the text it was made from: the names are computed from that,
+/// as the browser reads it, with a text area's text and the attribute values
+/// that `page_source` blanks.
 pub(crate) fn check_names(
     source: &[u16],
+    original: Option<&[u16]>,
     vocabulary: &Vocabulary,
     nodes: &[Node],
     reading: Reading,
@@ -64,7 +70,8 @@ pub(crate) fn check_names(
     attributes.sort();
     attributes.dedup();
     let names = MarkupNames::new(
-        source,
+        original.unwrap_or(source),
+        original.unwrap_or(source),
         Markup {
             reading,
             elements: vocabulary.elements.iter().map(|e| e.tag.clone()).collect(),
@@ -76,6 +83,16 @@ pub(crate) fn check_names(
     // The elements LO-TEK's own demands cover, so WAI-ARIA's do not report
     // them a second time.
     let mut done: HashSet<usize> = HashSet::new();
+    // Where another file or an expression puts markup in a host, and the
+    // hosts where it can be a part, for WAI-ARIA's rule below.
+    let mut fills: Vec<(usize, crate::parts::Within)> = Vec::new();
+    let mut giving: HashSet<usize> = HashSet::new();
+    // The parts another file takes the place of, as a tab panel with
+    // `th:replace`: what is written there is a placeholder, and not judged.
+    let mut placeholders: Vec<(usize, usize)> = Vec::new();
+    let placeholder = |placeholders: &[(usize, usize)], n: usize| {
+        placeholders.iter().any(|&(a, b)| a <= n && n <= b)
+    };
 
     let kinds = vocabulary
         .elements
@@ -119,13 +136,28 @@ pub(crate) fn check_names(
         let parsed: Vec<_> = kind.parts.iter().map(|p| parse(&p.selector)).collect();
         for h in (0..nodes.len()).filter(|&h| is_host(&nodes[h])) {
             let own = host_content(source, nodes, h, &is_host);
+            let mut template = Template::default();
             if let Some((own, range)) = &own {
-                // The template decides the markup in the host: no rule
-                // judges it, WAI-ARIA's below neither.
-                if templated_host(source, nodes, own, range) {
+                template = templated_host(
+                    source,
+                    nodes,
+                    own,
+                    range,
+                    &is_any_part(nodes, h, &parsed),
+                    reading.page(),
+                );
+                // The template decides the element itself: no rule judges
+                // it, WAI-ARIA's below neither. A condition or a loop only
+                // decides whether what it holds is there.
+                if template.decides {
                     done.insert(h);
                     done.extend(own.iter().copied());
                     continue;
+                }
+                fills.extend(template.fills.iter().copied());
+                placeholders.extend(template.placeholders.iter().copied());
+                if template.can_give_a_part() {
+                    giving.insert(h);
                 }
             }
             let own = own.map(|(own, _)| own).unwrap_or_default();
@@ -153,6 +185,11 @@ pub(crate) fn check_names(
                     if names.aria_hidden(i) || names.name(i) != Name::Missing {
                         continue;
                     }
+                    if named_elsewhere(&template, nodes, n, names.role(i).unwrap_or("generic"))
+                        || template.is_placeholder(n)
+                    {
+                        continue;
+                    }
                     // The class on a plain <div>, as `lt-toggle-group` round
                     // the options in a <fieldset>: the fieldset is the group,
                     // and WAI-ARIA allows no name on a generic element.
@@ -161,7 +198,7 @@ pub(crate) fn check_names(
                     }
                     // Empty: the content comes later, like an error summary
                     // the server fills when the form fails.
-                    if names.empty(i) {
+                    if names.empty(i) && !NEVER_FILLED.contains(&nodes[n].name.as_str()) {
                         continue;
                     }
                     let from = named
@@ -184,9 +221,11 @@ pub(crate) fn check_names(
                         let in_text =
                             |m: &Node| matches!(m.name.as_str(), "button" | "a" | "label" | "p");
                         let filled = !reading.page()
-                            && own.iter().any(|&o| {
-                                is_filled_elsewhere(&nodes[o].name) && !within(nodes, o, in_text)
-                            });
+                            && (template.can_give_a_heading()
+                                || own.iter().any(|&o| {
+                                    is_filled_elsewhere(&nodes[o].name)
+                                        && !within(nodes, o, in_text)
+                                }));
                         if gives || filled {
                             continue;
                         }
@@ -200,6 +239,7 @@ pub(crate) fn check_names(
                         Some((&kind, *k, from)),
                         named,
                         kind.link,
+                        names.labelled(i),
                     ));
                 }
             }
@@ -207,8 +247,14 @@ pub(crate) fn check_names(
     }
 
     let hosts: Vec<&str> = vocabulary.elements.iter().map(|e| e.tag.as_str()).collect();
+    fills.sort_unstable();
     for (n, node) in nodes.iter().enumerate() {
-        if done.contains(&n) {
+        // A copy the browser makes of a link or a formatting element closed
+        // in the wrong place holds what comes after it, and is not where its
+        // tag is: `<p><a href="/t">Terms</p><input>` copies the link around
+        // the field. The link written is read, and `duplicate-id` tells of
+        // the copy when it has an id.
+        if done.contains(&n) || node.copy_of.is_some() {
             continue;
         }
         let class = own_class(vocabulary, node);
@@ -251,6 +297,29 @@ pub(crate) fn check_names(
         if names.name(i) != Name::Missing {
             continue;
         }
+        // The host the node is in: the nearest one, as the parts are.
+        let host = std::iter::successors(Some(n), |&m| nodes[m].parent)
+            .find(|&m| hosts.contains(&nodes[m].name.as_str()));
+        let within = &fills[fills.partition_point(|&(at, _)| at <= node.end)..];
+        let template = Template {
+            decides: false,
+            replaced: Vec::new(),
+            placeholders: Vec::new(),
+            regions: Vec::new(),
+            fills: within
+                .iter()
+                .take_while(|&&(at, _)| at < node.close)
+                .copied()
+                .collect(),
+        };
+        if placeholder(&placeholders, n) {
+            continue;
+        }
+        if named_elsewhere(&template, nodes, n, role)
+            || (host.is_some_and(|h| giving.contains(&h)) && labelable(node, role))
+        {
+            continue;
+        }
         let link = class
             .map(|c| c.link.clone())
             .or_else(|| {
@@ -271,9 +340,66 @@ pub(crate) fn check_names(
                 component: false,
             },
             &link,
+            names.labelled(i),
         ));
     }
     out
+}
+
+/// The roles named by their content, in WAI-ARIA's table.
+const BY_CONTENT: &[&str] = &[
+    "button",
+    "cell",
+    "checkbox",
+    "columnheader",
+    "gridcell",
+    "heading",
+    "link",
+    "menuitem",
+    "menuitemcheckbox",
+    "menuitemradio",
+    "option",
+    "radio",
+    "row",
+    "rowheader",
+    "switch",
+    "tab",
+    "tooltip",
+    "treeitem",
+];
+
+/// Whether what the template puts in a host can give the node its name:
+/// markup in it, where the node is named by its content or what comes is
+/// not in a text, or, for a field, a label anywhere a part can stand. An
+/// include in a tab panel cannot name the tab list beside it (blind tester,
+/// 2026-12-18).
+fn named_elsewhere(template: &Template, nodes: &[Node], n: usize, role: &str) -> bool {
+    let node = &nodes[n];
+    template.fills_in(node, BY_CONTENT.contains(&role))
+        || (labelable(node, role) && template.can_give_a_part())
+        || labelled_by(nodes, n)
+            .iter()
+            .any(|&m| template.fills_in(&nodes[m], true))
+}
+
+/// The elements the node's `aria-labelledby` points at, by the id written.
+fn labelled_by(nodes: &[Node], n: usize) -> Vec<usize> {
+    let Some(ids) = value(&nodes[n], "aria-labelledby").and_then(|a| a.value.as_deref()) else {
+        return Vec::new();
+    };
+    let ids: Vec<&[u16]> = words(ids).into_iter().map(|(_, w)| w).collect();
+    (0..nodes.len())
+        .filter(|&m| {
+            value(&nodes[m], "id")
+                .and_then(|a| a.value.as_deref())
+                .is_some_and(|id| ids.contains(&id))
+        })
+        .collect()
+}
+
+/// Whether a `<label>` can name the node.
+fn labelable(node: &Node, role: &str) -> bool {
+    FIELDS.contains(&role) || matches!(node.name.as_str(), "input" | "select" | "textarea")
 }
 
 fn is_heading(name: &str) -> bool {
@@ -315,9 +441,9 @@ fn nearest_host<'a>(nodes: &'a [Node], n: usize, hosts: &[&str]) -> Option<&'a s
 /// The first of LO-TEK's classes on the node.
 fn own_class<'a>(vocabulary: &'a Vocabulary, node: &Node) -> Option<&'a Class> {
     let classes = value(node, "class").and_then(|a| a.value.as_deref())?;
-    words(classes)
+    class_names(classes)
         .iter()
-        .find_map(|(_, c)| vocabulary.classes.iter().find(|k| equals(c, &k.name)))
+        .find_map(|(_, _, c)| vocabulary.classes.iter().find(|k| equals(c, &k.name)))
 }
 
 /// What goes after an inserted label: the line break and the space before
@@ -351,6 +477,7 @@ fn finding(
     part: Option<(&Kind, Option<usize>, Option<usize>)>,
     named: &Named,
     link: &str,
+    labelled: bool,
 ) -> Finding {
     let tag = node.name.as_str();
     let aria_label = |text: &str| {
@@ -429,6 +556,13 @@ fn finding(
                 aria_label("Describe it"),
             ),
         }
+    } else if field && labelled {
+        (
+            format!(
+                "<{tag}> has a <label> that gives it no name: the label is empty, or its text is hidden from a screen reader, which announces the field without a name. Write what the field is for in the label, as <label for=\"email\">Email</label>. In JSX, Vue, Svelte and Astro a <label … /> with a slash is closed, and empty."
+            ),
+            None,
+        )
     } else if field {
         let id = value(node, "id").and_then(|a| a.non_empty_value());
         (
@@ -519,6 +653,243 @@ mod tests {
 
     fn page(html: &str) -> Vec<String> {
         rules(diagnose_page(&utf16(html), &manifest::for_tests()))
+    }
+
+    /// The pages among `cases` that give `without-name` where they should
+    /// not, or none where they should.
+    fn wrong(cases: &[(&str, bool)], read: fn(&str) -> Vec<String>) -> Vec<String> {
+        cases
+            .iter()
+            .filter(|(html, reported)| read(html).is_empty() == *reported)
+            .map(|(html, reported)| {
+                format!("{html}: expected reported={reported}, got {:?}", read(html))
+            })
+            .collect()
+    }
+
+    /// A `data-*` attribute can be a library's key for a text it writes, as
+    /// `data-i18n`, but only into an element with nothing in it (the
+    /// owner's rule, 2026-12-29): beside an icon it says nothing, as
+    /// Bootstrap's `data-bs-toggle`.
+    #[test]
+    fn a_data_attribute_gives_no_name_to_an_element_with_content() {
+        let svg = r#"<svg class="lt-icon" aria-hidden="true"><path d="M0 0"/></svg>"#;
+        let cases = [
+            (
+                format!(r#"<button data-bs-toggle="dropdown">{svg}</button>"#),
+                true,
+            ),
+            (
+                format!(r#"<a href="/x" data-turbo="false">{svg}</a>"#),
+                true,
+            ),
+            (
+                format!(r#"<button data-i18n="[aria-label]slett">{svg}</button>"#),
+                true,
+            ),
+            (
+                format!(r#"<button><span data-i18n="slett"> </span>{svg}</button>"#),
+                true,
+            ),
+            (r#"<button data-i18n="save"></button>"#.to_string(), false),
+            (
+                format!(r#"<button>{svg}<span data-i18n="slett"></span></button>"#),
+                false,
+            ),
+            (
+                format!(r#"<button><span data-text="$name"></span>{svg}</button>"#),
+                false,
+            ),
+        ];
+        let cases: Vec<(&str, bool)> = cases.iter().map(|(h, r)| (h.as_str(), *r)).collect();
+        let wrong = [wrong(&cases, markup), wrong(&cases, page)].concat();
+        assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
+    }
+
+    /// A value from the template in a `data-*` attribute follows the same
+    /// rule, and a `<dialog>` has no exception (the owner, 2026-12-29): it
+    /// silences only an element with nothing in it.
+    #[test]
+    fn a_template_value_in_a_data_attribute_is_any_data_attribute() {
+        let svg = r#"<svg class="lt-icon" aria-hidden="true"><path d="M0 0"/></svg>"#;
+        let dialog = |attribute: &str, content: &str| {
+            format!(
+                r#"<lt-dialog><dialog class="lt-dialog" id="c" {attribute}>{content}</dialog></lt-dialog>"#
+            )
+        };
+        let body = r#"<div class="lt-dialog__body"><p>Cancel?</p></div>"#;
+        let cases = [
+            (format!(r#"<button data-x="${{o}}">{svg}</button>"#), true),
+            (
+                format!(r#"<button data-x="{{{{ .O }}}}">{svg}</button>"#),
+                true,
+            ),
+            (dialog(r#"data-x="${o}""#, body), true),
+            (dialog(r#"data-x="{{ .O }}""#, body), true),
+            (r#"<button data-x="${o}"></button>"#.to_string(), false),
+            (dialog(r#"data-x="${o}""#, ""), false),
+        ];
+        let cases: Vec<(&str, bool)> = cases.iter().map(|(h, r)| (h.as_str(), *r)).collect();
+        let wrong = wrong(&cases, markup);
+        assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
+    }
+
+    /// The names are computed from the page as written, not with a value
+    /// that holds a `<` blanked: `id="a<b"` is the id `for="a&lt;b"` names.
+    #[test]
+    fn a_label_reaches_an_id_with_a_less_than_sign() {
+        let html = r#"<label for="a&lt;b">Name</label><input class="lt-input" id="a<b">"#;
+        assert!(page(html).is_empty(), "{:?}", page(html));
+    }
+
+    /// The name of a text area or a select is its label, never its content,
+    /// so one with nothing in it is not waiting to be named.
+    #[test]
+    fn an_empty_text_area_or_select_needs_its_label() {
+        let cases = [
+            (r#"<textarea class="lt-textarea"></textarea>"#, true),
+            (r#"<select class="lt-select"></select>"#, true),
+            (r#"<textarea class="lt-textarea" id="t"></textarea>"#, true),
+            (
+                r#"<label for="t">Note</label><textarea class="lt-textarea" id="t"></textarea>"#,
+                false,
+            ),
+            (
+                r#"<textarea class="lt-textarea" aria-label="Note"></textarea>"#,
+                false,
+            ),
+            (
+                r#"<label>Country <select class="lt-select"></select></label>"#,
+                false,
+            ),
+        ];
+        let wrong = wrong(&cases, page);
+        assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
+    }
+
+    /// What Chromium names a link with only an `<embed>`, an `<object>` or
+    /// a field in it (its accessibility tree, 2026-12-29): an embed or an
+    /// object by its `aria-label` or `title`, never by its content, and a
+    /// text field by its value, or its own name when it has no value.
+    #[test]
+    fn a_link_with_an_embed_an_object_or_a_text_area_is_named_as_chromium_names_it() {
+        let cases = [
+            (r#"<a href="/x"><embed src="a.svg"></a>"#, true),
+            (r#"<a href="/x"><embed src="a.svg" title="Map"></a>"#, false),
+            (
+                r#"<a href="/x"><embed src="a.svg" aria-label="Map"></a>"#,
+                false,
+            ),
+            (
+                r#"<a href="/x"><object data="a.svg">Map</object></a>"#,
+                true,
+            ),
+            (
+                r#"<a href="/x"><object data="a.svg"><img src="a.png" alt="Map"></object></a>"#,
+                true,
+            ),
+            (
+                r#"<a href="/x"><object data="a.svg" title="Map"></object></a>"#,
+                false,
+            ),
+            (r#"<a href="/x"><textarea>Note</textarea></a>"#, false),
+            (r#"<a href="/x"><textarea>&amp;</textarea></a>"#, false),
+            (r#"<a href="/x"><textarea></textarea></a>"#, true),
+            (r#"<a href="/x"><textarea>   </textarea></a>"#, true),
+            (
+                r#"<a href="/x"><textarea placeholder="Note"></textarea></a>"#,
+                false,
+            ),
+            (
+                r#"<a href="/x"><textarea aria-label="Note"></textarea></a>"#,
+                false,
+            ),
+            (r#"<a href="/x"><input placeholder="Note"></a>"#, false),
+            (r#"<a href="/x"><textarea hidden>Note</textarea></a>"#, true),
+        ];
+        let wrong = wrong(&cases, page);
+        assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
+    }
+
+    /// Content hidden by its `style` is not in the name, and `hidden` with a
+    /// `display` from the style is shown, as in Chromium's tree
+    /// (2026-12-29). Chromium names the button "Delete" from what is visible
+    /// in an element that is not, where AccName leaves it all out, and the
+    /// check says nothing.
+    #[test]
+    fn content_hidden_by_its_style_gives_no_name() {
+        let svg = r#"<svg class="lt-icon" aria-hidden="true"></svg>"#;
+        let cases = [
+            (
+                format!(r#"<button>{svg}<span style="display:none">Delete</span></button>"#),
+                true,
+            ),
+            (
+                format!(r#"<button>{svg}<span style="Visibility: hidden">Delete</span></button>"#),
+                true,
+            ),
+            (
+                format!(
+                    r#"<button>{svg}<span hidden style="display:inline">Delete</span></button>"#
+                ),
+                false,
+            ),
+            (
+                format!(
+                    r#"<button>{svg}<span style="visibility:hidden"><b style="visibility:visible">Delete</b></span></button>"#
+                ),
+                false,
+            ),
+            (
+                format!(
+                    r#"<button>{svg}<span style="content:'display:none'">Delete</span></button>"#
+                ),
+                false,
+            ),
+        ];
+        let cases: Vec<(&str, bool)> = cases.iter().map(|(h, r)| (h.as_str(), *r)).collect();
+        let wrong = wrong(&cases, page);
+        assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
+    }
+
+    #[test]
+    fn a_field_with_an_empty_label_is_told_the_label_is_empty() {
+        // In Vue and JSX `<label for="x"/>` is an empty label, and the field
+        // is named by it with nothing (blind tester, 2026-12-18): the message
+        // said that no label pointed at the field.
+        let vue = |html: &str| {
+            crate::diagnose(
+                &utf16(html),
+                &manifest::for_tests(),
+                None,
+                crate::types::Reading::Vue,
+            )
+        };
+        for found in [
+            vue(
+                r#"<template><label class="lt-label" for="x"/><input class="lt-input" id="x"></template>"#,
+            ),
+            crate::diagnose_page(
+                &utf16(
+                    r#"<label class="lt-label" for="x"></label><input class="lt-input" id="x">"#,
+                ),
+                &manifest::for_tests(),
+            ),
+        ] {
+            let found: Vec<_> = found
+                .into_iter()
+                .filter(|f| f.rule == "without-name")
+                .collect();
+            assert_eq!(found.len(), 1, "{found:?}");
+            assert!(
+                found[0]
+                    .message
+                    .contains("has a <label> that gives it no name"),
+                "{found:?}"
+            );
+            assert!(!found[0].message.contains("no <label for>"), "{found:?}");
+            assert!(found[0].fix.is_none(), "{found:?}");
+        }
     }
 
     #[test]

@@ -20,6 +20,55 @@
     color: var(--lt-color-neutral-text-strong);
   }
 
+  /* The label of an option, beside a checkbox, a radio button or a switch
+     or around one, is the option's text, in the regular weight. A page of
+     options in semibold left nothing to set the label of a field apart.
+     The places are those the margin below leaves out, and a label around a
+     box. Each selector weighs as much as the one above that it overrides. */
+  .lt-label:where(
+    :has(:is([type="checkbox"], [type="radio"])),
+    :is(
+        [type="checkbox"],
+        [type="radio"],
+        :is([type="checkbox"], [type="radio"]) + [type="hidden"]
+      )
+      + *,
+    :is(
+        [type="checkbox"],
+        [type="radio"],
+        :is([type="checkbox"], [type="radio"]) + [type="hidden"]
+      )
+      + :not(:has(input, textarea, select))
+      > *,
+    :has(
+      + :is([type="checkbox"], [type="radio"]),
+      + [type="hidden"] + :is([type="checkbox"], [type="radio"])
+    ),
+    :not(:has(input, textarea, select)):has(
+        + :is([type="checkbox"], [type="radio"]),
+        + [type="hidden"] + :is([type="checkbox"], [type="radio"])
+      )
+      > *
+  ),
+  :where(
+      lt-field:not(:defined):has(input:not([type="hidden"]), textarea, select)
+    )
+    > label:first-of-type:where(
+      :has(:is([type="checkbox"], [type="radio"])),
+      :is(
+          [type="checkbox"],
+          [type="radio"],
+          :is([type="checkbox"], [type="radio"]) + [type="hidden"]
+        )
+        + *,
+      :has(
+        + :is([type="checkbox"], [type="radio"]),
+        + [type="hidden"] + :is([type="checkbox"], [type="radio"])
+      )
+    ) {
+    font-weight: var(--lt-font-weight-regular);
+  }
+
   /* The same room under the label as there is over the help text, so the
      control's focus ring, which reaches 4 pixels out, stays off the letters.
      A margin on the label and not a gap in the field: it is there without

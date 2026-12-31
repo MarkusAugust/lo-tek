@@ -34,14 +34,19 @@ pub fn parse_hex(hex: &str) -> Result<Rgb, String> {
     } else {
         clean.to_string()
     };
-    if full.len() != 6 || !full.bytes().all(|b| b.is_ascii_hexdigit()) {
+    // `from_str_radix` also takes a sign, so the digits are tested first.
+    let digits = full.len() == 6 && full.bytes().all(|b| b.is_ascii_hexdigit());
+    let Some(n) = digits
+        .then(|| u32::from_str_radix(&full, 16).ok())
+        .flatten()
+    else {
         return Err(format!("\"{hex}\" is not a valid hexadecimal colour"));
-    }
-    let channel = |i: usize| f64::from(u8::from_str_radix(&full[i..i + 2], 16).unwrap());
+    };
+    let [_, r, g, b] = n.to_be_bytes();
     Ok(Rgb {
-        r: channel(0),
-        g: channel(2),
-        b: channel(4),
+        r: f64::from(r),
+        g: f64::from(g),
+        b: f64::from(b),
     })
 }
 

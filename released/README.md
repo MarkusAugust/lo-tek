@@ -1,6 +1,6 @@
 # The record of the last release
 
-What `@lo-tek/interfaces` 1.0.0-rc.1 promises, written by `prepare-version`
+What `@lo-tek/interfaces` 1.0.0-rc.2 promises, written by `prepare-version`
 from the code of that release, so that the next one can be held to it. Older
 releases are in the git tags. Do not edit it by hand: the build compares
 every file with the tag `v<version>`, and before that tag exists it writes

@@ -38,7 +38,9 @@
       cursor: pointer;
     }
 
-    .lt-tabs__list a:hover {
+    /* Not on a disabled tab, which the arrow keys pass over and a press
+       does not select. In `:where()`, so the rule weighs what it did. */
+    .lt-tabs__list a:hover:where(:not([aria-disabled="true"])) {
       background: var(--lt-color-accent-surface);
     }
 
@@ -47,17 +49,19 @@
       outline-offset: -2px;
     }
 
+    /* The colour and the line mark the selected tab, and not the weight.
+       It was semibold, and where the font's semibold face is wider the tab
+       grew and pushed the tabs after it at every selection. */
     .lt-tabs__list a[aria-selected="true"] {
       color: var(--lt-color-neutral-text-strong);
-      font-weight: var(--lt-font-weight-semibold);
       border-block-end-color: var(--lt-color-accent-border);
     }
 
     /* Until the component is registered no tab says it is selected, and the
        tab the component is going to select looked like the rest. When it was
-       registered that tab turned semibold and wider, and the tabs after it
-       moved. So the first tab has the look from the start, when it is the
-       one the component selects: the markup is as the plain recipe writes
+       registered that tab changed colour and got its line. So the first tab
+       has the look from the start, when it is the one the component
+       selects: the markup is as the plain recipe writes
        it, with no `hidden` and no `aria-selected` from the server, the
        address points to none of the panels, the list stands directly in
        the element and has no roles from the server, and the first item in
@@ -79,7 +83,7 @@
        decides, since only `:has()` can see it on another tab.
 
        `hidden` on any child with an id, not only on one with the class: a
-       panel the server hid without the class left the first tab semibold,
+       panel the server hid without the class left the first tab marked,
        and the component then selected another. A panel always has an id,
        since a tab points to it, so a hidden child without one, as a `<p>`
        or an `<input>`, leaves the look alone. Measured in WebKit with a
@@ -102,7 +106,6 @@
       > li:first-child:not([role])
       > a[href^="#"]:not([href="#"], [aria-disabled="true"], [role]) {
       color: var(--lt-color-neutral-text-strong);
-      font-weight: var(--lt-font-weight-semibold);
       border-block-end-color: var(--lt-color-accent-border);
     }
 
@@ -185,9 +188,34 @@
      colour as the transparent lines under the others. `Highlight` gets
      through, and restores the difference. */
   @media (forced-colors: active) {
+    /* The mode forces the transparent line under every tab to the link's
+       colour, so every tab looked underlined as the selected one, and it
+       differed from the others only by its hue. A tab that is not selected
+       draws its line in the colour of the list's own line, over which it
+       lies, so the line runs on in one colour and only the selected tab's
+       is `Highlight`. Only the colour changes: a thinner line or another
+       margin moved the text whenever `min-block-size` held the tab
+       (disproof, 2026-12-30). */
+    .lt-tabs__list a {
+      border-block-end-color: CanvasText;
+    }
+
+    /* The list's own line in the same colour, also where the page takes the
+       mode away with `forced-color-adjust: none`: the rules above apply
+       there too, and the list kept the page's grey under lines in
+       `CanvasText` (the owner's choice, 2026-12-30). */
+    .lt-tabs__list {
+      border-block-end-color: CanvasText;
+    }
+
     .lt-tabs__list a[aria-selected="true"] {
       border-block-end-color: Highlight;
       color: Highlight;
+    }
+
+    /* A tab that cannot be chosen was `LinkText`, as one that can. */
+    .lt-tabs__list a[aria-disabled="true"] {
+      color: GrayText;
     }
 
     /* The first tab before the component is registered, as above. */

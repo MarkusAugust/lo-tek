@@ -1239,6 +1239,11 @@ describe("the check says what the component says about a part still to come", ()
     "a popover with no panel": `<lt-popover><button type="button">Actions</button><ul><li>Archive</li></ul></lt-popover>`,
     "a session timeout with an island": `<lt-session-timeout><p>Soon</p>${island}</lt-session-timeout>`,
     "a session timeout with no dialog": `<lt-session-timeout><p>Soon</p></lt-session-timeout>`,
+    "a suggestion with an island": `<lt-suggestion><label class="lt-label">Breaker</label>${island}</lt-suggestion>`,
+    "a suggestion with no field": `<lt-suggestion><label class="lt-label">Breaker</label><ul class="lt-suggestion__list"><li>Cutter</li></ul></lt-suggestion>`,
+    "a field with a placeholder and no label": `<lt-field><input class="lt-input" name="client" placeholder="Client"></lt-field>`,
+    "tabs with no tab list": `<lt-tabs><section class="lt-tabs__panel" id="brief">Brief</section></lt-tabs>`,
+    "tabs with an island": `<lt-tabs>${island}<section class="lt-tabs__panel" id="notes">Notes</section></lt-tabs>`,
   }
   /** The core's rules for a part the component reports with "found no". */
   const MISSING = new Set([
@@ -1247,6 +1252,9 @@ describe("the check says what the component says about a part still to come", ()
     "popover-without-panel",
     "popover-without-button",
     "timeout-without-dialog",
+    "suggestion-without-field",
+    "field-without-label",
+    "tabs-without-tabs",
   ])
 
   beforeAll(() => {
@@ -1254,6 +1262,8 @@ describe("the check says what the component says about a part still to come", ()
     defineLtPopover()
     defineLtDialog()
     defineLtSessionTimeout()
+    defineLtSuggestion()
+    defineLtTabs()
   })
 
   afterEach(() => {

@@ -26,8 +26,9 @@
 //! The page is read by [`walk`], the same reading the checks use.
 
 use crate::diagnose::ReadAttribute;
+use crate::inline_style::{Display, Visibility};
 use crate::json_string;
-use crate::references::{decode, page_source, walk, Item};
+use crate::references::{decode, decode_text, page_source_for, walk, Item};
 use crate::text::*;
 use crate::types::Reading;
 
@@ -227,9 +228,9 @@ struct Dom {
     facts: Box<dyn Facts>,
     /// The first element with each id, as `getElementById` finds it.
     ids: std::collections::HashMap<String, usize>,
-    /// Where each element's name starts in the source: element `i` from
-    /// [`walk`] is node `i + 1`.
-    starts: Vec<usize>,
+    /// Where the name of each element written starts in the source, and
+    /// its index `i` in [`walk`], whose node is `i + 1`. Sorted by start.
+    starts: Vec<(usize, usize)>,
     /// The labels of each labelable element, in tree order, found once:
     /// searching every label for every control was cubic on a long form.
     labels: std::collections::HashMap<usize, Vec<usize>>,
@@ -249,16 +250,33 @@ struct Dom {
 }
 
 impl Dom {
-    /// The page as [`walk`] reads it from [`page_source`]: comments, raw
+    /// The page as [`walk`] reads it from [`page_source_for`]: comments, raw
     /// text and template content are not part of it. Attribute values are
-    /// read from the original text, which `page_source` blanks when they
+    /// read from the original text, which `page_source_for` blanks when they
     /// hold a `<`.
     fn parse(source: &[u16], facts: Box<dyn Facts>, reading: Reading) -> Dom {
-        let page = page_source(source);
-        let (elements, items) = walk(&page, reading);
+        Dom::parse_with_values(source, source, facts, reading)
+    }
+
+    /// [`Dom::parse`] with the attribute values read from `values`, a text
+    /// of the same length: the original page, when `source` is one the
+    /// check has blanked already. A value with a `<` was blank there, and
+    /// `for="a&lt;b"` named no field with `id="a<b"`.
+    fn parse_with_values(
+        source: &[u16],
+        values: &[u16],
+        facts: Box<dyn Facts>,
+        reading: Reading,
+    ) -> Dom {
+        let page = page_source_for(source, reading);
+        let (elements, items) = if reading.page() {
+            crate::tree::walk_page(&page, source)
+        } else {
+            walk(&page, reading)
+        };
         let value = |a: &ReadAttribute| {
             a.value.as_ref().map_or(String::new(), |v| {
-                lossy(&decode(&source[a.value_start..a.value_start + v.len()]))
+                lossy(&decode(&values[a.value_start..a.value_start + v.len()]))
             })
         };
         // The document is node 0, element `i` is node `i + 1`.
@@ -297,23 +315,37 @@ impl Dom {
                 }
                 Item::Text { parent, start, end } => {
                     let parent = parent.map_or(0, |p| p + 1);
-                    // The original text without its comments: `page_source`
+                    // The original text without its comments: `page_source_for`
                     // blanks a comment to spaces, and `Sa<!-- -->ve`, which
                     // React writes between two text nodes, is "Save".
-                    let raw = matches!(
-                        nodes[parent].kind,
-                        Kind::Element { ref name, .. }
-                            if matches!(name.as_str(), "script" | "style" | "template" | "textarea" | "title")
-                    );
+                    let name = match &nodes[parent].kind {
+                        Kind::Element { name, .. } => name.as_str(),
+                        Kind::Text(_) => "",
+                    };
                     // Raw text and template content stay blank, as the
-                    // page reads them.
-                    let text = if raw {
-                        page[start..end].to_vec()
-                    } else {
-                        without_comments(&source[start..end])
+                    // page reads them, except in an `<xmp>` and after a
+                    // `<plaintext>`, which show their text as it is written.
+                    let text = match name {
+                        "xmp" | "plaintext" => lossy(&source[start..end]),
+                        // A text area's text is its value, with the
+                        // references read, as in a title. A NUL is U+FFFD
+                        // there, where a text drops it, as `references.rs`
+                        // reads it.
+                        "textarea" => lossy(&decode_text(
+                            &source[start..end]
+                                .iter()
+                                .map(|&c| if c == 0 { 0xFFFD } else { c })
+                                .collect::<Vec<u16>>(),
+                        )),
+                        "script" | "style" | "template" | "title" | "iframe" | "noembed"
+                        | "noframes" => lossy(&decode_text(&page[start..end])),
+                        _ => lossy(&decode_text(&without_comments(
+                            &source[start..end],
+                            cdata_is_text(&nodes, parent),
+                        ))),
                     };
                     nodes.push(DomNode {
-                        kind: Kind::Text(lossy(&decode(&text))),
+                        kind: Kind::Text(text),
                         parent: Some(parent),
                         children: vec![],
                     });
@@ -334,7 +366,15 @@ impl Dom {
                 }
             }
         }
-        let starts = elements.iter().map(|e| e.name_start).collect();
+        // Only the elements written: a copy the browser makes of a
+        // formatting element has the start of the one written, and comes
+        // later in the list, which would leave it unsorted.
+        let starts = elements
+            .iter()
+            .enumerate()
+            .filter(|(_, e)| e.copy_of.is_none())
+            .map(|(i, e)| (e.name_start, i))
+            .collect();
         let cased = elements
             .iter()
             .enumerate()
@@ -487,9 +527,10 @@ impl Facts for Browser {
 /// The markup as it is written, without a browser, for `lotek check`.
 ///
 /// What it assumes, and so what a finding from it can claim: the elements
-/// are shown unless `hidden` is on them or above them, a closed `<dialog>` or
-/// popover as if it were open; CSS generates no text; a field's value is its
-/// `value`. The space around block-level content is left out, which changes
+/// are shown unless `hidden`, or `display` or `visibility` in a `style`
+/// attribute, hides them or one above them, a closed `<dialog>` or popover as
+/// if it were open; no style sheet hides anything, and CSS generates no
+/// text; a field's value is its `value`, or a text area's text. The space around block-level content is left out, which changes
 /// the text of a name but never whether there is one, and the rule reads
 /// only that.
 ///
@@ -708,17 +749,57 @@ fn templated(value: &str) -> bool {
     crate::diagnose::is_templated_value(&utf16(value))
 }
 
+/// Whether the element is not rendered, and nothing in it either, as the
+/// markup says: `hidden` unless its `style` gives it a `display` other than
+/// `none` or `revert-layer` (Chromium shows `<p hidden
+/// style="display:block">`, 2026-12-29, see [`Display`]),
+/// `display: none` in its `style`, or an element that is never rendered.
+fn not_displayed(dom: &Dom, n: usize) -> bool {
+    let tag = dom.name(n).unwrap_or("");
+    let style = crate::inline_style::read(dom.attribute(n, "style").unwrap_or(""));
+    let hidden = dom.attribute(n, "hidden").is_some_and(|v| {
+        !matches!(style.display, Some(Display::Shown | Display::Revert))
+            || v.trim().eq_ignore_ascii_case("until-found")
+    });
+    // `in_svg` goes up through the ancestors, so it is asked last.
+    hidden
+        || style.display == Some(Display::None)
+        || matches!(tag, "script" | "style" | "template")
+        || (tag != "svg" && SVG_UNRENDERED.contains(&tag) && in_svg(dom, n))
+}
+
+/// Whether an element in `n` sets its own `visibility` in its `style`.
+fn sets_visibility_inside(dom: &Dom, n: usize) -> bool {
+    dom.nodes[n].children.iter().any(|&c| {
+        dom.attribute(c, "style").is_some_and(|style| {
+            !matches!(
+                crate::inline_style::read(style).visibility,
+                None | Some(Visibility::Hidden)
+            )
+        }) || sets_visibility_inside(dom, c)
+    })
+}
+
 impl Facts for Markup {
     fn visible(&self, dom: &Dom, n: usize) -> Result<bool, String> {
-        let tag = dom.name(n).unwrap_or("");
-        // `in_svg` goes up through the ancestors, so it is asked last.
-        let unrendered = dom.has(n, "hidden")
-            || matches!(tag, "script" | "style" | "template")
-            || (tag != "svg" && SVG_UNRENDERED.contains(&tag) && in_svg(dom, n));
-        if unrendered {
+        if not_displayed(dom, n) {
             return Ok(false);
         }
-        dom.nodes[n].parent.map_or(Ok(true), |p| rendered(dom, p))
+        // `visibility` is inherited, and an element can be visible in one
+        // that is hidden.
+        let style = crate::inline_style::read(dom.attribute(n, "style").unwrap_or(""));
+        match style.visibility {
+            // AccName leaves out all of a hidden element, and Chromium
+            // counts what is visible in it (its tree, 2026-12-29): the core
+            // does not choose.
+            Some(Visibility::Hidden) if sets_visibility_inside(dom, n) => Err(format!(
+                "<{}> has visibility: hidden and something visible in it, which the browsers name otherwise than AccName",
+                dom.name(n).unwrap_or("?")
+            )),
+            Some(Visibility::Hidden) => Ok(false),
+            Some(Visibility::Visible) => Ok(!dom.ancestors(n).any(|a| not_displayed(dom, a))),
+            _ => dom.nodes[n].parent.map_or(Ok(true), |p| rendered(dom, p)),
+        }
     }
 
     fn block(&self, _dom: &Dom, _n: usize) -> Result<bool, String> {
@@ -811,7 +892,56 @@ impl Facts for Markup {
             }
         }
         let svg = in_svg(dom, n);
+        // A label can name these by `for`, so an id from the template can
+        // be what names them; on any other element it names nothing.
+        let labelable = matches!(
+            tag.as_str(),
+            "input" | "select" | "textarea" | "button" | "meter" | "output" | "progress"
+        );
+        // Template syntax in place of an attribute, or Thymeleaf's
+        // `th:attr`, is read for what it can write; Thymeleaf's `th:x` as
+        // `x` with a value from the template (blind tester, 2026-12-18).
+        let mut read: Vec<(String, String)> = Vec::new();
         for (name, value) in attributes {
+            match crate::diagnose::writes(&utf16(name), Some(&utf16(value))) {
+                Some(crate::diagnose::Writes::Any) => {
+                    return Err(format!(
+                        "<{tag}> has {name}, which can give it any attribute"
+                    ))
+                }
+                Some(crate::diagnose::Writes::Names(names)) => {
+                    read.extend(names.into_iter().map(|n| (n, "{{ }}".to_string())));
+                    continue;
+                }
+                None => {}
+            }
+            let Some(bound) = name
+                .strip_prefix("th:")
+                .or_else(|| name.strip_prefix("data-th-"))
+            else {
+                read.push((name.clone(), value.clone()));
+                continue;
+            };
+            match bound {
+                // What leaves the element out, repeats it or names a
+                // variable gives it no text.
+                "if" | "unless" | "each" | "switch" | "case" | "remove" | "with" | "object"
+                | "inline" | "fragment" | "ref" | "block" => {}
+                "classappend" => read.push(("class".into(), "{{ }}".into())),
+                "styleappend" => read.push(("style".into(), "{{ }}".into())),
+                _ => read.push((bound.to_string(), "{{ }}".into())),
+            }
+        }
+        for (name, value) in &read {
+            // What the template writes is not in the attributes the name is
+            // computed from: one that can give a name is unknown.
+            let naming = matches!(
+                name.as_str(),
+                "aria-label" | "aria-labelledby" | "title" | "alt" | "value" | "placeholder"
+            );
+            if naming && !attributes.iter().any(|(n, _)| n == name) {
+                return Err(format!("<{tag}> gets {name} from the template"));
+            }
             let plain = !name.is_empty()
                 && name
                     .chars()
@@ -833,6 +963,21 @@ impl Facts for Markup {
                     .any(|p| name.starts_with(p))
                 || (name.starts_with('(') && name.ends_with(')'));
             if event {
+                continue;
+            }
+            // A custom data attribute can be a library's key for the text it
+            // writes into the element, as `data-i18n`, but only into one with
+            // nothing in it; beside other content, as Bootstrap's
+            // `data-bs-toggle` on a button with an icon, it gives no name (the
+            // owner's rule, 2026-12-29). Not a spread like Datastar's
+            // `data-attr`, nor framework syntax with a colon, which HTML has
+            // in no custom data attribute, as `data-attr:aria-label`.
+            let custom_data = plain
+                && !aria
+                && name.len() > "data-".len()
+                && name.starts_with("data-")
+                && !crate::diagnose::is_spread_name(&utf16(name));
+            if custom_data && !dom.nodes[n].children.is_empty() {
                 continue;
             }
             // The prefixes the frameworks bind with, which SVG has none of.
@@ -862,8 +1007,8 @@ impl Facts for Markup {
             }
             let points = matches!(
                 name.as_str(),
-                "id" | "for" | "aria-labelledby" | "role" | "type" | "hidden"
-            );
+                "for" | "aria-labelledby" | "role" | "type" | "hidden"
+            ) || (name == "id" && labelable);
             if points && templated(value) {
                 return Err(format!("<{tag}> has {name} from the template"));
             }
@@ -959,6 +1104,9 @@ fn role_of(dom: &Dom, n: usize) -> Result<&'static str, String> {
         "main" => "main",
         "p" => "paragraph",
         "dialog" => "dialog",
+        // HTML-AAM: no role. Chromium names one by its aria-label or title,
+        // and never by its content, which is fallback (its tree, 2026-12-29).
+        "embed" | "object" => "generic",
         "textarea" => "textbox",
         "select"
             if dom.has(n, "multiple")
@@ -1439,8 +1587,17 @@ fn alternative(
         }
     }
     // 2C: aria-label, except on an embedded control inside a label, which
-    // gives its value instead (2E).
-    let in_label = t.recursive;
+    // gives its value instead (2E). A text field with no value gives its
+    // own name, as Chromium does: `<a><textarea placeholder="Note">` is the
+    // link "Note" (its tree, 2026-12-29), where AccName gives nothing.
+    let mut in_label = t.recursive;
+    if in_label && matches!(r, "textbox" | "searchbox") {
+        let value = dom.facts.value(dom, n)?;
+        if !value.is_empty() {
+            return Ok((value.trim().to_string(), From::Other));
+        }
+        in_label = false;
+    }
     if !(in_label && embedded) {
         if let Some(label) = dom.attribute(n, "aria-label") {
             if !ascii_trim(label).is_empty() {
@@ -1465,7 +1622,8 @@ fn alternative(
     }
     // 2F: name from content.
     let from_content = known(r).is_some_and(|k| k.from_content);
-    if t.recursive || t.referenced || from_content {
+    let fallback = matches!(dom.name(n), Some("embed" | "object"));
+    if (t.recursive || t.referenced || from_content) && !fallback {
         let mut out = generated(dom, n, "data-lt-ax-before")?;
         for &c in &dom.nodes[n].children {
             let inner = Traversal {
@@ -1651,13 +1809,45 @@ fn flat(s: &str) -> String {
         .join(" ")
 }
 
-/// A piece of the page without its comments.
-fn without_comments(t: &[u16]) -> Vec<u16> {
+/// Whether `<![CDATA[…]]>` in node `n` is text, as it is in SVG and MathML,
+/// and not a comment, as it is in HTML. The nearest of an `<svg>` or a
+/// `<math>` and an [`integration_point`](crate::references::integration_point)
+/// decides.
+fn cdata_is_text(nodes: &[DomNode], n: usize) -> bool {
+    let mut at = Some(n);
+    while let Some(i) = at {
+        if let Kind::Element { name, attributes } = &nodes[i].kind {
+            if name == "svg" || name == "math" {
+                return true;
+            }
+            let encoding = attributes
+                .iter()
+                .find(|(a, _)| a == "encoding")
+                .map(|(_, v)| v.to_ascii_lowercase())
+                .unwrap_or_default();
+            if crate::references::integration_point(name, &encoding) {
+                return false;
+            }
+        }
+        at = nodes[i].parent;
+    }
+    false
+}
+
+/// A piece of the page without its comments. With `cdata_is_text`, a CDATA
+/// section is text, without the `<![CDATA[` and `]]>` around it.
+fn without_comments(t: &[u16], cdata_is_text: bool) -> Vec<u16> {
     let mut out = Vec::with_capacity(t.len());
     let mut i = 0;
     while i < t.len() {
-        if starts_at(t, i, "<!--") {
-            i = comment_end(t, i).1;
+        if cdata_is_text && starts_at(t, i, "<![CDATA[") {
+            let end = find_at(t, i + 9, "]]>").unwrap_or(t.len());
+            out.extend_from_slice(&t[i + 9..end]);
+            i = (end + 3).min(t.len());
+            continue;
+        }
+        if let Some(end) = comment_at(t, i) {
+            i = end;
             continue;
         }
         out.push(t[i]);
@@ -1897,22 +2087,28 @@ pub enum Name {
 }
 
 /// The markup as `lotek check` reads it, to ask about names. Element `i` is
-/// element `i` from [`walk`] on [`page_source`], as the checks number them.
+/// element `i` from [`walk`] on [`page_source_for`], as the checks number them.
 pub(crate) struct MarkupNames {
     dom: Dom,
 }
 
 impl MarkupNames {
-    pub fn new(source: &[u16], markup: Markup) -> MarkupNames {
+    /// The names in `source`, with the attribute values read from `values`,
+    /// see [`Dom::parse_with_values`].
+    pub fn new(source: &[u16], values: &[u16], markup: Markup) -> MarkupNames {
         let reading = markup.reading;
         MarkupNames {
-            dom: Dom::parse(source, Box::new(markup), reading),
+            dom: Dom::parse_with_values(source, values, Box::new(markup), reading),
         }
     }
 
     /// The element whose name starts at `start` in the source.
     pub fn at(&self, start: usize) -> Option<usize> {
-        self.dom.starts.binary_search(&start).ok()
+        let starts = &self.dom.starts;
+        starts
+            .binary_search_by_key(&start, |&(s, _)| s)
+            .ok()
+            .map(|k| starts[k].1)
     }
 
     /// Whether the element has no content at all: no element, and no text
@@ -1966,6 +2162,11 @@ impl MarkupNames {
         above(dom, &dom.hidden_above, i + 1, |a| {
             dom.is_true(a, "aria-hidden")
         })
+    }
+
+    /// Whether a `<label>` labels the element, with `for` or around it.
+    pub fn labelled(&self, i: usize) -> bool {
+        self.dom.labels.contains_key(&(i + 1))
     }
 
     /// The text the element gives what `aria-labelledby` points at it: its
@@ -2185,6 +2386,38 @@ mod tests {
         );
         let fields: Vec<&AxNode> = tree.iter().filter(|n| n.role == "textbox").collect();
         assert_eq!(fields[1].name, "Flush every 5 minutes");
+    }
+
+    /// Chromium's tree (2026-12-29): a text field in the content of a name
+    /// gives its value, and with no value its own name; an embed or an
+    /// object its aria-label or title, never its content.
+    #[test]
+    fn a_text_field_without_a_value_or_an_embed_gives_what_chromium_gives() {
+        let link = |html: &str| node(&tree(html), "link").name.clone();
+        assert_eq!(
+            link(
+                r#"<a href="/x"><textarea aria-label="L" data-lt-ax-value="Text"></textarea></a>"#
+            ),
+            "Text"
+        );
+        assert_eq!(
+            link(
+                r#"<a href="/x"><textarea placeholder="Note" data-lt-ax-value=""></textarea></a>"#
+            ),
+            "Note"
+        );
+        assert_eq!(
+            link(r#"<a href="/x"><input title="T" data-lt-ax-value=""></a>"#),
+            "T"
+        );
+        assert_eq!(
+            link(r#"<a href="/x"><embed src="a.svg" title="Map"></a>"#),
+            "Map"
+        );
+        assert_eq!(
+            link(r#"<a href="/x"><object data="a.svg">Fallback</object></a>"#),
+            ""
+        );
     }
 
     #[test]

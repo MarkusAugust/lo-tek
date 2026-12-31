@@ -39,6 +39,17 @@ describe("lt-heading", () => {
     expect(document.getElementById("small")?.tagName).toBe("H3")
   })
 
+  // A size is only a size. In capitals with wide spacing the smallest one was
+  // the label over a heading that generated pages are known by, and
+  // Chromium and Firefox gave its name in capitals.
+  it("sets the smallest size in the case it is written in", () => {
+    mount(`<h4 class="lt-heading" data-size="xs" id="xs">Last changed</h4>`)
+    const style = getComputedStyle(document.getElementById("xs") as Element)
+
+    expect(style.textTransform).toBe("none")
+    expect(style.letterSpacing).toBe("normal")
+  })
+
   it("sets the attributes from the builder function", () => {
     expect(heading()).toEqual({ class: "lt-heading" })
     expect(heading({ size: "mega" })).toEqual({

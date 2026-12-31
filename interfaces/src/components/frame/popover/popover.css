@@ -33,6 +33,9 @@
        scrolled to. It scrolls in itself instead, as the term's card does. */
     max-block-size: calc(100dvh - var(--lt-spacing-4));
     overflow-y: auto;
+    /* Scrolling on past the end stops here too. It went on to the page, and
+       the button could scroll out of sight with the panel still open. */
+    overscroll-behavior: contain;
     padding: var(--lt-popover-padding, var(--lt-spacing-3));
     font-family: inherit;
     font-size: var(--lt-font-size-m);

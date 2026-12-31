@@ -20,11 +20,11 @@ lt(avatar({"size":"medium","variant":"square"}))	<div class="own lt-avatar" data
 lt(avatar({"size":"large","variant":"circle"}))	<div class="own lt-avatar" data-own="kept" data-size="large"></div>
 lt(avatar({"size":"large","variant":"square"}))	<div class="own lt-avatar" data-own="kept" data-size="large" data-variant="square"></div>
 lt(badge({}))	<div class="own lt-badge" data-own="kept"></div>
-lt(badge({"color":"info"}))	<div class="own lt-badge" data-own="kept"></div>
+lt(badge({"color":"info"}))	<div class="own lt-badge" data-own="kept" data-color="info"></div>
 lt(badge({"color":"success"}))	<div class="own lt-badge" data-own="kept" data-color="success"></div>
 lt(badge({"color":"warning"}))	<div class="own lt-badge" data-own="kept" data-color="warning"></div>
 lt(badge({"color":"danger"}))	<div class="own lt-badge" data-own="kept" data-color="danger"></div>
-lt(badge({"color":"neutral"}))	<div class="own lt-badge" data-own="kept" data-color="neutral"></div>
+lt(badge({"color":"neutral"}))	<div class="own lt-badge" data-own="kept"></div>
 lt(breadcrumbs({}))	<div class="own lt-breadcrumbs" data-own="kept"></div>
 lt(button({}))	<div class="own lt-button" data-own="kept"></div>
 lt(button({"variant":"primary"}))	<div class="own lt-button" data-own="kept"></div>

@@ -459,6 +459,7 @@
         "lotek",
         "npx lotek check",
         "--help",
+        "takeover --help",
         "--out=theme.css",
         "check",
         "agent",
@@ -478,22 +479,48 @@
         "<?= ?>",
         "@variable",
         "<%= %>",
+        "{{if .Error}}",
+        "th:if",
+        "v-for",
+        "for",
+        "{{ template }}",
+        "th:replace",
+        "{{ .Input }}",
+        "{{if .Required}} required{{end}}",
         "--rendered",
         "for",
         "aria-describedby",
         "aria-labelledby",
         "aria-controls",
         "popovertarget",
+        "commandfor",
+        "popovertarget",
+        "commandfor",
         "for",
+        "<lt-field>",
         "aria-label",
+        "aria-describedby",
+        "aria-errormessage",
+        "aria-invalid=\"true\"",
         "role=\"status\"",
         "role=\"alert\"",
-        "aria-live",
+        "aria-live=\"polite\"",
+        "\"assertive\"",
+        "hidden",
+        "display",
+        "visibility",
+        "style",
         "<lt-error-summary>",
         "<lt-field>",
         "<lt-suggestion>",
+        "<div>",
+        "<p>",
+        "<b>",
         "<template>",
         "<textarea>",
+        "<title>",
+        "<xmp>",
+        "<noscript>",
         ".ts",
         ".mts",
         ".cts",
@@ -586,8 +613,15 @@
         "src/ui/lotek-shared.ts",
         "lotek-host-element.ts",
         "lotek-default-texts.ts",
-        "popover",
+        "lt-popover.ts",
+        "--lt-popover-*",
+        "popover-toggle",
         "@lo-tek/interfaces",
+        "dist/",
+        "LotekWebJar.ROOT",
+        "input.css",
+        "lotek.css",
+        "LotekWebJar.CSS",
         "lt-",
         "--overwrite",
         ".old",
@@ -815,7 +849,7 @@
         "--lt-alert-radius",
         "var(--lt-spacing-1)",
         "--lt-alert-accent",
-        "var(--lt-spacing-1)"
+        "1px"
       ]
     },
     {
@@ -924,6 +958,10 @@
         "var(--lt-spacing-10)",
         "--lt-avatar-radius",
         "var(--lt-spacing-1)",
+        "--lt-avatar-surface",
+        "var(--lt-color-accent-surface)",
+        "--lt-avatar-text",
+        "var(--lt-color-accent-text)",
         "--lt-avatar-stack-overlap",
         "calc(var(--lt-spacing-2) * -1)",
         "alt=\"\"",
@@ -938,7 +976,7 @@
         {
           "section": "How to use it",
           "recipe": true,
-          "code": "\n<span class=\"lt-badge\">In progress</span>\n<span class=\"lt-badge\" data-color=\"success\">Paid</span>\n<span class=\"lt-badge\" data-color=\"warning\">Attachment missing</span>\n<span class=\"lt-badge\" data-color=\"danger\">Denied</span>\n<span class=\"lt-badge\" data-color=\"neutral\">Archived</span>\n",
+          "code": "\n<span class=\"lt-badge\">Archived</span>\n<span class=\"lt-badge\" data-color=\"info\">In progress</span>\n<span class=\"lt-badge\" data-color=\"success\">Paid</span>\n<span class=\"lt-badge\" data-color=\"warning\">Attachment missing</span>\n<span class=\"lt-badge\" data-color=\"danger\">Denied</span>\n",
           "styles": [
             "badge"
           ],
@@ -951,14 +989,14 @@
             {
               "lang": "ts",
               "meta": null,
-              "code": "// Without JSX, here with a colour from an API\nimport { lt, type BadgeColor } from \"@lo-tek/interfaces\"\n\nconst badge = document.createElement(\"span\")\nbadge.textContent = \"Paid\"\n\nconst color: BadgeColor = lt.badge.isColor(invoice.color) ? invoice.color : \"info\"\nlt.setAttributes(badge, lt.badge({ color }))"
+              "code": "// Without JSX, here with a colour from an API\nimport { lt, type BadgeColor } from \"@lo-tek/interfaces\"\n\nconst badge = document.createElement(\"span\")\nbadge.textContent = \"Paid\"\n\nconst color: BadgeColor = lt.badge.isColor(invoice.color) ? invoice.color : \"neutral\"\nlt.setAttributes(badge, lt.badge({ color }))"
             }
           ],
           "kotlin": [
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.badges() {\n    span { lt(Lt.badge()); +\"In progress\" }\n    span { lt(Lt.badge(color = BadgeColor.SUCCESS)); +\"Paid\" }\n    span { lt(Lt.badge(color = BadgeColor.WARNING)); +\"Attachment missing\" }\n    span { lt(Lt.badge(color = BadgeColor.DANGER)); +\"Denied\" }\n    span { lt(Lt.badge(color = BadgeColor.NEUTRAL)); +\"Archived\" }\n}"
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.badges() {\n    span { lt(Lt.badge()); +\"Archived\" }\n    span { lt(Lt.badge(color = BadgeColor.INFO)); +\"In progress\" }\n    span { lt(Lt.badge(color = BadgeColor.SUCCESS)); +\"Paid\" }\n    span { lt(Lt.badge(color = BadgeColor.WARNING)); +\"Attachment missing\" }\n    span { lt(Lt.badge(color = BadgeColor.DANGER)); +\"Denied\" }\n}"
             }
           ],
           "setup": {
@@ -973,7 +1011,7 @@
         {
           "section": "In a list",
           "recipe": false,
-          "code": "\n<ul class=\"lt-list\" data-variant=\"divided\" role=\"list\">\n<li>Premium for February <span class=\"lt-badge\" data-color=\"success\">Paid</span></li>\n<li>Premium for March <span class=\"lt-badge\" data-color=\"danger\">Overdue</span></li>\n</ul>\n",
+          "code": "\n<ul class=\"lt-list\" data-variant=\"divided\" role=\"list\">\n<li>Premium for January</li>\n<li>Premium for February</li>\n<li>Premium for March <span class=\"lt-badge\" data-color=\"danger\">Overdue</span></li>\n</ul>\n",
           "styles": [
             "badge",
             "list"
@@ -997,6 +1035,9 @@
       "inline": [
         "data-color",
         "color",
+        "neutral",
+        "data-color=\"neutral\"",
+        "info",
         "info",
         "success",
         "success",
@@ -1004,8 +1045,6 @@
         "warning",
         "danger",
         "danger",
-        "neutral",
-        "neutral",
         "<li>",
         "display: flex",
         "justify-content: space-between",
@@ -1258,7 +1297,7 @@
         {
           "section": "How to use it",
           "recipe": true,
-          "code": "\n<div class=\"lt-card\">\n<h3 class=\"lt-card__title\">Runner's policy AV-2079-0233</h3>\n<p>Taken out 4 March. Premium EB 1,200 a month.</p>\n<span class=\"lt-badge\" data-color=\"success\">Active</span>\n</div>\n\n<div class=\"lt-card\" data-variant=\"filled\">\n<h3 class=\"lt-card__title\">Claim AV-2079-0481</h3>\n<p>Claim denied. Black ICE is an act of God.</p>\n<button class=\"lt-button\" data-variant=\"secondary\">Appeal the decision</button>\n</div>\n",
+          "code": "\n<div class=\"lt-card\">\n<h3 class=\"lt-card__title\">Runner's policy AV-2079-0233</h3>\n<p>Taken out 4 March. Premium EB 1,200 a month.</p>\n<span class=\"lt-badge\" data-color=\"warning\">Renewal due 1 April</span>\n</div>\n\n<div class=\"lt-card\" data-variant=\"filled\">\n<h3 class=\"lt-card__title\">Claim AV-2079-0481</h3>\n<p>Claim denied. Black ICE is an act of God.</p>\n<button class=\"lt-button\" data-variant=\"secondary\">Appeal the decision</button>\n</div>\n",
           "styles": [
             "card",
             "badge",
@@ -1282,7 +1321,7 @@
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.policies() {\n    div {\n        lt(Lt.card())\n        h3 { lt(Lt.card.title); +\"Runner's policy AV-2079-0233\" }\n        p { +\"Taken out 4 March. Premium EB 1,200 a month.\" }\n        span { lt(Lt.badge(color = BadgeColor.SUCCESS)); +\"Active\" }\n    }\n    div {\n        lt(Lt.card(variant = CardVariant.FILLED))\n        h3 { lt(Lt.card.title); +\"Claim AV-2079-0481\" }\n        p { +\"Claim denied. Black ICE is an act of God.\" }\n        button { lt(Lt.button(variant = ButtonVariant.SECONDARY)); +\"Appeal the decision\" }\n    }\n}"
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.html.lt\n\nfun FlowContent.policies() {\n    div {\n        lt(Lt.card())\n        h3 { lt(Lt.card.title); +\"Runner's policy AV-2079-0233\" }\n        p { +\"Taken out 4 March. Premium EB 1,200 a month.\" }\n        span { lt(Lt.badge(color = BadgeColor.WARNING)); +\"Renewal due 1 April\" }\n    }\n    div {\n        lt(Lt.card(variant = CardVariant.FILLED))\n        h3 { lt(Lt.card.title); +\"Claim AV-2079-0481\" }\n        p { +\"Claim denied. Black ICE is an act of God.\" }\n        button { lt(Lt.button(variant = ButtonVariant.SECONDARY)); +\"Appeal the decision\" }\n    }\n}"
             }
           ],
           "setup": {
@@ -1859,7 +1898,7 @@
         {
           "section": "Coloured header",
           "recipe": false,
-          "code": "\n<dialog class=\"lt-dialog\" data-color=\"success\" aria-labelledby=\"delivered-title\">\n<div class=\"lt-dialog__header\">\n  <h2 class=\"lt-dialog__title\" id=\"delivered-title\">Job 222-0479 delivered</h2>\n  <p class=\"lt-dialog__subtitle\">Clean, before the deadline</p>\n</div>\n<div class=\"lt-dialog__body\">\n  <p>The fixer pays the crew today.</p>\n</div>\n<form method=\"dialog\" class=\"lt-dialog__footer\">\n  <button class=\"lt-button\" value=\"close\">Close</button>\n</form>\n</dialog>\n",
+          "code": "\n<dialog class=\"lt-dialog\" data-color=\"warning\" aria-labelledby=\"late-title\">\n<div class=\"lt-dialog__header\">\n  <h2 class=\"lt-dialog__title\" id=\"late-title\">Job 222-0479 is late</h2>\n  <p class=\"lt-dialog__subtitle\">It was due 4 March at 18:00</p>\n</div>\n<div class=\"lt-dialog__body\">\n  <p>The fixer has been told. Deliver as soon as the crew is out.</p>\n</div>\n<form method=\"dialog\" class=\"lt-dialog__footer\">\n  <button class=\"lt-button\" value=\"close\">Close</button>\n</form>\n</dialog>\n",
           "styles": [
             "dialog",
             "button"
@@ -1965,7 +2004,7 @@
         "warning",
         "danger",
         "brand",
-        "lt.dialog({ titleId, color: \"success\" })",
+        "lt.dialog({ titleId, color: \"warning\" })",
         "header",
         "subtitle",
         "data-color",
@@ -2301,6 +2340,8 @@
         "var(--lt-spacing-4)",
         "--lt-error-summary-radius",
         "var(--lt-spacing-1)",
+        "--lt-error-summary-accent",
+        "1px",
         "<details>",
         "hidden=\"until-found\"",
         "<lt-tabs>",
@@ -2544,13 +2585,13 @@
         {
           "lang": "tsx",
           "meta": null,
-          "code": "const field = lt.field({ id: \"fixer\", required: \"text\", help: true, error: true, invalid })\n\n<label {...field.label}>Fixer's address</label>\n<input {...lt.input({ type: \"email\" })} {...field.control} name=\"fixer\" required />\n<p {...lt.helpText()} {...field.help}>The board writes to the fixer, never to the crew.</p>\n<p {...lt.errorText()} {...field.error}>Enter the fixer's address, for example fixer@relay.example.</p>",
+          "code": "const field = lt.field({ id: \"fixer\", required: \"text\", help: true, error: true, invalid })\n\n<label {...field.label}>Fixer's address</label>\n<input {...lt.input({ type: \"email\" })} {...field.control} name=\"fixer\" required />\n<p {...lt.helpText()} {...field.help}>The board writes here when a crew takes the job.</p>\n<p {...lt.errorText()} {...field.error}>Enter the fixer's address, for example fixer@relay.example.</p>",
           "section": "A help text"
         },
         {
           "lang": "html",
           "meta": null,
-          "code": "<lt-field>\n  <label class=\"lt-label\" for=\"fixer\" data-required=\"text\">Fixer's address</label>\n  <input class=\"lt-input\" id=\"fixer\" type=\"email\" name=\"fixer\" required />\n  <p class=\"lt-help-text\">The board writes to the fixer, never to the crew.</p>\n  <p class=\"lt-error-text\" hidden>Enter the fixer's address, for example fixer@relay.example.</p>\n</lt-field>",
+          "code": "<lt-field>\n  <label class=\"lt-label\" for=\"fixer\" data-required=\"text\">Fixer's address</label>\n  <input class=\"lt-input\" id=\"fixer\" type=\"email\" name=\"fixer\" required />\n  <p class=\"lt-help-text\">The board writes here when a crew takes the job.</p>\n  <p class=\"lt-error-text\" hidden>Enter the fixer's address, for example fixer@relay.example.</p>\n</lt-field>",
           "section": "A help text"
         },
         {
@@ -2895,7 +2936,7 @@
         {
           "lang": "html",
           "meta": null,
-          "code": "<!-- The field has to have a `name` and be in the <form>, which the script reads. -->\n<form action=\"/tickets/0331/firmware\" method=\"post\" enctype=\"multipart/form-data\">\n  <label class=\"lt-label\" for=\"firmware\">Upload firmware</label>\n  <input class=\"lt-file-upload\" type=\"file\" id=\"firmware\" name=\"firmware\" multiple />\n  <ul class=\"lt-file-upload-list\" role=\"list\"></ul>\n  <button class=\"lt-button\" type=\"submit\">Send</button>\n</form>",
+          "code": "<!-- The field has to have a `name` and be in the <form>, which the script reads. -->\n<form action=\"/tickets/0331/firmware\" method=\"post\" enctype=\"multipart/form-data\">\n  <label class=\"lt-label\" for=\"firmware\">Firmware</label>\n  <input class=\"lt-file-upload\" type=\"file\" id=\"firmware\" name=\"firmware\" multiple />\n  <ul class=\"lt-file-upload-list\" role=\"list\"></ul>\n  <button class=\"lt-button\" type=\"submit\">Upload the firmware</button>\n</form>",
           "section": "The list of chosen files"
         },
         {
@@ -3347,7 +3388,7 @@
         {
           "section": "Together with a field",
           "recipe": false,
-          "code": "\n<label class=\"lt-label\" data-required=\"symbol\" for=\"fixer\">Fixer's address</label>\n<input class=\"lt-input\" id=\"fixer\" type=\"email\" required aria-describedby=\"fixer-help\" />\n<p class=\"lt-help-text\" id=\"fixer-help\">The board writes to the fixer, never to the crew.</p>\n",
+          "code": "\n<label class=\"lt-label\" data-required=\"symbol\" for=\"fixer\">Fixer's address</label>\n<input class=\"lt-input\" id=\"fixer\" type=\"email\" required aria-describedby=\"fixer-help\" />\n<p class=\"lt-help-text\" id=\"fixer-help\">The board writes here when a crew takes the job.</p>\n",
           "styles": [
             "label",
             "input",
@@ -3980,6 +4021,8 @@
         "var(--lt-spacing-3)",
         "--lt-navigation-radius",
         "var(--lt-spacing-1)",
+        "--lt-navigation-current-color",
+        "var(--lt-color-accent-fill)",
         "--lt-navigation-menu-radius",
         "var(--lt-spacing-1)",
         "aria-label",
@@ -4799,6 +4842,10 @@
         "a <tbody> that opens has no id",
         "<tbody>",
         "<lt-rows>",
+        "requestSubmit()",
+        "requestSubmit()",
+        "checkValidity()",
+        "click()",
         "hidden=\"until-found\"",
         "display: contents",
         "<lt-rows>",
@@ -5251,6 +5298,8 @@
         "block",
         "text",
         "text",
+        "--lt-line-height-default",
+        "1em",
         "circle",
         "circle",
         "aria-hidden=\"true\"",
@@ -5263,11 +5312,13 @@
         "var(--lt-spacing-10)",
         "circle",
         "text",
-        "--lt-font-size-m",
         "--lt-skeleton-radius",
         "var(--lt-spacing-1)",
         "var(--lt-spacing-0-5)",
-        "text"
+        "text",
+        "--lt-skeleton-animation",
+        "lt-skeleton-shimmer 1600ms ease-in-out infinite",
+        "none"
       ]
     },
     {
@@ -5850,6 +5901,7 @@
         "lt-suggestion__list",
         "<input>",
         "<lt-suggestion>",
+        "lotek check",
         "aria-labelledby",
         "lt.suggestion()",
         "defineLt()",
@@ -6458,6 +6510,8 @@
         "role=\"tab\"",
         "<a href=\"#attachments\">",
         "aria-label",
+        "cloneNode(true)",
+        "<template>",
         "lt",
         "@lo-tek/interfaces",
         "lt.tabs()",
@@ -6477,8 +6531,11 @@
         "<lt-tabs>",
         "hidden",
         "hidden=\"until-found\"",
-        "formnovalidate",
-        "aria-selected=\"true\""
+        "requestSubmit()",
+        "requestSubmit()",
+        "checkValidity()",
+        "click()",
+        "formnovalidate"
       ]
     },
     {
@@ -6716,12 +6773,11 @@
         "var(--lt-spacing-3) var(--lt-spacing-4)",
         "--lt-term-radius",
         "var(--lt-spacing-1)",
-        "--lt-term-accent-color",
-        "var(--lt-color-accent-fill)",
         "--lt-term-underline-color",
         "var(--lt-color-accent-fill)",
         "--lt-term-label-text",
         "\"Glossary\"",
+        "none",
         "--lt-term-label-font",
         "inherit",
         "--lt-term-top",
@@ -7026,6 +7082,8 @@
         "var(--lt-spacing-3) var(--lt-spacing-4)",
         "--lt-toast-radius",
         "var(--lt-spacing-1)",
+        "--lt-toast-accent",
+        "1px",
         "--lt-toast-layer",
         "60",
         "role",
@@ -7540,6 +7598,11 @@
         "--lt-spacing-16",
         "16",
         "--lt-spacing-px",
+        "--lt-spacing-1",
+        "--lt-spacing-2",
+        "--lt-spacing-6",
+        "--lt-spacing-8",
+        "--lt-font-size-m",
         "--lt-font-size-m",
         "--lt-font-size-reference",
         "16px",
@@ -7683,7 +7746,7 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<!doctype html>\n<html lang=\"en\" data-theme=\"auto\">\n  <head>\n    <meta charset=\"utf-8\">\n    <title>Order a job</title>\n    <link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">\n    <script type=\"module\">\n      import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n      defineLt()\n    </script>\n    <!-- The page itself is yours: the background, the font and the layout. -->\n    <style>\n      body {\n        margin: 2rem;\n        background: var(--lt-color-neutral-canvas);\n        color: var(--lt-color-neutral-text);\n        font-family: system-ui, sans-serif;\n      }\n      form { display: grid; gap: 1rem; justify-items: start; }\n    </style>\n  </head>\n  <body>\n    <form>\n      <lt-field>\n        <label class=\"lt-label\" for=\"fixer\" data-required=\"symbol\">\n          Fixer's address\n        </label>\n        <input class=\"lt-input\" id=\"fixer\" name=\"fixer\" type=\"email\" required>\n        <p class=\"lt-help-text\">\n          The board writes to the fixer, never to the crew.\n        </p>\n      </lt-field>\n      <button class=\"lt-button\">Order the job</button>\n    </form>\n  </body>\n</html>"
+              "code": "<!doctype html>\n<html lang=\"en\" data-theme=\"auto\">\n  <head>\n    <meta charset=\"utf-8\">\n    <title>Order a job</title>\n    <link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">\n    <script type=\"module\">\n      import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n      defineLt()\n    </script>\n    <!-- The page itself is yours: the background, the font and the layout. -->\n    <style>\n      body {\n        margin: 2rem;\n        background: var(--lt-color-neutral-canvas);\n        color: var(--lt-color-neutral-text);\n        font-family: system-ui, sans-serif;\n      }\n      form { display: grid; gap: 1rem; justify-items: start; }\n    </style>\n  </head>\n  <body>\n    <form>\n      <lt-field>\n        <label class=\"lt-label\" for=\"fixer\" data-required=\"symbol\">\n          Fixer's address\n        </label>\n        <input class=\"lt-input\" id=\"fixer\" name=\"fixer\" type=\"email\" required>\n        <p class=\"lt-help-text\">\n          The board writes here when a crew takes the job.\n        </p>\n      </lt-field>\n      <button class=\"lt-button\">Order the job</button>\n    </form>\n  </body>\n</html>"
             }
           ],
           "setup": {
@@ -7716,7 +7779,7 @@
             {
               "lang": "tsx",
               "meta": null,
-              "code": "// OrderForm.tsx\nimport { lt } from \"@lo-tek/interfaces/react\"\nimport { useId } from \"react\"\n\nexport function OrderForm() {\n  const fixer = lt.field({ id: useId(), required: \"symbol\", help: true })\n\n  return (\n    <form>\n      <label {...fixer.label}>Fixer's address</label>\n      <input\n        {...lt.input({ type: \"email\" })}\n        {...fixer.control}\n        name=\"fixer\"\n        required\n      />\n      <p {...lt.helpText()} {...fixer.help}>\n        The board writes to the fixer, never to the crew.\n      </p>\n      <button {...lt.button()}>Order the job</button>\n    </form>\n  )\n}"
+              "code": "// OrderForm.tsx\nimport { lt } from \"@lo-tek/interfaces/react\"\nimport { useId } from \"react\"\n\nexport function OrderForm() {\n  const fixer = lt.field({ id: useId(), required: \"symbol\", help: true })\n\n  return (\n    <form>\n      <label {...fixer.label}>Fixer's address</label>\n      <input\n        {...lt.input({ type: \"email\" })}\n        {...fixer.control}\n        name=\"fixer\"\n        required\n      />\n      <p {...lt.helpText()} {...fixer.help}>\n        The board writes here when a crew takes the job.\n      </p>\n      <button {...lt.button()}>Order the job</button>\n    </form>\n  )\n}"
             }
           ],
           "setup": {
@@ -7744,7 +7807,7 @@
             {
               "lang": "astro",
               "meta": null,
-              "code": "---\nimport { lt } from \"@lo-tek/interfaces\"\nimport \"@lo-tek/interfaces/lotek.css\"\n\nconst fixer = lt.field({ id: \"fixer\", required: \"symbol\", help: true })\n---\n\n<form>\n  <label {...fixer.label}>Fixer's address</label>\n  <input {...lt.input({ type: \"email\" })} {...fixer.control} name=\"fixer\" required />\n  <p {...lt.helpText()} {...fixer.help}>\n    The board writes to the fixer, never to the crew.\n  </p>\n  <button {...lt.button()}>Order the job</button>\n</form>"
+              "code": "---\nimport { lt } from \"@lo-tek/interfaces\"\nimport \"@lo-tek/interfaces/lotek.css\"\n\nconst fixer = lt.field({ id: \"fixer\", required: \"symbol\", help: true })\n---\n\n<form>\n  <label {...fixer.label}>Fixer's address</label>\n  <input {...lt.input({ type: \"email\" })} {...fixer.control} name=\"fixer\" required />\n  <p {...lt.helpText()} {...fixer.help}>\n    The board writes here when a crew takes the job.\n  </p>\n  <button {...lt.button()}>Order the job</button>\n</form>"
             }
           ],
           "setup": {
@@ -7767,7 +7830,7 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<!doctype html>\n<html lang=\"en\" data-theme=\"auto\">\n  <head>\n    <meta charset=\"utf-8\">\n    <title>Order a job</title>\n    <link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">\n    <script type=\"module\">\n      import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n      defineLt()\n    </script>\n    <script type=\"module\" src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>\n    <!-- The page itself is yours: the background, the font and the layout. -->\n    <style>\n      body {\n        margin: 2rem;\n        background: var(--lt-color-neutral-canvas);\n        color: var(--lt-color-neutral-text);\n        font-family: system-ui, sans-serif;\n      }\n      form { display: grid; gap: 1rem; justify-items: start; }\n    </style>\n  </head>\n  <body>\n    <form data-on:submit=\"@post('/jobs', {contentType: 'form'})\">\n      <lt-field>\n        <label class=\"lt-label\" for=\"fixer\" data-required=\"symbol\">\n          Fixer's address\n        </label>\n        <input class=\"lt-input\" id=\"fixer\" name=\"fixer\" type=\"email\" required>\n        <p class=\"lt-help-text\">\n          The board writes to the fixer, never to the crew.\n        </p>\n      </lt-field>\n      <button class=\"lt-button\">Order the job</button>\n    </form>\n  </body>\n</html>"
+              "code": "<!doctype html>\n<html lang=\"en\" data-theme=\"auto\">\n  <head>\n    <meta charset=\"utf-8\">\n    <title>Order a job</title>\n    <link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.css\">\n    <script type=\"module\">\n      import { defineLt } from \"https://cdn.jsdelivr.net/npm/@lo-tek/interfaces@VERSION/dist/lotek.js\"\n      defineLt()\n    </script>\n    <script type=\"module\" src=\"https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.4/bundles/datastar.js\"></script>\n    <!-- The page itself is yours: the background, the font and the layout. -->\n    <style>\n      body {\n        margin: 2rem;\n        background: var(--lt-color-neutral-canvas);\n        color: var(--lt-color-neutral-text);\n        font-family: system-ui, sans-serif;\n      }\n      form { display: grid; gap: 1rem; justify-items: start; }\n    </style>\n  </head>\n  <body>\n    <form data-on:submit=\"@post('/jobs', {contentType: 'form'})\">\n      <lt-field>\n        <label class=\"lt-label\" for=\"fixer\" data-required=\"symbol\">\n          Fixer's address\n        </label>\n        <input class=\"lt-input\" id=\"fixer\" name=\"fixer\" type=\"email\" required>\n        <p class=\"lt-help-text\">\n          The board writes here when a crew takes the job.\n        </p>\n      </lt-field>\n      <button class=\"lt-button\">Order the job</button>\n    </form>\n  </body>\n</html>"
             }
           ],
           "setup": {
@@ -7795,7 +7858,7 @@
             {
               "lang": "kotlin",
               "meta": null,
-              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.InputType\nimport no.lotek.html.lt\n\nfun HTML.orderPage() {\n    head {\n        title(\"Order a job\")\n        link(rel = \"stylesheet\", href = LotekWebJar.CSS)\n    }\n    body {\n        form {\n            val fixer = Lt.field(id = \"fixer\", required = RequiredMarker.SYMBOL, help = true)\n            label { lt(fixer.label); +\"Fixer's address\" }\n            input {\n                lt(Lt.input(type = InputType.EMAIL), fixer.control)\n                name = \"fixer\"\n                required = true\n            }\n            p {\n                lt(Lt.helpText(), fixer.help)\n                +\"The board writes to the fixer, never to the crew.\"\n            }\n            button { lt(Lt.button()); +\"Order the job\" }\n        }\n    }\n}"
+              "code": "import kotlinx.html.*\nimport no.lotek.*\nimport no.lotek.InputType\nimport no.lotek.html.lt\n\nfun HTML.orderPage() {\n    head {\n        title(\"Order a job\")\n        link(rel = \"stylesheet\", href = LotekWebJar.CSS)\n    }\n    body {\n        form {\n            val fixer = Lt.field(id = \"fixer\", required = RequiredMarker.SYMBOL, help = true)\n            label { lt(fixer.label); +\"Fixer's address\" }\n            input {\n                lt(Lt.input(type = InputType.EMAIL), fixer.control)\n                name = \"fixer\"\n                required = true\n            }\n            p {\n                lt(Lt.helpText(), fixer.help)\n                +\"The board writes here when a crew takes the job.\"\n            }\n            button { lt(Lt.button()); +\"Order the job\" }\n        }\n    }\n}"
             }
           ],
           "setup": null
@@ -7813,7 +7876,7 @@
             {
               "lang": "html",
               "meta": null,
-              "code": "<form action=\"/jobs\" method=\"post\">\n  <lt-field>\n    <label class=\"lt-label\" for=\"fixer\" data-required=\"symbol\">\n      Fixer's address\n    </label>\n    <input class=\"lt-input\" id=\"fixer\" name=\"fixer\" type=\"email\" value=\"{{.Fixer}}\" required>\n    <p class=\"lt-help-text\">\n      The board writes to the fixer, never to the crew.\n    </p>\n  </lt-field>\n  <button class=\"lt-button\">Order the job</button>\n</form>"
+              "code": "<form action=\"/jobs\" method=\"post\">\n  <lt-field>\n    <label class=\"lt-label\" for=\"fixer\" data-required=\"symbol\">\n      Fixer's address\n    </label>\n    <input class=\"lt-input\" id=\"fixer\" name=\"fixer\" type=\"email\" value=\"{{.Fixer}}\" required>\n    <p class=\"lt-help-text\">\n      The board writes here when a crew takes the job.\n    </p>\n  </lt-field>\n  <button class=\"lt-button\">Order the job</button>\n</form>"
             },
             {
               "lang": "bash",
@@ -7912,7 +7975,7 @@
         {
           "lang": "kotlin",
           "meta": null,
-          "code": "val field = Lt.field(id = \"fixer\", required = RequiredMarker.TEXT, help = true, error = true, invalid = invalid)\n\n\"\"\"\n<label ${field.label.toHtml()}>Fixer's address</label>\n<input ${(Lt.input(type = InputType.EMAIL) + field.control).toHtml()}>\n<p ${(Lt.helpText() + field.help).toHtml()}>The board writes to the fixer, never to the crew.</p>\n<p ${(Lt.errorText() + field.error).toHtml()}>Enter the fixer's address, for example fixer@relay.example.</p>\n\"\"\"",
+          "code": "val field = Lt.field(id = \"fixer\", required = RequiredMarker.TEXT, help = true, error = true, invalid = invalid)\n\n\"\"\"\n<label ${field.label.toHtml()}>Fixer's address</label>\n<input ${(Lt.input(type = InputType.EMAIL) + field.control).toHtml()}>\n<p ${(Lt.helpText() + field.help).toHtml()}>The board writes here when a crew takes the job.</p>\n<p ${(Lt.errorText() + field.error).toHtml()}>Enter the fixer's address, for example fixer@relay.example.</p>\n\"\"\"",
           "section": "Write the attributes with Lt"
         },
         {
@@ -7924,7 +7987,7 @@
         {
           "lang": "kotlin",
           "meta": null,
-          "code": "import kotlinx.html.*\nimport no.lotek.*\n// kotlinx.html has an InputType too, so this one is imported by name.\nimport no.lotek.InputType\nimport no.lotek.html.lt\n\nfun FlowContent.fixerField(fixer: String, invalid: Boolean) {\n    val field = Lt.field(id = \"fixer\", required = RequiredMarker.TEXT, help = true, error = true, invalid = invalid)\n    label { lt(field.label); +\"Fixer's address\" }\n    input { lt(Lt.input(type = InputType.EMAIL), field.control); name = \"fixer\"; required = true; value = fixer }\n    p { lt(Lt.helpText(), field.help); +\"The board writes to the fixer, never to the crew.\" }\n    p { lt(Lt.errorText(), field.error); +\"Enter the fixer's address, for example fixer@relay.example.\" }\n}",
+          "code": "import kotlinx.html.*\nimport no.lotek.*\n// kotlinx.html has an InputType too, so this one is imported by name.\nimport no.lotek.InputType\nimport no.lotek.html.lt\n\nfun FlowContent.fixerField(fixer: String, invalid: Boolean) {\n    val field = Lt.field(id = \"fixer\", required = RequiredMarker.TEXT, help = true, error = true, invalid = invalid)\n    label { lt(field.label); +\"Fixer's address\" }\n    input { lt(Lt.input(type = InputType.EMAIL), field.control); name = \"fixer\"; required = true; value = fixer }\n    p { lt(Lt.helpText(), field.help); +\"The board writes here when a crew takes the job.\" }\n    p { lt(Lt.errorText(), field.error); +\"Enter the fixer's address, for example fixer@relay.example.\" }\n}",
           "section": "kotlinx.html"
         },
         {
@@ -8046,6 +8109,7 @@
         "lotek { }",
         "pluginManagement",
         "manifests",
+        "lotek.css",
         "Lotek.complete(text, offset)",
         "<lt-…>",
         "html = true",
@@ -8428,8 +8492,14 @@
         "danger",
         "visited",
         "bg-lt-brand1-surface",
-        "text-lt-xxs",
+        "text-lt-xs",
         "text-lt-mega",
+        "font-lt-regular",
+        "font-lt-bold",
+        "leading-lt-default",
+        "leading-lt-heading",
+        "leading-lt-article",
+        "leading-lt-compact",
         "max-w-lt-aside",
         "max-w-lt-wide-content",
         "@theme",

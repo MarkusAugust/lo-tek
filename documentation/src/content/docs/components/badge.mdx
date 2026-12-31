@@ -12,11 +12,11 @@ Shows what state something is in. For a topic or a filter, use [Tag](../tag/).
 
 <Example recipe
   styles={["badge"]} code={`
-<span class="lt-badge">In progress</span>
+<span class="lt-badge">Archived</span>
+<span class="lt-badge" data-color="info">In progress</span>
 <span class="lt-badge" data-color="success">Paid</span>
 <span class="lt-badge" data-color="warning">Attachment missing</span>
 <span class="lt-badge" data-color="danger">Denied</span>
-<span class="lt-badge" data-color="neutral">Archived</span>
 `}>
 <Fragment slot="ts">
 
@@ -34,7 +34,7 @@ import { lt, type BadgeColor } from "@lo-tek/interfaces"
 const badge = document.createElement("span")
 badge.textContent = "Paid"
 
-const color: BadgeColor = lt.badge.isColor(invoice.color) ? invoice.color : "info"
+const color: BadgeColor = lt.badge.isColor(invoice.color) ? invoice.color : "neutral"
 lt.setAttributes(badge, lt.badge({ color }))
 ```
 
@@ -47,11 +47,11 @@ import no.lotek.*
 import no.lotek.html.lt
 
 fun FlowContent.badges() {
-    span { lt(Lt.badge()); +"In progress" }
+    span { lt(Lt.badge()); +"Archived" }
+    span { lt(Lt.badge(color = BadgeColor.INFO)); +"In progress" }
     span { lt(Lt.badge(color = BadgeColor.SUCCESS)); +"Paid" }
     span { lt(Lt.badge(color = BadgeColor.WARNING)); +"Attachment missing" }
     span { lt(Lt.badge(color = BadgeColor.DANGER)); +"Denied" }
-    span { lt(Lt.badge(color = BadgeColor.NEUTRAL)); +"Archived" }
 }
 ```
 
@@ -60,17 +60,20 @@ fun FlowContent.badges() {
 
 | `data-color` | `color` | Used for |
 | --- | --- | --- |
-| *(omitted)* | `info` | Information, ongoing |
+| *(omitted)* | `neutral` | Inactive, archived, unknown, and a state the user need not act on. `data-color="neutral"` is the same |
+| `info` | `info` | Information, ongoing |
 | `success` | `success` | Completed, approved, active |
 | `warning` | `warning` | Needs attention, but is not an error |
 | `danger` | `danger` | Rejected, expired, critical |
-| `neutral` | `neutral` | Inactive, archived, unknown |
+
+A badge is for what the user must notice. In a list where every row is as expected, those rows need no badge, so the one that differs stands out.
 
 ## In a list
 
 <Example styles={["badge", "list"]} layout="stack" maxWidth="26rem" code={`
 <ul class="lt-list" data-variant="divided" role="list">
-  <li>Premium for February <span class="lt-badge" data-color="success">Paid</span></li>
+  <li>Premium for January</li>
+  <li>Premium for February</li>
   <li>Premium for March <span class="lt-badge" data-color="danger">Overdue</span></li>
 </ul>
 `} />

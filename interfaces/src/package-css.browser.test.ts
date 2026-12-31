@@ -473,7 +473,7 @@ describe("the Tailwind theme", () => {
     const outside = defined.filter(
       (name) =>
         name !== "--spacing" &&
-        !/^--(color|text|container|shadow|font|radius|leading|tracking|breakpoint)-lt-/.test(
+        !/^--(color|text|container|shadow|font|font-weight|radius|leading|tracking|breakpoint)-lt-/.test(
           name,
         ),
     )

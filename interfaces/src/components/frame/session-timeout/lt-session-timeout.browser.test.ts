@@ -15,6 +15,7 @@ import {
   mount,
   waitForPaint,
 } from "../../../testing/a11y"
+import { frameDocument, keepsComponents } from "../../../testing/frame"
 import { attr } from "../../../testing/markup"
 import { datastarPatch, morph } from "../../../testing/update"
 import {
@@ -1035,6 +1036,27 @@ describe("lt-session-timeout: announcements in the page language, and moving", (
 
   afterEach(() => {
     vi.useRealTimers()
+  })
+
+  /*
+   * The app removes the iframe the warning was moved into. The element
+   * stays connected in the frame's document, which has lost its window, so
+   * the clock ran on, and `showModal()` threw there at the threshold.
+   */
+  it("throws nothing at the threshold when the app has removed its iframe", async (context) => {
+    vi.useRealTimers()
+    if (!(await keepsComponents())) return context.skip()
+    fakeClock()
+    mount(warning())
+    await customElements.whenDefined("lt-session-timeout")
+    const into = await frameDocument()
+    into.body.append(document.querySelector("lt-session-timeout") as Element)
+    const dialog = into.querySelector("dialog") as HTMLDialogElement
+    into.defaultView?.frameElement?.remove()
+
+    await advance(SHORT.warnAt + 2)
+
+    expect(dialog.open).toBe(false)
   })
 
   it("announces the same as the number shows when it is not whole minutes", async () => {

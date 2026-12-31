@@ -40,6 +40,401 @@ something until the version itself is out, and says so the same way.
 
 ## Unreleased
 
+## 1.0.0-rc.2 (2026-12-31)
+
+### Breaking
+
+These change how a page looks, so that a page built with LO-TEK does not
+look generated. What to do is said in each.
+
+- **A badge without `data-color` is neutral, and `info` is a value of its
+  own.** A badge used to take the accent colour when it had none. A badge
+  is for what the user must notice, and in a list where every row is as
+  expected, the colour then marked every row. `lt.badge()` and
+  `Lt.badge()` write nothing for `neutral` and `data-color="info"` for
+  `info`, and the type `NonInfoBadgeColor` is now `NonNeutralBadgeColor`.
+  `data-color="neutral"` is still valid. A neutral badge has an edge of
+  1px drawn inside it, so it shows on a grey surface such as a table's
+  stripe, and is as high as before. What to do: write
+  `data-color="info"`, or `color: "info"`, where a badge should keep the
+  accent colour.
+- **Alerts, toasts and the error summary have a border of 1px all round,
+  and no stripe at the start.** The border has the colour of the family,
+  and a toast with a colour has that family's surface, as an alert has.
+  `--lt-alert-accent`, `--lt-toast-accent` and `--lt-error-summary-accent`
+  set the width of the start edge, which is 1px. What to do: nothing. For
+  the stripe as it was, set one of them to `var(--lt-spacing-1)` and
+  `border-inline-start-color` to the colour it had: the family's `-text`
+  colour, as `--lt-color-success-text`, and `--lt-color-accent-border` for
+  an info alert.
+- **A heading with `data-size="xs"` is written in the case it is written
+  in,** without capitals and spacing between the letters. What to do: write
+  the text in capitals where that is what you want.
+- **The glossary card of a term has one border of 1px all round, and its
+  label is quiet,** in `--lt-color-neutral-text-subtle`, without capitals.
+  `--lt-term-accent-color` is gone, since the edge it coloured is. What to
+  do: remove the variable from your CSS.
+- **A chosen row and an open record in a table have no line at the start,
+  and a row under the mouse is grey.** The surface, the ticked box and the
+  arrow say it. In high contrast, where the surfaces are gone, the line is
+  drawn in `Highlight`. A row under the mouse in a table with
+  `data-hoverable` is `--lt-color-neutral-surface`, and in a striped table
+  that grey with a tenth of `--lt-color-neutral-text` in it, so it differs
+  from the stripes; a chosen or open row keeps
+  the accent's surface. What to do:
+  nothing.
+- **`--lt-font-size-xxs` and the Tailwind class `text-lt-xxs` are gone.**
+  No component used it, and text under 12 pixels is hard to read. What to
+  do: use `--lt-font-size-xs`, or a size of your own.
+
+### Added
+
+- **`--lt-toast-accent` and `--lt-error-summary-accent` set the width of
+  the start edge,** as `--lt-alert-accent` does for an alert.
+- **`--lt-avatar-text` and `--lt-avatar-surface` set an avatar's colours,
+  and `--lt-navigation-current-color` the line under the current place in a
+  navigation.**
+- **`--lt-skeleton-animation` stops the shimmer of a skeleton,** with
+  `none`.
+- **The Tailwind theme has the font weights and the line heights,** as
+  `font-lt-semibold` and `leading-lt-default`.
+
+### Changed
+
+- **A label beside a checkbox or a radio button is in the regular weight,**
+  so a list of choices does not read as a list of headings. A label over a
+  field keeps its weight.
+- **A checked option in a toggle group keeps the weight of the others,** so
+  the row does not move when another is chosen. A checked option that is
+  also disabled has a ring of `currentColor`, so it can be told from one
+  that is not checked.
+- **A skeleton line with `data-variant="text"` is as high as a line of
+  text at `--lt-line-height-default`,** with a bar `1em` high, so a table
+  or a field does not jump when the content comes. With the shimmer
+  stopped, the bar is even, with no highlight standing in it.
+- **The title of a card with `data-interactive` has the colour of a link.**
+- **The examples and the rulebooks for coding agents choose as the pages
+  advise.** One button without a variant in a form, a dialog or a card,
+  buttons that say what they do, and a badge only on what differs. The
+  rulebooks have a section, "Choosing a variant", on the button, the badge
+  and the heading, and advice on help text, spacing, text sizes and
+  dialogs.
+
+### Fixed
+
+- **A badge with an empty or misspelt `data-color` keeps its edge.** It
+  has the neutral surface, as a badge without a colour, and lost the 1px
+  edge round it, so on a table's stripe or a filled card it was bold text
+  with nothing round it. `lotek check` still reports the value.
+- **In high contrast mode only the selected tab is underlined.** The mode
+  drew the transparent line under every tab in the link's colour, so every
+  tab looked underlined like the selected one. Under the others the line
+  now has the colour of the tab list's own line, and only the selected
+  tab's is the highlight colour.
+- **Scrolling past the end of a dialog, a popover's panel or a
+  suggestion's list no longer scrolls the page behind it.** `.lt-dialog`,
+  `.lt-dialog__body` where it is a direct child of the dialog,
+  `.lt-popover` and `.lt-suggestion__list` have
+  `overscroll-behavior: contain`, as the term's card already had. With the
+  popover and the suggestion, the page could scroll the button or the field
+  out of sight while the panel stayed open. In Chromium the wheel over one
+  of them that is too short to scroll no longer scrolls the page either.
+- **`inspectTheme` answers when the colour contract is broken, where it
+  crashed.** A contract given to `loadContract` without a neutral family,
+  with a brand colour that is not a colour, or with a promise about a role
+  that does not exist was taken, and `inspectTheme` then stopped the
+  module with "unreachable". It now answers with one problem and checks
+  nothing, as it does when no contract was given.
+- **The tabs after the selected one no longer move when another is
+  selected.** The selected tab was semibold, and where the font's
+  semibold face is wider it grew and pushed the tabs after it. Its colour
+  and the line under it mark it, and its weight is that of the others.
+  The row no longer moves at registration either, when the address points
+  into a panel and no tab is marked until then.
+- **`lotek check` reads what a condition or a loop holds in a template.**
+  A condition, a loop or a Thymeleaf attribute anywhere in a component,
+  `th:text` and `th:if` too, turned off every finding for it, and an
+  include of one part, as `th:replace`, hid the faults in the parts written
+  out beside it. Now a condition or a loop only decides whether its markup
+  is there: a label with the wrong `for` is found inside it and beside it,
+  and two error texts are two unless they are in different branches, in
+  every language, JSX with `className` too. Razor's `@{ … }` silences only
+  what it can write. A label round its field with `for` at another id is
+  found, and so is a label whose `for` is not the id `asp-for` or
+  `th:field` writes, as `Address_Street` for `Address.Street`, or
+  `newsletter1` on a checkbox, also where `asp-for` on the label writes it.
+  The else of a loop, a mock-up `th:remove` takes away, an
+  `<ng-template>`, a macro, a snippet and `content_for` are not read as on
+  the page beside the rest, and the tags with a prefix, as
+  `<th:block th:if>`, `<c:when>` and `<form:label>`, are read as what they
+  do. `field-without-label` and
+  `tabs-without-tabs` report an `<lt-field>` with no label and an
+  `<lt-tabs>` with no tabs, as the components warn, in a template only
+  where nothing can give the part, and `duplicate-id` an id written as it
+  is in the body of a loop.
+- **`lotek check` no longer reports some valid HTML.**
+  - A page ends a `<caption>`, a `<colgroup>` and the parts of a `<ruby>`
+    where the browser ends them.
+  - A quote in a tag opens a value only after `=`, so `<input "id"=a id=b>`
+    and `for=a"b` are read as HTML reads them.
+  - A `<script>`, a `<style>` or a `<title>` ends at its end tag also when
+    the tag has attributes.
+  - `for="a&lt;b"` names the field with `id="a<b"`.
+  - An error text that `aria-errormessage` on an invalid field names is
+    wired.
+  - An empty `.lt-help-text` that nothing points at is not reported, as an
+    empty error text was not. A help text or an error text holding only an
+    image is not empty.
+- **`lotek check` finds more faults on a whole page.**
+  - A text hidden by its `style` or in a closed popover is hidden, one
+    that its `style` shows is shown, and a text in a live region needs no
+    `aria-describedby`, since it is announced.
+  - `popovertarget` is read only on a `<button>` or an `<input>`, and
+    `commandfor` only on a `<button>`, where it is now checked.
+  - `for=""` labels nothing, and `for` at an `<lt-field>` is reported.
+  - A link in the error summary finds an `<a name>`.
+  - An unknown `data-*` attribute no longer gives a button its name unless
+    the button is empty. An empty `<textarea>` or `<select>` needs its
+    label, and a link with only an `<embed>` or an `<object>` is named as
+    Chromium names it.
+  - A field in a `<foreignObject>` in a button is reported as inside the
+    button.
+  - A field whose label is empty, also a self-closed `<label for/>` in Vue
+    or JSX, is told that the label is empty. A marked field that only
+    ASP.NET's validation requires is told to add `required` or
+    `aria-required` beside `asp-for`.
+  - On a whole page a `<script>` or a `<style>` in SVG or MathML holds
+    markup, as the browser reads it, and its classes are checked. A NUL in a
+    `<textarea>` is its value, as U+FFFD.
+- **`lotek check` reads a custom element whose name begins with
+  `script` or `style`, as `<style-guide>`, as markup.** It hid the rest
+  of a template up to the next `</style>` or `</script>`.
+- **`lotek check` judges an empty error text as `trim()` does.** An
+  `.lt-error-text` holding only U+FEFF was taken as text, and one holding
+  only U+0085 as empty, the other way round from the browser.
+- **`lotek takeover` tells a project on Yarn's Plug'n'Play which imports
+  to remove.** Without `node_modules` it said that the copy needed a build
+  step, as it says to an app that does not import the package. A
+  `package.json` that depends on `@lo-tek/interfaces` now counts too.
+- **`lotek takeover` says what to do with a copy without npm, and less in
+  a project with it.** Without npm it says to link the copy's stylesheet,
+  and to compile the copy's TypeScript, a builder function's where code
+  calls it, and prints an import map that
+  loads its imports of `@lo-tek/interfaces` from the package's `dist/` on
+  jsDelivr. In a Gradle or Maven project the map points to
+  `LotekWebJar.ROOT`, and `lotek.css` is named as `LotekWebJar.CSS`. With
+  npm, of the imports that load the original it names those the project's
+  sources have, where it named them all. It still names them all on
+  Windows. It also says which names keep `lt-` inside the copy: the file
+  of the web component, its variables, its events and the ids it
+  generates.
+- **`--help` after a command shows the help for that command.**
+  `lotek takeover --help` showed the help for every command.
+- **The executable finds a package installed under an npm alias,** as
+  `"ui": "npm:@lo-tek/interfaces@1"` installs it in `node_modules/ui`. It
+  said the package was not found, while `npx lotek` ran it from there, and
+  `lotek lsp` from `cargo install` checked nothing.
+- **`lotek takeover --out` with `..` is read as `cd` reads it, in every
+  program.** The executable wrote `--out=link/../x` through the link, where
+  `npx` and the jar wrote beside it, and its advice was for another folder.
+  Through a folder that did not exist, as `--out=new/../ui`, it found no copy
+  there, wrote over one you had changed without `--overwrite`, and left the
+  empty folder behind.
+- **`lotek takeover` says when the project has another version installed**
+  than the package it copies from, as the jar's and the editors' own, so
+  the copy and the imports it is built on can come from two versions. The
+  project is the `package.json` nearest the copy that names the package.
+- **`lotek check --css` asks for a copy's own style sheet.** A class of a
+  taken-over component that no style sheet styled was answered with "Is
+  lotek.css loaded?", and `lotek.css` has only the original.
+- **`lotek check` reads more character references as HTML does.**
+  `&emsp13;` and `&emsp14;` stayed text, since a name with a digit was not
+  read, and `&ThickSpace;` was missing, so an error text of those spaces
+  counted as text. A name is now read as it is written, so `&NBSP;` is text
+  as in the browser. A number from 128 to 159 is the character
+  windows-1252 has there, `&#133;` is "…", and a number that is no
+  character, such as `&#0;`, is U+FFFD. An id written with one of them is
+  found.
+- **`lotek check` reads ids and texts on a whole page as the browser
+  does.** On valid HTML it reported ids that are there, and it missed some
+  that are not:
+  - It knows every named reference in HTML, 2,125 names, where it knew
+    25. `for="c&copy;"` found no `id="c©"`, and `id="a&copy;"` beside
+    `id="a©"` was not reported as the same id twice.
+  - A reference without a semicolon is read as HTML reads it. `&#65` is
+    "A", and `&amp` and `&nbsp` are read too, except in an attribute
+    before a letter, a digit or `=`, as in `href="?a=1&not=2"`.
+  - A `<` in an attribute value is part of it. `id="a<b"` and `id="c<d"`
+    were reported as the same id, `for="a<x"` found `id="a<b"`, and in
+    `<lt-field>` a label with `for="a<b"` was reported as not wired to
+    `<input id="a<b">`.
+  - An id list is split after its references are read, so
+    `aria-describedby="h&#9;"` points at `h`, as `&#9;` is a tab.
+  - A NUL in an attribute is U+FFFD, and nothing in a text.
+  - `<?x?>`, `<!x>` and `<![CDATA[x]]>` in a text are comments, as HTML
+    reads them, and an error text holding only one is empty. In SVG and
+    MathML `<![CDATA[x]]>` is the text "x", apart from where they let HTML
+    in, such as `<title>` and `<foreignObject>`. The text of a
+    `<script>` or a `<style>` in an error text counts, as it does in
+    `textContent`.
+  - A `<template>` in a `<template>` is not on the page. The content of
+    the outer one ended at the first `</template>`, and an id after it was
+    reported as a second one.
+- **`lotek check` builds a whole page as the browser does.** It read the
+  tags as they were written, and disagreed with Chromium on valid HTML:
+  - A tag closes what the browser closes. A `<div>`, a `<p>` or a `<table>`
+    closes an open `<p>`, an `<li>` an `<li>`, a `<td>` a `<td>`, and an
+    error text closed that way no longer gets the text after it, so
+    `<p class="lt-error-text"><div>x</div>` is not reported. `</span>`
+    closes nothing while a `<div>` in it is open, and `</body>` closes
+    nothing.
+  - A `<b>`, an `<i>` or an `<a>` closed in the wrong place is copied, as
+    the browser copies it, so `<p><b id="x">a<p>b`, and
+    `<div><b id="x">a</div>` before a line break, have the id twice, and
+    `duplicate-id` says why. A field after `<p><a href="/terms">Terms</p>`
+    is in a copy of the link, and `invalid-nesting` says so.
+  - A `<form>` in a `<form>` and a `<select>` in a `<select>` are left out,
+    and their ids with them. `invalid-nesting` still reports the form.
+  - `<title>`, `<xmp>`, `<iframe>`, `<noembed>`, `<noframes>` and
+    `<plaintext>` hold text, also in the body. A `<script>` ends where the
+    browser ends it after `<!--`. In SVG a `<script>`, a `<style>` and a
+    `<title>` hold elements, and a `<p>` or a `<div>` ends the SVG.
+  - A class is read with its references, and split on HTML's whitespace:
+    `class="lt-error&#45;text"` is an error text, where `unknown-class` was
+    reported, and a vertical tab does not split two classes.
+  - `for="   "` and `popovertarget="  "` point at an id that does not exist,
+    and are reported.
+  - `for` at an `<input type="hidden">`, or at an `<input>` in SVG, gets
+    `for-points-nowhere`.
+  - `commandfor` is checked as `popovertarget` is.
+  - An id reaches the first element that has it, so an error text that is
+    the second with its id is reported as not wired.
+  - A NUL in a `<textarea>` is U+FFFD, as in the browser.
+  - A text is a live region as the browser reads one: `role="Alert"`,
+    `role="status note"`, `role="log"` and an `<output>` are, and
+    `aria-live="off"` is not, also on an alert.
+  - A text in the `<summary>` of a closed `<details>` shows, and is
+    reported when it is not wired.
+  - An `<a>` in SVG is not a link in HTML, and gives no `invalid-nesting`
+    in a button. An `<a>` in an `<a>` is told that the browser closes the
+    first, and what comes after an `<a name="top" />` the browser has
+    closed is no longer reported as in a link.
+- **A form sent without validation no longer moves the reader to a tab or
+  a record.** With `formnovalidate` on the button that sent it, or
+  `novalidate` on the form, an app's own `checkValidity()` in its `submit`
+  handler made `<lt-tabs>` select the panel of the first field that was
+  wrong, and `<lt-rows>` open its record, though the browser sent the
+  form without stopping there. The same holds for Enter in a form that
+  Enter does not send, one without a submit button and with more than one
+  text field.
+- **`<lt-suggestion>` moved into an `<iframe>` places its list by that
+  window.** It listened for scrolling and measured the room below the
+  field in the window whose script defined it, so in a short frame the
+  list went below the field and out of view, and it stayed where it was
+  when the frame scrolled. The other components in `frame/` already did
+  this.
+- **A disabled field, select and tab look disabled in high contrast
+  mode.** `.lt-input`, `.lt-textarea` and `.lt-select` with
+  `aria-disabled="true"`, `.lt-input` with `disabled` in Chromium, and a
+  tab with `aria-disabled="true"` kept the colours of one that works, with
+  a state such as `data-state="invalid"` too. They are now `GrayText`, as
+  a disabled button is.
+- **A selectable tag under the mouse keeps its edge when it is disabled,
+  and in high contrast mode when it is pressed.** The hover rule weighed
+  more than both, so a disabled tag got the edge of one that can be
+  pressed, and a pressed tag in high contrast mode got our accent edge in
+  place of `Highlight`.
+- **A selectable tag that is pressed and disabled can be told from one
+  that is not pressed.** Both had the disabled surface, edge and text. The
+  pressed one has the ring inside its edge that a pressed button has when
+  it is disabled.
+- **A suggestion with `aria-disabled="true"` looks disabled.** It had the
+  colour of the others and their surface under the mouse, though the arrow
+  keys skip it and a press chooses nothing. It has the disabled colour,
+  `GrayText` in high contrast mode, and no surface under the mouse.
+- **A tab, and a link or a button in `.lt-pagination`, with
+  `aria-disabled="true"` gets no surface under the mouse.** They got the
+  surface of one that works.
+- **`<lt-term>` and `<lt-session-timeout>` no longer throw when the app
+  removes the `<iframe>` they were moved into.** The term's open card was
+  closed by its timer, or by the check that it is still in view, after the
+  frame was gone, and the session timeout's clock went on and opened its
+  dialog there, and the browser threw `InvalidStateError`. The clock now
+  stops.
+- **`<lt-tabs>` warns about a panel, or the heading that names it, with an
+  id another element has too.** A tab then led to the other panel, or a
+  panel was named after the other heading. Tabs copied with
+  `cloneNode(true)` after the component had wired them also kept the ids
+  it wrote on the headings. The console now says "has an id that another
+  element on the page has too", as `<lt-suggestion>` does about a copied
+  field.
+- **`lotek takeover` says why, when it cannot read a `package.json`, and
+  gives the imports under an npm alias.** It gave the text for a project
+  without the package in both cases. With `"ui": "npm:@lo-tek/interfaces@1"`
+  alone it lists the imports of the original as `ui/…`, and says that the
+  copy of a web component imports the package by its own name. A
+  `package.json` that begins with a byte order mark is read, as Node reads
+  it. The project is read from the folder the copy goes to, so in a
+  monorepo `--out=apps/web/src/ui` run from the root finds the app's
+  `package.json`.
+- **`lotek takeover` gives a project without npm a stylesheet a browser can
+  load.** The copy of `suggestion`, `field`, `search`, `menu`, `fieldset`,
+  `error-summary` and `session-timeout` began with
+  `@import "@lo-tek/interfaces/input.css"` and the like, which a browser
+  reads as a file next to the copy, and the command said that the stylesheet
+  worked beside LO-TEK's own. Without npm the imports are now a comment that
+  names what the copy builds on, all of it in `lotek.css`, and the command
+  says to link that file and the copy's own stylesheet from where the
+  server serves them. With npm they stay,
+  and under an npm alias the command now names them as it names the imports
+  of a web component. A package installed under another name from a
+  tarball, a folder or Git, without `npm:` in the version, counts as such an
+  alias, and was taken for a project without npm. A `package.json` is named
+  from the working directory, as `../package.json`, and no longer with its
+  whole path, and the copy's names are listed with the element apart from
+  the classes, each once, and with the parts, as `app-menu__group`.
+- **The snippets and live templates make every id in a recipe a place to
+  fill in.** The generator now stops on an id, or an attribute that points
+  to one, written in another way than `id="codename"`, which stayed in the
+  template as text, and on two ids that make one live-template variable
+  (`code-x` and `code_x`) or one IntelliJ keeps for itself (`END`). It
+  follows an id in a list across lines or after a tab, and in `itemref`,
+  `anchor` and `interestfor`, finds an id written right after the quote of
+  the attribute before it, and no longer takes `data-id`,
+  `data-attr:id` or a tag in a comment for an id. No recipe had any of
+  these.
+- **`lotek check` judges what is written out in a template, beside
+  template syntax that cannot change it.** Template syntax in one value or
+  text silenced every rule for the component it was in: `<div
+  th:text="${name}">` in `<lt-field>` hid that the field had no control,
+  and `value="{{.Email}}"` on the field, or a label written as
+  `{{.Label}}`, hid a label with the wrong `for`. Now only a condition or a
+  loop decides what is written out, as Go's `{{ if }}`, Jinja's `{% for %}`,
+  Razor's `@if` and Thymeleaf's `th:if`, `th:unless`, `th:each` and
+  `th:case` do. An include or an expression, as `th:replace`, `th:utext`,
+  Go's `{{ template }}` and `{{ .Input }}`, Jinja's `{% include %}` and
+  Razor's `<partial>` and `@Html.PartialAsync`, can give a part where it
+  stands, but not in a paragraph, a button or a help text, and not a name
+  for the tab list beside a tab panel it is in, or on. A value with
+  template syntax gives only that value, and template syntax in a tag only
+  the attributes it writes: `{{if .Required}} required{{end}}`,
+  `{{ 'hidden' if not error }}`, `@(Model.Required ? "required" : "")` and
+  `th:attr="data-required=…"` no longer hide a label with the wrong `for`,
+  and `{{if .Open}} open{{end}}` or `th:classappend` on a `<dialog>` no
+  longer hide that it has no name. Razor's `<component type=… />` can give
+  the control. `th:field` and `asp-for` give the field its id unless one
+  is written, and `asp-for` its type unless one is written, so
+  `.lt-checkbox` on `<input asp-for="Newsletter">` is no longer reported,
+  nor `.lt-link` on an `<a>` whose `href` the anchor tag helper writes from
+  `asp-action`, `asp-page` and the like.
+  A label whose `for` the template writes, as `for="{{ .ID }}"`, points at
+  what only the server knows.
+- **`lotek check` reports `<lt-suggestion>` without a field
+  (`suggestion-without-field`), as the component does with "found no
+  field".** It said nothing of a suggestion with no `<input>` and no
+  `[role="combobox"]`. It is silent when the host is empty, or a script
+  puts a part in later, as for a field without a control.
+
 ## 1.0.0-rc.1 (2026-12-15)
 
 ### Breaking

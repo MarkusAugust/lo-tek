@@ -120,6 +120,25 @@ describe("what a changed file means for the browser tests", () => {
   })
 })
 
+describe("a setup file in the vitest config", () => {
+  // A setup file runs before every test file, and no test imports it, so
+  // neither the graph nor the text of the files finds what reads it.
+  test("runs every test when it changes", () => {
+    const config = readFileSync(
+      join(import.meta.dir, "../vitest.config.ts"),
+      "utf8",
+    )
+    const files = [
+      ...(config.match(/setupFiles:\s*\[([^\]]*)\]/)?.[1] ?? "").matchAll(
+        /"\.\/([^"]+)"/g,
+      ),
+    ].map((match) => `interfaces/${match[1]}`)
+    expect(files.length).toBeGreaterThan(0)
+    for (const file of files)
+      expect(sort([file]).everything.map((one) => one.file)).toEqual([file])
+  })
+})
+
 describe("what to compare with", () => {
   const none = { changed: undefined }
   test("a pull request into a release branch is compared with its base", () => {

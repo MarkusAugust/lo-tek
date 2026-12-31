@@ -1,0 +1,34 @@
+{
+  "markup": [
+    {
+      "start": 39,
+      "end": 47,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/components/field/",
+      "message": "<lt-field> found no <label>, so <input> has no label and a screen reader announces it without a name. If the label is outside <lt-field>, its for must point to the field's id. Write a <label> in the field, as lt.field() gives it; a title or a placeholder is no label."
+    },
+    {
+      "start": 130,
+      "end": 137,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/components/tabs/",
+      "message": "<lt-tabs> found no tabs. The tab list needs a .lt-tabs__list with links to the panels, such as <a href=\"#attachments\">; without them a screen reader says \"link\" where it should say \"tab, 2 of 3, selected\", and the arrow keys do nothing. Write the tab list in <lt-tabs>, as lt.tabs() gives it."
+    }
+  ],
+  "page": [
+    {
+      "start": 39,
+      "end": 47,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/components/field/",
+      "message": "<lt-field> found no <label>, so <input> has no label and a screen reader announces it without a name. If the label is outside <lt-field>, its for must point to the field's id. Write a <label> in the field, as lt.field() gives it; a title or a placeholder is no label."
+    },
+    {
+      "start": 130,
+      "end": 137,
+      "severity": "warning",
+      "link": "https://lo-tek.sobernetics.no/components/tabs/",
+      "message": "<lt-tabs> found no tabs. The tab list needs a .lt-tabs__list with links to the panels, such as <a href=\"#attachments\">; without them a screen reader says \"link\" where it should say \"tab, 2 of 3, selected\", and the arrow keys do nothing. Write the tab list in <lt-tabs>, as lt.tabs() gives it."
+    }
+  ]
+}

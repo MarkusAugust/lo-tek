@@ -112,7 +112,7 @@ fun FlowContent.fixerField(order: Order, fault: String?) {
             lt(Lt.input(type = InputType.EMAIL), field.control)
             checkedWhenLeft("fixer", order.fixer)
         }
-        p { lt(Lt.helpText(), field.help); +"The board writes to the fixer, never to the crew." }
+        p { lt(Lt.helpText(), field.help); +"The board writes here when a crew takes the job." }
         if (fault != null) p { lt(Lt.errorText(), field.error); +fault }
     }
 }
@@ -214,7 +214,7 @@ fun HTML.orderPage(content: FlowContent.() -> Unit) {
                   max-inline-size: 34rem;
                   padding: var(--lt-spacing-5);
                 }
-                form, main { display: flex; flex-direction: column; gap: var(--lt-spacing-5); }
+                form, main { display: flex; flex-direction: column; gap: var(--lt-spacing-6); }
                 form > button { align-self: start; }
                 """.trimIndent()
             }

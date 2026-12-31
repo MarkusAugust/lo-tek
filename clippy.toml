@@ -1,0 +1,4 @@
+# A test that unwraps fails with the place it stopped, which is what a test
+# should do. Cargo.toml says why the code itself may not.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true

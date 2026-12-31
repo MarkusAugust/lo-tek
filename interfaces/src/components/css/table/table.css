@@ -126,13 +126,32 @@
     background: var(--lt-color-neutral-surface);
   }
 
+  /* Under the mouse a row is grey. In a striped table grey is the
+     stripe's own colour, so every row there has a tenth of the text colour
+     mixed in: darker in a light theme and lighter in a dark one, and in
+     both it differs from the stripes on each side. The accent's surface is for a row
+     that is chosen or open, and those rules come after these and weigh as
+     much, so they keep it under the mouse. `:where()` keeps the stripe out
+     of the weight. */
   .lt-table[data-hoverable] > tbody > tr:hover {
-    background: var(--lt-color-accent-surface);
+    background: var(--lt-color-neutral-surface);
+  }
+
+  .lt-table[data-hoverable]
+    > tbody
+    > tr:where(.lt-table[data-variant="striped"] > tbody > *):hover {
+    background: color-mix(
+      in srgb,
+      var(--lt-color-neutral-surface),
+      var(--lt-color-neutral-text) 10%
+    );
   }
 
   /* Chosen rows. The box is the state, so a form posts it and nothing
-     can drift apart. The row is tinted, the box is ticked, and the line at
-     the start is there for whoever sees neither colour. */
+     can drift apart. The row is tinted and the box is ticked. A line at the
+     start is drawn in high contrast, where the tint is gone; elsewhere a
+     line in the accent colour down a row is what generated pages are known
+     by. */
   .lt-table > tbody > tr:has(> * > .lt-table__select > :checked) {
     background: var(--lt-color-accent-surface);
   }
@@ -172,15 +191,12 @@
     z-index: 1;
   }
 
-  /* The label fills the cell, however high the row is, and carries the line. */
+  /* The label fills the cell, however high the row is, and carries the
+     line in high contrast. */
   .lt-table__select::after {
     content: "";
     position: absolute;
     inset: 0;
-  }
-
-  .lt-table > tbody > tr > * > .lt-table__select:has(> :checked)::after {
-    border-inline-start: 3px solid var(--lt-color-accent-fill);
   }
 
   /*
@@ -389,9 +405,10 @@
     background: none;
   }
 
-  /* Open, the record is one piece: its first row has the accent's surface, and
-     a line runs down the start of all of it. The content keeps the page's own
-     surface, so a field or a tag in it has the one it was made for.
+  /* Open, the record is one piece: its first row has the accent's surface,
+     and the arrow is turned. The content keeps the page's own surface, so a
+     field or a tag in it has the one it was made for. A line down the start
+     of all of it is drawn in high contrast, where the surface is gone.
 
      From the row and not from the `<tbody>`: in WebKit a rule that goes from
      `tbody:has(…)` down to the cells took a second to open four hundred
@@ -402,52 +419,6 @@
 
   .lt-table > tbody > tr:has(> * > .lt-table__opener[open]) > * {
     border-block-end: 0;
-  }
-
-  .lt-table
-    > tbody
-    > tr:has(> * > .lt-table__opener[open])
-    > :is(th, td):first-child {
-    box-shadow: inset 3px 0 0 var(--lt-color-accent-fill);
-  }
-
-  .lt-table:dir(rtl)
-    > tbody
-    > tr:has(> * > .lt-table__opener[open])
-    > :is(th, td):first-child {
-    box-shadow: inset -3px 0 0 var(--lt-color-accent-fill);
-  }
-
-  /* An opener in that cell fills it, and its surface under the mouse covered
-     the line. The surface leaves the line's width free, so the line shows
-     through, and it is never drawn twice: a line on the opener itself was a
-     second one where the page's own CSS pads the cell. Not a hover rule on
-     the cell: `:has(… summary:hover)` is worked out again each time the
-     mouse moves, and a `:has()` down to the cells is what was slow in
-     WebKit. */
-  .lt-table > tbody
-    > tr
-    > :is(th, td):first-child
-    > .lt-table__opener[open]
-    > summary:hover {
-    background: linear-gradient(
-      to right,
-      transparent 3px,
-      var(--lt-color-neutral-surface) 3px
-    );
-  }
-
-  .lt-table:dir(rtl)
-    > tbody
-    > tr
-    > :is(th, td):first-child
-    > .lt-table__opener[open]
-    > summary:hover {
-    background: linear-gradient(
-      to left,
-      transparent 3px,
-      var(--lt-color-neutral-surface) 3px
-    );
   }
 
   /* The last record closed: its first row is the table's last line. */
@@ -466,8 +437,6 @@
     position: sticky;
     inset-inline-start: 0;
     max-inline-size: 100cqi;
-    /* The line goes on down. Only an open record shows its content. */
-    border-inline-start: 3px solid var(--lt-color-accent-fill);
     padding: var(
       --lt-table-content-padding,
       var(--lt-spacing-3) var(--lt-spacing-3) var(--lt-spacing-5)
@@ -594,8 +563,14 @@
       background-color: CanvasText;
     }
 
+    /* The surfaces are gone, so a line at the start says that a row is
+       chosen, and one down the content that a record is open. */
     .lt-table > tbody > tr > * > .lt-table__select:has(> :checked)::after {
-      border-inline-start-color: Highlight;
+      border-inline-start: 3px solid Highlight;
+    }
+
+    .lt-table__content {
+      border-inline-start: 3px solid Highlight;
     }
 
     .lt-table__opener > summary::after {

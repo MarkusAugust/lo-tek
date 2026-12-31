@@ -21,6 +21,7 @@ import {
   mount,
   waitForPaint,
 } from "../../../testing/a11y"
+import { color } from "../../../testing/color"
 import { attr, onItsTags } from "../../../testing/markup"
 import { datastarPatch, morph } from "../../../testing/update"
 import { defineLtToast, type LtToast, showToast } from "./lt-toast"
@@ -1751,5 +1752,44 @@ describe("lt-toast, copied status elements and a clock that stands still", () =>
     region.show("One", { duration: 0 })
     expect(() => vi.runAllTimers()).not.toThrow()
     expect(region.querySelector(".lt-toast__status")?.children.length).toBe(0)
+  })
+})
+
+// A thick stripe in the status colour along one edge is what generated
+// pages are known by. A message with a status has that family's surface
+// and a thin edge of it, and one without has the page's surface.
+describe("the look of a message", () => {
+  for (const [colour, surface, border] of [
+    [
+      undefined,
+      "--lt-color-neutral-canvas",
+      "--lt-color-neutral-border-subtle",
+    ],
+    ["success", "--lt-color-success-surface", "--lt-color-success-border"],
+    ["warning", "--lt-color-warning-surface", "--lt-color-warning-border"],
+    ["danger", "--lt-color-danger-surface", "--lt-color-danger-border"],
+  ] as const) {
+    it(`has one thin edge all round and its surface (${colour ?? "no colour"})`, () => {
+      mount(
+        `<div class="lt-toast__message" id="look"${colour ? ` data-color="${colour}"` : ""}><span>Relay 14 is back.</span></div>`,
+      )
+      const style = getComputedStyle(document.getElementById("look") as Element)
+
+      expect(style.backgroundColor).toBe(color(surface))
+      for (const side of ["Top", "Right", "Bottom", "Left"] as const) {
+        expect(style[`border${side}Width`]).toBe("1px")
+        expect(style[`border${side}Color`]).toBe(color(border))
+      }
+    })
+  }
+
+  it("has a stripe as wide as --lt-toast-accent", () => {
+    mount(
+      `<div class="lt-toast__message" id="look" data-color="danger" style="--lt-toast-accent: 4px"><span>Sector 9 is dark.</span></div>`,
+    )
+    const style = getComputedStyle(document.getElementById("look") as Element)
+
+    expect(style.borderInlineStartWidth).toBe("4px")
+    expect(style.borderInlineEndWidth).toBe("1px")
   })
 })

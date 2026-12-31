@@ -22,6 +22,9 @@
       calc(var(--lt-spacing-10) * 4 + 2px)
     );
     overflow-y: auto;
+    /* Scrolling on past the last option stops here. It went on to the page,
+       and the field could scroll out of sight with the list still open. */
+    overscroll-behavior: contain;
     background: var(--lt-color-neutral-canvas);
     border: 1px solid var(--lt-color-neutral-border);
     border-radius: var(--lt-suggestion-radius, var(--lt-spacing-1));
@@ -81,8 +84,15 @@
     cursor: pointer;
   }
 
-  .lt-suggestion__option:hover {
+  /* Not on an option with `aria-disabled`: the arrow keys skip it and a
+     press chooses nothing, and it looked like one that can be chosen. */
+  .lt-suggestion__option:hover:where(:not([aria-disabled="true"])) {
     background: var(--lt-color-accent-surface);
+  }
+
+  .lt-suggestion__option[aria-disabled="true"] {
+    color: var(--lt-color-disabled-text);
+    cursor: not-allowed;
   }
 
   /* The highlight follows aria-selected, the same information the screen
@@ -149,6 +159,11 @@
      back. Adjusted, Chromium paints a plate in the page's colour behind the
      text, which is often that of the text. */
   @media (forced-colors: active) {
+    /* Our colour is replaced, and the browser gives `GrayText` only to a
+       native `disabled` control. */
+    .lt-suggestion__option[aria-disabled="true"] {
+      color: GrayText;
+    }
     .lt-suggestion__option[aria-selected="true"] {
       forced-color-adjust: none;
       background-color: Highlight;

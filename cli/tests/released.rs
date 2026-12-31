@@ -16,6 +16,9 @@
 //! (cd cli && LOTEK_RELEASED=write cargo test --test released)
 //! ```
 
+// The helpers unwrap too, as the tests may (see clippy.toml).
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
 use std::path::PathBuf;
 
 use lotek_core::json::{parse, Json};

@@ -1,4 +1,4 @@
-import { Containers, colorTokens } from "../src/tokens/tokens"
+import { Containers, colorTokens, cssTokens } from "../src/tokens/tokens"
 
 /*
  * The Tailwind theme is generated, not written.
@@ -86,9 +86,23 @@ for (const name of Object.keys(colorTokens).sort()) {
 lines.push(
   "",
   "  /* Text sizes */",
-  ...["xxs", "xs", "s", "m", "l", "xl", "xxl", "mega"].map(
+  ...["xs", "s", "m", "l", "xl", "xxl", "mega"].map(
     (name) => `  --text-lt-${name}: var(--lt-font-size-${name});`,
   ),
+  "",
+  "  /* Weights and line heights, so a page's own text matches the components' */",
+  ...Object.keys(cssTokens)
+    .filter((name) => name.startsWith("--lt-font-weight-"))
+    .map(
+      (name) =>
+        `  --font-weight-lt-${name.slice("--lt-font-weight-".length)}: var(${name});`,
+    ),
+  ...Object.keys(cssTokens)
+    .filter((name) => name.startsWith("--lt-line-height-"))
+    .map(
+      (name) =>
+        `  --leading-lt-${name.slice("--lt-line-height-".length)}: var(${name});`,
+    ),
   "",
   "  /* Widths for page layout */",
   ...Object.entries(Containers).map(([name, value]) => {

@@ -30,7 +30,7 @@
       "end": 182,
       "severity": "warning",
       "link": "https://lo-tek.sobernetics.no/components/badge/",
-      "message": "data-color cannot be \"purple\" on badge. Valid values: success, warning, danger, neutral, and info without the attribute."
+      "message": "data-color cannot be \"purple\" on badge. Valid values: info, success, warning, danger, and neutral without the attribute."
     }
   ],
   "page": [
@@ -64,7 +64,7 @@
       "end": 182,
       "severity": "warning",
       "link": "https://lo-tek.sobernetics.no/components/badge/",
-      "message": "data-color cannot be \"purple\" on badge. Valid values: success, warning, danger, neutral, and info without the attribute."
+      "message": "data-color cannot be \"purple\" on badge. Valid values: info, success, warning, danger, and neutral without the attribute."
     }
   ]
 }

@@ -77,11 +77,20 @@ const OWN_GROUP = "no.sobernetics:"
 const CSS_WHAT =
   "css-what below 8.1.0, only through svgo, which Astro uses when the documentation site is built. svgo 4.1.0, its newest version, requires css-what ^7.0.0, and 7.0.0 is the last 7, so no version of svgo reaches the fix. svgo parses only the selectors in our own SVG files, at build time, and never runs in the package or in a browser. Take it out when a svgo with css-what 8.1 is released"
 
+const DOMUTILS =
+  "domutils below 4.0.3, only through svgo, which Astro uses when the documentation site is built. svgo 4.1.0, its newest version, requires css-select ^6.0.0, and css-select 6 requires domutils ^3.2.2, so no version of svgo reaches the fix, which is in domutils 4. svgo reads only our own SVG files, at build time, and never runs in the package or in a browser. Accepted by the owner on 2026-12-31. Take it out when a svgo with css-select 7 is released"
+
 /** Advisories that are known and cannot be fixed yet, with the reason. */
 const ACCEPTED: Record<string, string> = {
   "GHSA-4x64-245j-54h4": CSS_WHAT,
   "GHSA-2xp8-p559-r942": CSS_WHAT,
   "GHSA-9j36-46c5-8qff": CSS_WHAT,
+  "GHSA-42h4-gpjh-8xhf": DOMUTILS,
+  "GHSA-qx47-vpjg-465w": DOMUTILS,
+  "GHSA-f3vc-4w2g-4762": DOMUTILS,
+  "GHSA-5pwf-qwq7-cwxj": DOMUTILS,
+  "GHSA-pvqx-4ghw-x6gp": DOMUTILS,
+  "GHSA-67qx-9g9r-35qr": DOMUTILS,
   "GHSA-g3hv-75wg-m249":
     "minimatch below 11.0.1. vscode-languageclient 9 (bundled in the extension) requires ^5, its newest version (11.0.0) ^10.2.6, and @vscode/vsce 4 ^10.2.6 too, so no version of either reaches 11.0.1. The extension matches only its own document selectors with it, never a pattern from the user, and vsce only our own files when the extension is packed",
   "GHSA-c859-jr93-m5j4":

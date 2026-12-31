@@ -13,3 +13,6 @@ path = "src/main.rs"
 
 [dependencies]
 lotek-core = { path = "../core" }
+
+[lints]
+workspace = true

@@ -11,11 +11,14 @@
     color: var(--lt-color-neutral-text-strong);
     background: var(--lt-color-neutral-surface);
     border-radius: var(--lt-alert-radius, var(--lt-spacing-1));
-    /* Each colour has a line on the edge and a faint surface, set further
-       down. The text keeps its contrast against that surface in both
-       themes. */
-    border-inline-start: var(--lt-alert-accent, var(--lt-spacing-1)) solid
-      var(--lt-color-neutral-text);
+    /* Each colour has a faint surface and a thin edge of the same family,
+       set further down. The text keeps its contrast against that surface
+       in both themes. A thick stripe in the colour along one edge is what
+       generated pages are known by, so there is none, and
+       `--lt-alert-accent` widens the edge at the start for a page that
+       wants one. */
+    border: 1px solid var(--lt-color-neutral-border);
+    border-inline-start-width: var(--lt-alert-accent, 1px);
     /* A long word ran out of the alert on a phone, in the title and in the
        message. As in the heading. */
     overflow-wrap: break-word;
@@ -36,21 +39,21 @@
 
   .lt-alert[data-color="success"] {
     background: var(--lt-color-success-surface);
-    border-inline-start-color: var(--lt-color-success-text);
+    border-color: var(--lt-color-success-border);
   }
 
   .lt-alert[data-color="warning"] {
     background: var(--lt-color-warning-surface);
-    border-inline-start-color: var(--lt-color-warning-text);
+    border-color: var(--lt-color-warning-border);
   }
 
   .lt-alert[data-color="danger"] {
     background: var(--lt-color-danger-surface);
-    border-inline-start-color: var(--lt-color-danger-text);
+    border-color: var(--lt-color-danger-border);
   }
 
   .lt-alert[data-color="info"] {
     background: var(--lt-color-accent-surface);
-    border-inline-start-color: var(--lt-color-accent-border);
+    border-color: var(--lt-color-accent-border);
   }
 }

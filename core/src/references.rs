@@ -13,6 +13,7 @@ use crate::diagnose::{
     attribute, class_from_elsewhere, followed_by_end, read_attributes, spread, ReadAttribute,
     TagEnds,
 };
+use crate::inline_style::{Display, Inline, Visibility};
 use crate::text::*;
 use crate::types::*;
 
@@ -103,13 +104,15 @@ fn role_of(node: &Node) -> Option<String> {
 pub(crate) const HOW: &str = "Write for on the label and id on the field in the template, or put the label around the field. If the code that renders the markup can call a builder function, lt.field({ id }) or Lt.field(id = ...) does it.";
 
 /// The attributes that point at ids, and what the screen reader loses when
-/// they miss. `popovertarget` has its own message: there everybody loses.
+/// they miss. `popovertarget` and `commandfor` have their own message:
+/// there everybody loses.
 const REFERENCES: &[(&str, &str)] = &[
     ("for", "the label"),
     ("aria-describedby", "the description"),
     ("aria-labelledby", "the name"),
     ("aria-controls", "the wiring to what the element controls"),
     ("popovertarget", ""),
+    ("commandfor", ""),
 ];
 
 /// The ids an attribute names, with where each starts in the value. The ARIA
@@ -118,18 +121,55 @@ const REFERENCES: &[(&str, &str)] = &[
 /// splits on U+3000, U+000B and most of the rest too, and an id with one gave
 /// no description there. Undocumented: Chromium 148, seen 2026-12-13 in its
 /// accessibility tree; Firefox and WebKit resolved the whole id. `for`
-/// on a label and `popovertarget` name one id, the whole value, which is how
+/// on a label, `popovertarget` and `commandfor` name one id, the whole value, which is how
 /// the browser looks them up: `for="a b"` labels the field with `id="a b"`.
 /// Split, it was reported as two missing ids, "a" and "b".
 fn targets<'a>(node: &Node, name: &str, v: &'a [u16]) -> Vec<(usize, &'a [u16])> {
-    let one = name == "popovertarget" || (name == "for" && node.name != "output");
+    let one =
+        matches!(name, "popovertarget" | "commandfor") || (name == "for" && node.name != "output");
     if !one {
         return words(v);
     }
-    if v.iter().all(|&c| is_space(c)) {
+    // Only an empty value names nothing: `for="   "` looks for the id "   ",
+    // which no element can have, and labels nothing.
+    if v.is_empty() {
         Vec::new()
     } else {
         vec![(0, v)]
+    }
+}
+
+/// The ids an attribute names, as [`targets`] splits them once the value is
+/// read as the browser reads it: where each starts in the value, the id as
+/// written, and the id. `aria-describedby="h&#9;"` names `h`, since `&#9;`
+/// is a tab and ends the id as a tab does.
+fn read_targets<'a>(node: &Node, name: &str, v: &'a [u16]) -> Vec<(usize, &'a [u16], Utf16)> {
+    let (read, starts) = decode_with_starts(v);
+    targets(node, name, &read)
+        .into_iter()
+        .map(|(at, id)| {
+            let (from, to) = (starts[at], starts[at + id.len()]);
+            (from, &v[from..to], id.to_vec())
+        })
+        .collect()
+}
+
+/// Whether the browser reads the attribute on the element. HTML has
+/// `popovertarget` on a button, `<button>` or an `<input>` of a button's
+/// type, and `commandfor` on a `<button>`; on anything else the browser
+/// ignores them, as Chromium did on a `<div>`, an `<a>` and a text field
+/// (2026-12-29), and an id they name is no broken reference. Documented:
+/// html.spec.whatwg.org/multipage/popover.html#attr-popovertarget and
+/// html.spec.whatwg.org/multipage/form-elements.html#attr-button-commandfor,
+/// read 2026-12-29.
+fn reads(node: &Node, name: &str) -> bool {
+    if node.foreign {
+        return !matches!(name, "popovertarget" | "commandfor");
+    }
+    match name {
+        "commandfor" => node.name == "button",
+        "popovertarget" => button_name(node).is_some(),
+        _ => true,
     }
 }
 
@@ -137,12 +177,51 @@ const LABELABLE: &[&str] = &[
     "button", "input", "meter", "output", "progress", "select", "textarea",
 ];
 
+/// What a label's `for` reaches when the element cannot have a label, as the
+/// finding names it, and `None` when it can. A custom element can, when it is
+/// form-associated, which the markup does not say, but none of LO-TEK's
+/// elements, in `ours`, is. An `<input type=hidden>` cannot, nor an element
+/// in SVG or MathML, though it is called `<input>`.
+fn unlabelable(target: &Node, ours: &[String]) -> Option<String> {
+    let name = &target.name;
+    if ours.contains(name) {
+        return Some(format!("a <{name}>"));
+    }
+    if target.foreign {
+        return Some(format!("a <{name}> in SVG or MathML"));
+    }
+    if name == "input"
+        && value(target, "type")
+            .and_then(|a| a.value.as_deref())
+            .is_some_and(|t| equals(&lowercase(&decode(t)), "hidden"))
+    {
+        return Some("an <input type=\"hidden\">".into());
+    }
+    (!LABELABLE.contains(&name.as_str()) && !name.contains('-') && !is_component(name))
+        .then(|| format!("a <{name}>"))
+}
+
 pub(crate) const VOID: &[&str] = &[
     "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source",
     "track", "wbr",
 ];
 
-const RAW_TEXT: &[&str] = &["script", "style", "textarea", "template"];
+/// The elements in HTML whose content is text, or not on the page: the
+/// browser reads no tag in them. A `<title>` and an `<xmp>` too, in the
+/// body as in the head, and `<plaintext>` to the end of the page. In SVG and
+/// MathML a `<script>`, a `<style>` and a `<title>` hold elements.
+const RAW_TEXT: &[&str] = &[
+    "script",
+    "style",
+    "textarea",
+    "template",
+    "title",
+    "xmp",
+    "iframe",
+    "noembed",
+    "noframes",
+    "plaintext",
+];
 
 pub(crate) struct Node {
     pub(crate) name: String,
@@ -166,6 +245,15 @@ pub(crate) struct Node {
     pub(crate) in_template: bool,
     pub(crate) attributes: Vec<ReadAttribute>,
     pub(crate) parent: Option<usize>,
+    /// Whether the element is in SVG or MathML, and not in HTML.
+    pub(crate) foreign: bool,
+    /// How many copies of the element the browser makes, past one it builds
+    /// as a node: a formatting element closed around a special element, as
+    /// `<b>` in `<b><p>1</b>`, is copied into it. See `crate::tree`.
+    pub(crate) copies: usize,
+    /// The element this one is a copy of, when the browser opened a
+    /// formatting element again: `<p><b id="x">a<p>b` has two.
+    pub(crate) copy_of: Option<usize>,
 }
 
 pub(crate) fn value<'a>(node: &'a Node, name: &str) -> Option<&'a ReadAttribute> {
@@ -179,7 +267,45 @@ pub(crate) fn non_empty<'a>(node: &'a Node, name: &str) -> Option<&'a Utf16> {
 pub(crate) fn has_class(node: &Node, test: impl Fn(&[u16]) -> bool) -> bool {
     value(node, "class")
         .and_then(|a| a.value.as_deref())
-        .is_some_and(|v| words(v).iter().any(|(_, t)| test(t)))
+        .is_some_and(|v| class_names(v).iter().any(|(_, _, t)| test(t)))
+}
+
+/// Whitespace as HTML splits a list of classes or tokens on: space, tab,
+/// line feed, form feed and carriage return. Not the vertical tab, which
+/// JavaScript's `\s` has: `class="a\u{b}lt-error-text"` is one class.
+pub(crate) fn is_ascii_whitespace(c: u16) -> bool {
+    matches!(c, 0x09 | 0x0A | 0x0C | 0x0D | 0x20)
+}
+
+/// The classes in a `class` value as the browser reads them: the references
+/// read first, then split on [`is_ascii_whitespace`], as `classList` has
+/// them. Each with where it starts and ends in the value as written, for a
+/// finding and a fix there. `class="lt-error&#45;text"` is `lt-error-text`,
+/// and `&#32;` splits two classes, where the check read them as written and
+/// reported a class that does not exist (blind tester, 2026-12-17).
+pub(crate) fn class_names(v: &[u16]) -> Vec<(usize, usize, Utf16)> {
+    let (read, starts) = if v
+        .iter()
+        .any(|&c| c == b'&' as u16 || c == b'\r' as u16 || c == 0)
+    {
+        decode_with_starts(v)
+    } else {
+        (v.to_vec(), (0..=v.len()).collect())
+    };
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < read.len() {
+        if is_ascii_whitespace(read[i]) {
+            i += 1;
+            continue;
+        }
+        let from = i;
+        while i < read.len() && !is_ascii_whitespace(read[i]) {
+            i += 1;
+        }
+        out.push((starts[from], starts[i], read[from..i].to_vec()));
+    }
+    out
 }
 
 /// Whether the node is the dialog of an `<lt-session-timeout>`: the first
@@ -202,13 +328,15 @@ fn session_description(nodes: &[Node], n: usize, describedby: &[u16], id: &[u16]
     const DESCRIPTION: &str = "lt-session-timeout__description";
     let built = |id: &[u16]| {
         non_empty(&nodes[n], "aria-labelledby").is_some_and(|by| {
-            words(by)
+            words(&decode(by))
                 .iter()
-                .any(|(_, title)| decode(id) == [decode(title), utf16("-description")].concat())
+                .any(|(_, title)| id == [*title, &utf16("-description")].concat())
         })
     };
     built(id)
-        || (!words(describedby).iter().any(|(_, other)| built(other))
+        || (!words(&decode(describedby))
+            .iter()
+            .any(|(_, other)| built(other))
             && !(n + 1..=nodes[n].last).any(|d| has_class(&nodes[d], |c| equals(c, DESCRIPTION))))
 }
 
@@ -222,51 +350,115 @@ pub(crate) fn within(nodes: &[Node], node: usize, test: impl Fn(&Node) -> bool) 
     ancestors(nodes, node).any(|i| test(&nodes[i]))
 }
 
-/// Whether the browser hides the node, itself or through an ancestor.
+/// What the node's `style` attribute says about whether it shows.
+pub(crate) fn inline_style(node: &Node) -> Inline {
+    value(node, "style")
+        .and_then(|a| a.value.as_deref())
+        .map(|v| crate::inline_style::read(&lossy(&decode(v))))
+        .unwrap_or_default()
+}
+
+/// Whether the browser hides the node, itself or through an ancestor: by
+/// `hidden`, as a closed `<dialog>`, a closed popover or the content of a
+/// closed `<details>`, each unless the element's own `style` gives it a
+/// `display` other than `none`, by `display: none` in a `style`, or by the
+/// nearest `visibility` in one. All the popovers are closed when a page
+/// loads. `hidden="until-found"` hides by `content-visibility`, which a
+/// `display` does not change.
 fn is_hidden(nodes: &[Node], node: usize) -> bool {
-    let name = nodes[node].name.as_str();
+    // The child of each element on the way up that the way came through: a
+    // closed <details> shows its first <summary>, and what is in it.
+    let mut child: Option<usize> = None;
     let mut n = Some(node);
+    let mut visibility_decided = false;
     while let Some(i) = n {
         let m = &nodes[i];
-        let hidden = value(m, "hidden").is_some()
-            || (m.name == "dialog" && value(m, "open").is_none())
-            || (m.name == "details"
-                && i != node
-                && value(m, "open").is_none()
-                && name != "summary");
+        let style = inline_style(m);
+        let summary = child.is_some_and(|c| {
+            nodes[c].name == "summary"
+                && !(i + 1..c).any(|k| nodes[k].parent == Some(i) && nodes[k].name == "summary")
+        });
+        let until_found = value(m, "hidden")
+            .and_then(|a| a.value.as_deref())
+            .is_some_and(|v| equals(&lowercase(&decode(v)), "until-found"));
+        // `hidden` hides with a presentational hint, which `revert` undoes,
+        // and a closed dialog or popover with the browser's own style sheet.
+        let by_the_hint = value(m, "hidden").is_some();
+        let by_the_browser = (m.name == "dialog" && value(m, "open").is_none())
+            || (value(m, "popover").is_some()
+                && !m.foreign
+                && !(m.name == "dialog" && value(m, "open").is_some()));
+        // A `display` from `var()` may or may not show it: hidden it stays.
+        let shown_anyway = style.display == Some(Display::Shown) && !until_found;
+        let hint_undone =
+            matches!(style.display, Some(Display::Shown | Display::Revert)) && !until_found;
+        let hidden = (by_the_hint && !hint_undone)
+            || (by_the_browser && !shown_anyway)
+            || style.display == Some(Display::None)
+            || (m.name == "details" && child.is_some() && value(m, "open").is_none() && !summary);
         if hidden {
             return true;
         }
+        if !visibility_decided {
+            match style.visibility {
+                Some(Visibility::Hidden) => return true,
+                Some(Visibility::Visible | Visibility::Unknown) => visibility_decided = true,
+                Some(Visibility::Inherited) | None => {}
+            }
+        }
+        child = Some(i);
         n = m.parent;
     }
     false
 }
 
-const ENTITIES: &[(&str, char)] = &[
-    ("amp", '&'),
-    ("lt", '<'),
-    ("gt", '>'),
-    ("quot", '"'),
-    ("apos", '\''),
-    ("nbsp", '\u{a0}'),
-    // The spaces with a name, which `trim()` takes away like `&nbsp;`.
-    ("nonbreakingspace", '\u{a0}'),
-    ("tab", '\t'),
-    ("newline", '\n'),
-    ("ensp", '\u{2002}'),
-    ("emsp", '\u{2003}'),
-    ("numsp", '\u{2007}'),
-    ("puncsp", '\u{2008}'),
-    ("thinsp", '\u{2009}'),
-    ("thinspace", '\u{2009}'),
-    ("hairsp", '\u{200a}'),
-    ("verythinspace", '\u{200a}'),
-    ("mediumspace", '\u{205f}'),
+/// What HTML reads a number from 128 to 159 as: the character windows-1252
+/// has there, where the code point itself is a control character. The five
+/// numbers windows-1252 leaves out (129, 141, 143, 144 and 157) are `None`
+/// and stay as they are.
+const WINDOWS_1252: [Option<char>; 32] = [
+    Some('\u{20ac}'),
+    None,
+    Some('\u{201a}'),
+    Some('\u{192}'),
+    Some('\u{201e}'),
+    Some('\u{2026}'),
+    Some('\u{2020}'),
+    Some('\u{2021}'),
+    Some('\u{2c6}'),
+    Some('\u{2030}'),
+    Some('\u{160}'),
+    Some('\u{2039}'),
+    Some('\u{152}'),
+    None,
+    Some('\u{17d}'),
+    None,
+    None,
+    Some('\u{2018}'),
+    Some('\u{2019}'),
+    Some('\u{201c}'),
+    Some('\u{201d}'),
+    Some('\u{2022}'),
+    Some('\u{2013}'),
+    Some('\u{2014}'),
+    Some('\u{2dc}'),
+    Some('\u{2122}'),
+    Some('\u{161}'),
+    Some('\u{203a}'),
+    Some('\u{153}'),
+    None,
+    Some('\u{17e}'),
+    Some('\u{178}'),
 ];
 
-/// A code point as UTF-16. A surrogate stays on its own, as
-/// `String.fromCodePoint` does.
+/// The character a numeric reference gives, as UTF-16: a number from 128 to
+/// 159 through [`WINDOWS_1252`], and any other as the code point. A surrogate
+/// stays on its own, as `String.fromCodePoint` does.
 fn push_code_point(out: &mut Utf16, kode: u32) {
+    let kode = match kode {
+        0x80..=0x9F => WINDOWS_1252[(kode - 0x80) as usize].map_or(kode, u32::from),
+        _ => kode,
+    };
     if kode >= 0x10000 {
         let k = kode - 0x10000;
         out.push(0xD800 + (k >> 10) as u16);
@@ -276,88 +468,180 @@ fn push_code_point(out: &mut Utf16, kode: u32) {
     }
 }
 
-/// The number in an entity, or `None` when it is not a character.
+/// The number in a reference. One that is no character, 0, a surrogate or
+/// above U+10FFFF, is U+FFFD, as HTML reads it.
 fn parse_code(digits: &[u16], radix: u32) -> Option<u32> {
     let mut v: u64 = 0;
     for &c in digits {
         v = v * radix as u64 + (c as u8 as char).to_digit(radix)? as u64;
-        if v > 0x10FFFF {
-            return None;
-        }
+        // Above the last code point it stays there, however many digits follow.
+        v = v.min(0x11_0000);
     }
-    (v > 0).then_some(v as u32)
+    Some(match v {
+        0 | 0xD800..=0xDFFF | 0x11_0000.. => 0xFFFD,
+        _ => v as u32,
+    })
 }
 
-/// An attribute value as the browser reads it, with the entities decoded:
-/// `/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi`.
-pub(crate) fn decode(t: &[u16]) -> Utf16 {
+/// The characters a named reference gives, by its name as written, with the
+/// `;` when it has one. Names are read case-sensitively: `&nbsp;` is a space
+/// and `&NBSP;` is text.
+fn entity(name: &[u16]) -> Option<&'static str> {
+    use crate::entities::{STARTS, TABLE};
+    // The name and the characters of entry `k`, which runs to the start of
+    // the next one.
+    let entry = |k: usize| {
+        let end = STARTS.get(k + 1).map_or(TABLE.len(), |&s| s as usize);
+        TABLE[STARTS[k] as usize..end]
+            .split_once('\0')
+            .unwrap_or_default()
+    };
+    let (mut low, mut high) = (0, STARTS.len());
+    while low < high {
+        let middle = (low + high) / 2;
+        let (written, chars_) = entry(middle);
+        match written.bytes().map(u16::from).cmp(name.iter().copied()) {
+            std::cmp::Ordering::Less => low = middle + 1,
+            std::cmp::Ordering::Greater => high = middle,
+            std::cmp::Ordering::Equal => return Some(chars_),
+        }
+    }
+    None
+}
+
+/// The longest named reference at `from`, just after the `&`: its length,
+/// with the `;` when it has one, and the characters. HTML takes the longest
+/// name in its list, so `&notin;` is `∉` and `&notit;` is `¬it;`.
+fn named(t: &[u16], from: usize) -> Option<(usize, &'static str)> {
+    let mut end = from;
+    while end < t.len() && end - from < crate::entities::LONGEST && is_alphanumeric(t[end]) {
+        end += 1;
+    }
+    if t.get(end) == Some(&(b';' as u16)) && end - from < crate::entities::LONGEST {
+        if let Some(chars_) = entity(&t[from..=end]) {
+            return Some((end + 1 - from, chars_));
+        }
+    }
+    // Without a `;`, only the old names in the list match, which are all
+    // shorter than what follows them here.
+    (from + 1..=end)
+        .rev()
+        .find_map(|to| entity(&t[from..to]).map(|chars_| (to - from, chars_)))
+}
+
+fn is_alphanumeric(c: u16) -> bool {
+    is_ascii_letter(c) || is_digit(c)
+}
+
+/// What a text or an attribute value is in the document: the character
+/// references read, a line break as `\n`, and a NUL as HTML has it. The
+/// rules are those of the HTML standard's tokenizer, which Chromium follows:
+/// - `&#…` and `&#x…` with digits are read with or without a `;`.
+/// - A name is the longest in the list. Without a `;` it is read too, except
+///   in an attribute when a letter, a digit or `=` follows: `href="?a=1&not=2"`
+///   keeps its `&not`.
+/// - Anything else after `&` is text.
+/// - `\r\n` and `\r` are `\n`, as the browser reads every page.
+/// - A NUL is U+FFFD in an attribute, and nothing in a text.
+///
+/// `starts` gets, for every unit of the result, where in `t` what gave it
+/// begins, and last the length of `t`.
+fn read(t: &[u16], attribute: bool, mut starts: Option<&mut Vec<usize>>) -> Utf16 {
     let mut out = Vec::with_capacity(t.len());
     let mut i = 0;
     while i < t.len() {
-        if t[i] != b'&' as u16 {
-            out.push(t[i]);
+        let from = i;
+        let mut push = |out: &mut Utf16, units: &[u16]| {
+            out.extend_from_slice(units);
+            if let Some(starts) = starts.as_deref_mut() {
+                starts.extend(std::iter::repeat_n(from, units.len()));
+            }
+        };
+        let c = t[i];
+        if c == b'\r' as u16 {
+            i += 1;
+            if t.get(i) == Some(&(b'\n' as u16)) {
+                continue;
+            }
+            push(&mut out, &[b'\n' as u16]);
+            continue;
+        }
+        if c == 0 {
+            i += 1;
+            if attribute {
+                push(&mut out, &[0xFFFD]);
+            }
+            continue;
+        }
+        if c != b'&' as u16 {
+            push(&mut out, &[c]);
             i += 1;
             continue;
         }
-        let run = |from: usize, test: fn(u16) -> bool| {
+        let digits = |from: usize, radix: u32| {
             let mut j = from;
-            while j < t.len() && test(t[j]) {
+            while j < t.len() && t[j] < 0x80 && (t[j] as u8 as char).is_digit(radix) {
                 j += 1;
             }
-            j
+            (j > from).then_some(j)
         };
-        let is_hex = |c: u16| c < 0x80 && (c as u8).is_ascii_hexdigit();
-        let semicolon = |j: usize| t.get(j) == Some(&(b';' as u16));
-        let mut hit: Option<(usize, Option<Utf16>)> = None;
-        if starts_at(t, i + 1, "#")
+        let hex = starts_at(t, i + 1, "#")
             && t.get(i + 2)
-                .is_some_and(|&c| c == b'x' as u16 || c == b'X' as u16)
-        {
-            let j = run(i + 3, is_hex);
-            if j > i + 3 && semicolon(j) {
-                let mut chars_ = Vec::new();
-                if let Some(k) = parse_code(&t[i + 3..j], 16) {
-                    push_code_point(&mut chars_, k);
-                }
-                hit = Some((j + 1, (!chars_.is_empty()).then_some(chars_)));
+                .is_some_and(|&c| c == b'x' as u16 || c == b'X' as u16);
+        let number = if hex {
+            digits(i + 3, 16).map(|j| (i + 3, j, 16))
+        } else if starts_at(t, i + 1, "#") {
+            digits(i + 2, 10).map(|j| (i + 2, j, 10))
+        } else {
+            None
+        };
+        if let Some((start, end, radix)) = number {
+            let mut chars_ = Vec::new();
+            if let Some(k) = parse_code(&t[start..end], radix) {
+                push_code_point(&mut chars_, k);
+            }
+            push(&mut out, &chars_);
+            i = end + usize::from(t.get(end) == Some(&(b';' as u16)));
+            continue;
+        }
+        if let Some((length, chars_)) = named(t, i + 1) {
+            let semicolon = t[i + length] == b';' as u16;
+            let next = t.get(i + 1 + length).copied();
+            let kept = attribute
+                && !semicolon
+                && next.is_some_and(|c| c == b'=' as u16 || is_alphanumeric(c));
+            if !kept {
+                push(&mut out, &utf16(chars_));
+                i += 1 + length;
+                continue;
             }
         }
-        if hit.is_none() && starts_at(t, i + 1, "#") {
-            let j = run(i + 2, is_digit);
-            if j > i + 2 && semicolon(j) {
-                let mut chars_ = Vec::new();
-                if let Some(k) = parse_code(&t[i + 2..j], 10) {
-                    push_code_point(&mut chars_, k);
-                }
-                hit = Some((j + 1, (!chars_.is_empty()).then_some(chars_)));
-            }
-        }
-        if hit.is_none() {
-            let j = run(i + 1, is_ascii_letter);
-            if j > i + 1 && semicolon(j) {
-                let name = lowercase(&t[i + 1..j]);
-                let chars_ = ENTITIES
-                    .iter()
-                    .find(|(n, _)| equals(&name, n))
-                    .map(|(_, c)| utf16(&c.to_string()));
-                hit = Some((j + 1, chars_));
-            }
-        }
-        match hit {
-            Some((end, chars_)) => {
-                match chars_ {
-                    Some(chars_) => out.extend(chars_),
-                    None => out.extend_from_slice(&t[i..end]),
-                }
-                i = end;
-            }
-            None => {
-                out.push(t[i]);
-                i += 1;
-            }
-        }
+        push(&mut out, &[c]);
+        i += 1;
+    }
+    if let Some(starts) = starts {
+        starts.push(t.len());
     }
     out
+}
+
+/// An attribute value as the browser reads it. See [`read`].
+pub(crate) fn decode(t: &[u16]) -> Utf16 {
+    read(t, true, None)
+}
+
+/// A text as the browser reads it. See [`read`].
+pub(crate) fn decode_text(t: &[u16]) -> Utf16 {
+    read(t, false, None)
+}
+
+/// An attribute value as the browser reads it, and where in `t` each unit
+/// of it begins, with the length of `t` last. A list of ids is split after
+/// it is read, since `&#9;` ends an id as a tab does.
+pub(crate) fn decode_with_starts(t: &[u16]) -> (Utf16, Vec<usize>) {
+    let mut starts = Vec::with_capacity(t.len() + 1);
+    let out = read(t, true, Some(&mut starts));
+    (out, starts)
 }
 
 /// `decodeURIComponent`, or `None` where it throws `URIError`.
@@ -434,7 +718,14 @@ pub(crate) fn tag_at(t: &[u16], i: usize) -> Option<(bool, usize, usize)> {
 
 /// The page as it is read as a whole page, with the same length.
 pub fn page_source(text: &[u16]) -> Utf16 {
-    hidden(text, true)
+    hidden(text, true, false)
+}
+
+/// [`page_source`] for a text read as `reading`: a compiler closes
+/// `<iframe />` and `<textarea />` with the slash, and the rest of the text
+/// is not in them.
+pub(crate) fn page_source_for(text: &[u16], reading: Reading) -> Utf16 {
+    hidden(text, true, reading.compiled())
 }
 
 /// Like [`page_source`], but with the comments untouched. This is what
@@ -442,21 +733,36 @@ pub fn page_source(text: &[u16]) -> Utf16 {
 /// `<textarea>`, a `<template>` or an attribute value is text, and
 /// suppresses nothing.
 pub fn page_source_with_comments(text: &[u16]) -> Utf16 {
-    hidden(text, false)
+    hidden(text, false, false)
 }
 
 /// The text with what is not part of the page blanked out, and the comments
 /// too when `comments` is true.
-fn hidden(text: &[u16], comments: bool) -> Utf16 {
+fn hidden(text: &[u16], comments: bool, compiled: bool) -> Utf16 {
     let mut ends = TagEnds::default();
     let mut ranges: Vec<(usize, usize)> = Vec::new();
+    // The elements open in SVG and MathML, and those in HTML in them: the
+    // name, whether a CDATA section in it is text (see `cdata_is_text`),
+    // whether it is in HTML, and whether HTML can be written in it. Empty
+    // in HTML.
+    let mut foreign: Vec<(String, bool, bool, bool)> = Vec::new();
     let mut i = 0;
     while i < text.len() {
         let Some(lt) = find_unit(text, i, LT) else {
             break;
         };
-        if starts_at(text, lt, "<!--") {
-            let (_, end) = comment_end(text, lt);
+        // In SVG and MathML `<![CDATA[x]]>` is the text "x", and the rest of
+        // the page knows no CDATA: the brackets are blanked, and a `<` in it
+        // too, so nothing reads a tag there.
+        if foreign.last().is_some_and(|&(_, text, _, _)| text) && starts_at(text, lt, "<![CDATA[") {
+            let end = find_at(text, lt + 9, "]]>").unwrap_or(text.len());
+            ranges.push((lt, lt + 9));
+            ranges.push((end, (end + 3).min(text.len())));
+            ranges.extend((lt + 9..end).filter(|&k| text[k] == LT).map(|k| (k, k + 1)));
+            i = (end + 3).min(text.len());
+            continue;
+        }
+        if let Some(end) = comment_at(text, lt) {
             if comments {
                 ranges.push((lt, end));
             }
@@ -471,19 +777,62 @@ fn hidden(text: &[u16], comments: bool) -> Utf16 {
             break;
         };
         i = end + 1;
+        let name = lossy(&lowercase(&text[name_start..name_end]));
         if closer {
+            match foreign.iter().rposition(|(open, _, _, _)| *open == name) {
+                Some(at) => foreign.truncate(at),
+                // The end tag of an element outside SVG and MathML, as
+                // `</button>` round an `<svg>` never closed, closes them.
+                None => foreign.clear(),
+            }
             continue;
         }
-        for a in read_attributes(&text[name_end..end], name_end) {
+        let attributes = read_attributes(&text[name_end..end], name_end);
+        for a in &attributes {
             if let Some(v) = &a.value {
                 if v.contains(&LT) {
                     ranges.push((a.value_start, a.value_start + v.len()));
                 }
             }
         }
-        let name = lossy(&lowercase(&text[name_start..name_end]));
-        if RAW_TEXT.contains(&name.as_str()) {
-            let close = raw_close(text, end + 1, &name).unwrap_or(text.len());
+        // In SVG or MathML, unless the element there lets HTML in. A tag
+        // like `<p>` or `<div>` ends SVG and MathML, and is HTML.
+        let mut in_foreign = foreign.last().is_some_and(|(open, _, html, lets_html)| {
+            !html && !lets_html && !(open == "annotation-xml" && name == "svg")
+        });
+        if in_foreign && crate::tree::breaks_out(&name, &attributes) {
+            while foreign
+                .last()
+                .is_some_and(|&(_, _, html, lets_html)| !html && !lets_html)
+            {
+                foreign.pop();
+            }
+            in_foreign = false;
+        }
+        let html = !in_foreign && name != "svg" && name != "math";
+        if (!html || !foreign.is_empty()) && !self_closing(&text[name_end..end]) {
+            let inside = foreign.last().is_none_or(|&(_, text, _, _)| text);
+            let encoding = attributes
+                .iter()
+                .find(|a| equals(&a.name, "encoding"))
+                .and_then(|a| a.value.as_deref())
+                .map(|v| lossy(&lowercase(v)))
+                .unwrap_or_default();
+            let lets_html = !html && integration_point(&name, &encoding);
+            let cdata_text = !html && ((name == "svg" || name == "math") || (inside && !lets_html));
+            foreign.push((name.clone(), cdata_text, html, lets_html));
+        }
+        if html
+            && RAW_TEXT.contains(&name.as_str())
+            && !(compiled && text[name_end..end].last() == Some(&SLASH))
+        {
+            let close = match name.as_str() {
+                "template" => template_close(text, end + 1),
+                "script" => script_close(text, end + 1),
+                "plaintext" => None,
+                _ => raw_close(text, end + 1, &name),
+            }
+            .unwrap_or(text.len());
             ranges.push((end + 1, close));
             i = close;
         }
@@ -496,21 +845,127 @@ fn hidden(text: &[u16], comments: bool) -> Utf16 {
     out
 }
 
-/// `</name\s*>` from `from`.
+/// Whether an element in SVG or MathML lets HTML in, which the HTML standard
+/// calls an integration point: in it a CDATA section is a comment again, as
+/// in HTML. Chromium reads `<svg><text><![CDATA[Save]]></text></svg>` as
+/// "Save", and the same in `<title>` as nothing.
+pub(crate) fn integration_point(name: &str, encoding: &str) -> bool {
+    matches!(
+        name,
+        "title" | "desc" | "foreignobject" | "mi" | "mo" | "mn" | "ms" | "mtext"
+    ) || (name == "annotation-xml"
+        && (encoding == "text/html" || encoding == "application/xhtml+xml"))
+}
+
+/// Where the content of a `<template>` that begins at `from` ends: at the
+/// `</template>` that closes it, past those of the templates in it. With the
+/// first one, the rest of a template in a template was read as part of the
+/// page, and its ids as ids there.
+fn template_close(t: &[u16], from: usize) -> Option<usize> {
+    let mut depth = 0usize;
+    let mut i = from;
+    while let Some(lt) = find_unit(t, i, LT) {
+        if let Some(end) = comment_at(t, lt) {
+            i = end;
+            continue;
+        }
+        i = lt + 1;
+        let Some((closer, name_start, name_end)) = tag_at(t, lt) else {
+            continue;
+        };
+        if !equals(&lowercase(&t[name_start..name_end]), "template") {
+            continue;
+        }
+        if !closer {
+            depth += 1;
+        } else if depth == 0 {
+            return Some(lt);
+        } else {
+            depth -= 1;
+        }
+    }
+    None
+}
+
+/// Where a script that begins at `from` ends: at the first `</script`
+/// followed by whitespace, `/` or `>`, as the HTML tokenizer reads it, with
+/// one exception. After `<!--`, a `<script>` up to the next `-->` is escaped
+/// twice, and the `</script>` that closes it does not end the script:
+/// `<script><!-- <script> </script> --></script>` is one script (13.2.5.15
+/// to 13.2.5.31). The check ended it at the first, and read the rest as
+/// markup.
+fn script_close(t: &[u16], from: usize) -> Option<usize> {
+    const DASH: u16 = b'-' as u16;
+    let script_at = |at: usize| {
+        starts_at_ci(t, at, "script")
+            && t.get(at + 6)
+                .is_some_and(|&c| is_ascii_whitespace(c) || c == SLASH || c == GT)
+    };
+    let mut escaped = false;
+    let mut twice = false;
+    let mut dashes = 0;
+    let mut i = from;
+    while i < t.len() {
+        let c = t[i];
+        if !escaped {
+            if c == LT && t.get(i + 1) == Some(&SLASH) && script_at(i + 2) {
+                return Some(i);
+            }
+            if starts_at(t, i, "<!--") {
+                escaped = true;
+                dashes = 2;
+                i += 4;
+                continue;
+            }
+            i += 1;
+            continue;
+        }
+        if c == DASH {
+            dashes += 1;
+        } else if c == GT && dashes >= 2 {
+            escaped = false;
+            twice = false;
+            dashes = 0;
+        } else if c == LT {
+            dashes = 0;
+            if t.get(i + 1) == Some(&SLASH) && script_at(i + 2) {
+                if !twice {
+                    return Some(i);
+                }
+                twice = false;
+                i += 8;
+                continue;
+            }
+            if !twice && script_at(i + 1) {
+                twice = true;
+                i += 7;
+                continue;
+            }
+        } else {
+            dashes = 0;
+        }
+        i += 1;
+    }
+    None
+}
+
+/// Where the end tag of a raw text or RCDATA element begins, from `from`:
+/// `</name` in any case, followed by a blank, `/` or `>`, as the tokenizer
+/// reads an end tag there (13.2.5.11). It can have attributes: the check
+/// read only `</name\s*>`, and `</title x>` left the rest of the page in
+/// the title.
 fn raw_close(t: &[u16], from: usize, name: &str) -> Option<usize> {
     (from..t.len()).find(|&i| {
-        t[i] == LT && starts_at(t, i + 1, "/") && starts_at_ci(t, i + 2, name) && {
-            let mut j = i + 2 + name.len();
-            while j < t.len() && is_space(t[j]) {
-                j += 1;
-            }
-            t.get(j) == Some(&GT)
-        }
+        t[i] == LT
+            && starts_at(t, i + 1, "/")
+            && starts_at_ci(t, i + 2, name)
+            && t.get(i + 2 + name.len())
+                .is_some_and(|&c| is_ascii_whitespace(c) || c == SLASH || c == GT)
     })
 }
 
 /// Whether the tag ends with `/>`: `/(^|[\s"'])\/$/`.
-fn self_closing(b: &[u16]) -> bool {
+pub(crate) fn self_closing(b: &[u16]) -> bool {
     b.last() == Some(&SLASH)
         && (b.len() == 1 || {
             let c = b[b.len() - 2];
@@ -540,6 +995,11 @@ pub(crate) fn tree(source: &[u16], reading: Reading) -> Vec<Node> {
     walk(source, reading).0
 }
 
+/// The elements as the tags are written, see [`crate::tree::walk_as_written`].
+pub(crate) fn tree_as_written(source: &[u16], reading: Reading) -> Vec<Node> {
+    crate::tree::walk_as_written(source, reading).0
+}
+
 /// What the page holds, in document order: an element by its index in the
 /// list of nodes, or the text between two tags.
 pub(crate) enum Item {
@@ -551,109 +1011,7 @@ pub(crate) enum Item {
     },
 }
 
-/// The elements as [`tree`] reads them, and the text between them. The one
-/// reading of a page's structure in the core: the checks use the elements,
-/// and the accessibility tree the text as well.
-pub(crate) fn walk(source: &[u16], reading: Reading) -> (Vec<Node>, Vec<Item>) {
-    let mut nodes: Vec<Node> = Vec::new();
-    let mut items: Vec<Item> = Vec::new();
-    let mut stack: Vec<usize> = Vec::new();
-    let mut text_start = 0;
-    let mut ends = TagEnds::default();
-    let mut in_foreign: Vec<bool> = Vec::new();
-    let mut i = 0;
-    while i < source.len() {
-        let Some((closer, name_start, name_end)) = tag_at(source, i) else {
-            i += 1;
-            continue;
-        };
-        let Some(end) = ends.at(source, name_end) else {
-            break;
-        };
-        if i > text_start {
-            items.push(Item::Text {
-                parent: stack.last().copied(),
-                start: text_start,
-                end: i,
-            });
-        }
-        let lt = i;
-        text_start = end + 1;
-        i = end + 1;
-        let name = name_of(&source[name_start..name_end], reading);
-        if closer {
-            // The closing tag closes the nearest open element of its name,
-            // and every element opened in it that is still open.
-            if let Some(at) = stack.iter().rposition(|&n| nodes[n].name == name) {
-                let last = nodes.len() - 1;
-                for (k, &open) in stack[at..].iter().enumerate() {
-                    nodes[open].last = last;
-                    nodes[open].close = lt;
-                    nodes[open].after = if k == 0 { end + 1 } else { lt };
-                }
-                stack.truncate(at);
-            }
-            continue;
-        }
-        let b = &source[name_end..end];
-        // A compiler closes every tag with a slash, also right after an
-        // attribute: `<button {...props}/>`.
-        let self_closes = self_closing(b) || (reading.compiled() && b.last() == Some(&SLASH));
-        // In SVG or MathML: the element, or one it is in. Kept for each
-        // node, since looking through the open elements for each was the
-        // square of how deep they nest.
-        let foreign =
-            name == "svg" || name == "math" || stack.last().is_some_and(|&p| in_foreign[p]);
-        let mut attributes =
-            read_attributes(if self_closes { &b[..b.len() - 1] } else { b }, name_end);
-        if reading == Reading::Jsx {
-            for a in &mut attributes {
-                if equals(&a.name, "htmlfor") {
-                    a.name = utf16("for");
-                }
-            }
-        }
-        nodes.push(Node {
-            name_start,
-            name_end: name_start + (name_end - name_start),
-            end,
-            last: nodes.len(),
-            close: source.len(),
-            after: source.len(),
-            in_template: stack
-                .last()
-                .is_some_and(|&p| nodes[p].in_template || nodes[p].name == "template"),
-            attributes,
-            parent: stack.last().copied(),
-            name,
-        });
-        let index = nodes.len() - 1;
-        in_foreign.push(foreign);
-        items.push(Item::Element(index));
-        if !VOID.contains(&nodes[index].name.as_str())
-            // A browser closes a tag with a slash only in SVG and MathML.
-            && !(self_closes && (foreign || reading.compiled()))
-        {
-            stack.push(index);
-        } else {
-            // Nothing in it: its content ends where it does.
-            nodes[index].close = end + 1;
-            nodes[index].after = end + 1;
-        }
-    }
-    // What is still open holds everything after it.
-    for &open in &stack {
-        nodes[open].last = nodes.len() - 1;
-    }
-    if source.len() > text_start {
-        items.push(Item::Text {
-            parent: stack.last().copied(),
-            start: text_start,
-            end: source.len(),
-        });
-    }
-    (nodes, items)
-}
+pub(crate) use crate::tree::walk;
 
 fn findings(
     rule: &'static str,
@@ -749,16 +1107,45 @@ fn may_be_hidden(nodes: &[Node], node: usize) -> bool {
                     || (name != "style" && name.contains("style"))
             })
             || has_class(n, |c| HIDING.iter().any(|h| equals(c, h)))
-            || value(n, "style")
-                .and_then(|a| a.value.as_deref())
-                .is_some_and(|v| {
-                    let compact: Utf16 =
-                        lowercase(v).into_iter().filter(|&c| !is_space(c)).collect();
-                    ["display:none", "visibility:hidden"]
-                        .iter()
-                        .any(|h| contains_str(&compact, h))
-                })
+            || {
+                let style = inline_style(n);
+                matches!(style.display, Some(Display::None | Display::Unknown))
+                    || matches!(
+                        style.visibility,
+                        Some(Visibility::Hidden | Visibility::Unknown)
+                    )
+            }
     })
+}
+
+/// Whether the node is in a live region, which the screen reader announces
+/// as it changes: WAI-ARIA 1.2, `aria-live`, "the politeness level is the
+/// value of the nearest ancestor that sets the aria-live attribute", with
+/// the implicit value of a role (alert assertive; log and status polite;
+/// marquee and timer off). Documented: www.w3.org/TR/wai-aria-1.2/#aria-live,
+/// read 2026-12-29. On the element itself as Chromium's accessibility tree
+/// has it (148, seen 2026-12-18): `aria-live` when it has a value, which is
+/// live unless it is "off", in any case, and overrides the role; otherwise
+/// the first role it knows, in any case, as `role="Alert"` and
+/// `role="status note"`, or an `<output>`, which is a status.
+fn in_live_region(nodes: &[Node], n: usize) -> bool {
+    for i in ancestors(nodes, n) {
+        let node = &nodes[i];
+        let aria_live = value(node, "aria-live")
+            .and_then(|a| a.value.as_deref())
+            .map(|v| lossy(&lowercase(&decode(v))).trim().to_string())
+            .filter(|v| !v.is_empty());
+        if let Some(v) = aria_live {
+            return v != "off";
+        }
+        match role_of(node).as_deref() {
+            Some("status" | "alert" | "log") => return true,
+            Some("marquee" | "timer") => return false,
+            None if node.name == "output" && !node.foreign => return true,
+            _ => {}
+        }
+    }
+    false
 }
 
 /// Whether the field says it is required, or cannot be filled in, or may:
@@ -768,6 +1155,25 @@ fn says_required(node: &Node) -> bool {
         || ["required", "aria-required", "disabled", "readonly"]
             .iter()
             .any(|name| attribute(&node.attributes, name).is_some())
+}
+
+/// Whether ASP.NET's validation requires the field: `asp-for` writes
+/// `data-val="true"` and `data-val-required` for a property with
+/// `[Required]`, and not `required`, and the script that reads them stops
+/// the form. Only beside `data-val="true"`, as the script reads them, and
+/// not on a checkbox, which its adapter for "required" leaves out: ASP.NET
+/// writes `data-val-required` for every `bool`. A screen reader is still
+/// not told that the field is required, so the marker is reported, with
+/// what to write beside `asp-for` (the owner, 2026-12-29).
+fn validation_requires(node: &Node) -> bool {
+    let checkbox = value(node, "type")
+        .and_then(|a| a.value.as_deref())
+        .is_some_and(|t| equals(&lowercase(trimmed(&decode(t))), "checkbox"));
+    !checkbox
+        && value(node, "data-val")
+            .and_then(|a| a.value.as_deref())
+            .is_some_and(|v| equals(&decode(v), "true"))
+        && value(node, "data-val-required").is_some()
 }
 
 /// `marker-without-required`: the label marks the field as required, and the
@@ -823,6 +1229,19 @@ fn marker_without_required(
     } else {
         ""
     };
+    if validation_requires(field) {
+        return Some(findings(
+            "marker-without-required",
+            marker.start,
+            marker.value_end,
+            Severity::Info,
+            LABEL_LINK,
+            format!(
+                "The label marks the field as required, and only ASP.NET's validation script requires <{}>, through data-val-required: neither the browser nor a screen reader knows that the field must be filled in. Write required on the field beside asp-for, or aria-required=\"true\" when the browser is not to stop the form before the script does; asp-for keeps an attribute written on the tag. If the field is optional, take data-required off the label.{empty}",
+                field.name
+            ),
+        ));
+    }
     Some(findings(
         "marker-without-required",
         marker.start,
@@ -905,12 +1324,31 @@ fn legend_without_required(nodes: &[Node], n: usize, radios: &HashSet<Utf16>) ->
     ))
 }
 
+/// The attribute values of `nodes`, read from a page as [`page_source`]
+/// gives it, as `original`, the text it was made from, has them.
+/// `page_source` blanks a value with a `<`, so the vocabulary check sees no
+/// tag in it, and `id="a<b"` and `id="c<d"` were then the same id, and
+/// `for="a<b"` found no field.
+pub(crate) fn values_from(nodes: &mut [Node], original: &[u16]) {
+    for node in nodes {
+        for a in &mut node.attributes {
+            if let Some(v) = &mut a.value {
+                *v = original[a.value_start..a.value_start + v.len()].to_vec();
+            }
+        }
+    }
+}
+
 /// All findings about the wiring on the page, in the order they appear.
 ///
-/// `page` is the page as [`page_source`] reads it. `diagnose_page` already
-/// has it, and does not make it again for every call.
-pub fn check_references(page: &[u16]) -> Vec<Finding> {
-    let (nodes, items) = walk(page, Reading::Page);
+/// `page` is the page as [`page_source`] reads it, and `original` the text it
+/// was made from. `diagnose_page` already has both, and does not make them
+/// again for every call. The elements are read from `page`, and their
+/// attribute values from `original`, see [`values_from`].
+pub fn check_references(page: &[u16], original: &[u16], vocabulary: &Vocabulary) -> Vec<Finding> {
+    let ours: Vec<String> = vocabulary.elements.iter().map(|e| e.tag.clone()).collect();
+    let (mut nodes, items) = crate::tree::walk_page(page, original);
+    values_from(&mut nodes, original);
     let mut out = Vec::new();
     let mut ids: HashMap<Utf16, usize> = HashMap::new();
     // The ids a field names in aria-describedby. Only a field: a help text a
@@ -918,6 +1356,10 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
     let mut described_by: HashSet<Utf16> = HashSet::new();
     // The fields that can be invalid, by each id in their aria-describedby.
     let mut invalid_by: HashMap<Utf16, Vec<usize>> = HashMap::new();
+    // The ids an invalid field names in aria-errormessage, which wires an
+    // error text as aria-describedby does: Chromium relates the two while
+    // aria-invalid is true, and not otherwise.
+    let mut error_message: HashSet<Utf16> = HashSet::new();
     // The names of the radio buttons where one is required.
     let radios: HashSet<Utf16> = nodes
         .iter()
@@ -933,17 +1375,38 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
     // What on the page points at each id, in the order of POINTERS.
     let mut pointed: HashMap<Utf16, [bool; 5]> = HashMap::new();
     // The ids that stand on more than one element: where the value starts,
-    // and the id as written.
-    let mut doubles: Vec<(usize, Utf16)> = Vec::new();
+    // the id as written, and the element when the second is a copy the
+    // browser makes of it.
+    let mut doubles: Vec<(usize, Utf16, Option<&str>)> = Vec::new();
     // Whether an element has text of its own or in its children.
     let mut has_text = vec![false; nodes.len()];
     for item in &items {
         if let Item::Text { parent, start, end } = *item {
-            // Read as the browser reads it: `&nbsp;` is a space, as
-            // `textContent.trim()` in <lt-field> sees it.
-            let blank = decode(&page[start..end])
-                .iter()
-                .all(|&c| char::from_u32(u32::from(c)).is_some_and(char::is_whitespace));
+            // Read as the browser reads it: `&nbsp;` is a space, and blank
+            // is what `textContent.trim()` in <lt-field> takes away. The
+            // text of the elements in `RAW_TEXT` is part of `textContent`,
+            // and `page_source` blanks it: it is read from the original,
+            // where only the references in a text area and a title are read.
+            // A template's content is not, and stays blank.
+            // Only in HTML: in SVG a <title> or a <script> holds markup,
+            // and the page has its text.
+            let raw = parent
+                .filter(|&p| !nodes[p].foreign)
+                .map(|p| nodes[p].name.as_str());
+            let text = match raw {
+                Some(
+                    "script" | "style" | "xmp" | "iframe" | "noembed" | "noframes" | "plaintext",
+                ) => original[start..end].to_vec(),
+                // A NUL is U+FFFD there, where a text drops it.
+                Some("textarea" | "title") => decode_text(
+                    &original[start..end]
+                        .iter()
+                        .map(|&c| if c == 0 { 0xFFFD } else { c })
+                        .collect::<Utf16>(),
+                ),
+                _ => decode_text(&page[start..end]),
+            };
+            let blank = text.iter().all(|&c| is_space(c));
             if !blank {
                 let mut at = parent;
                 while let Some(p) = at {
@@ -958,13 +1421,16 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
     }
 
     for (n, node) in nodes.iter().enumerate() {
-        if let Some(id) = value(node, "id").filter(|a| a.non_empty_value().is_some()) {
-            let v = id.value.as_ref().unwrap();
+        if let Some((id, v)) = value(node, "id").and_then(|a| a.non_empty_value().map(|v| (a, v))) {
             let decoded = decode(v);
+            let copy = (node.copy_of.is_some() || node.copies > 0).then_some(node.name.as_str());
             if let std::collections::hash_map::Entry::Vacant(ledig) = ids.entry(decoded) {
                 ledig.insert(n);
             } else {
-                doubles.push((id.value_start, v.clone()));
+                doubles.push((id.value_start, v.clone(), copy));
+            }
+            for _ in 0..node.copies {
+                doubles.push((id.value_start, v.clone(), copy));
             }
         }
         for (kind, name) in POINTERS.iter().enumerate().take(4) {
@@ -979,6 +1445,11 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                         }
                     }
                 }
+            }
+        }
+        if is_field(node) && may_be_invalid(node) {
+            if let Some(v) = value(node, "aria-errormessage").and_then(|a| a.value.as_deref()) {
+                error_message.extend(words(&decode(v)).into_iter().map(|(_, id)| id.to_vec()));
             }
         }
         // What <lt-field> adds to aria-describedby on its control.
@@ -999,7 +1470,7 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
         }
     }
 
-    for (start, v) in doubles {
+    for (start, v, copy) in doubles {
         let id = lossy(&v);
         let by = pointed.get(&decode(&v)).copied().unwrap_or_default();
         let names: Vec<String> = POINTERS
@@ -1031,26 +1502,67 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
             start + v.len(),
             Severity::Error,
             link,
-            format!(
-                "id=\"{id}\" appears more than once on the page. {middle} Every id must be unique."
-            ),
+            match copy {
+                // Closed in the wrong place, a formatting element is copied
+                // where the elements around it open again, with its id.
+                Some(name) => format!(
+                    "id=\"{id}\" appears more than once on the page: <{name}> is not closed in the element it was opened in, and the browser makes a copy of it, with the id, in the next one. {middle} Close <{name}> before the element it is in closes, or take the id off it."
+                ),
+                None => format!(
+                    "id=\"{id}\" appears more than once on the page. {middle} Every id must be unique."
+                ),
+            },
         ));
     }
 
+    // HTML, "find a potential indicated element": a fragment goes to the
+    // element with that id, or else to an `<a>` with that `name`.
+    let anchors: HashSet<Utf16> = nodes
+        .iter()
+        .filter(|m| m.name == "a" && !m.foreign)
+        .filter_map(|m| non_empty(m, "name").map(|v| decode(v)))
+        .collect();
+    // An id as the page has it, when the node is the first element with it:
+    // the one `getElementById` and every reference reach. A text that is the
+    // second with its id is wired to nothing, though its id is in
+    // aria-describedby.
+    let first_id = |node: &Node| {
+        non_empty(node, "id")
+            .map(|id| decode(id))
+            .filter(|id| ids.get(id).is_some_and(|&f| std::ptr::eq(&nodes[f], node)))
+    };
     for (n, node) in nodes.iter().enumerate() {
+        // HTML: a label with `for` labels the element with that id, and with
+        // `for=""` none, not even a field inside it. Chromium gave such a
+        // field no labels (2026-12-29).
+        if let Some(a) = value(node, "for")
+            .filter(|a| node.name == "label" && !node.foreign && a.non_empty_value().is_none())
+        {
+            out.push(findings(
+                "for-points-nowhere",
+                a.start,
+                a.end,
+                Severity::Error,
+                LINK,
+                "for on the <label> is empty, so it labels nothing, not even a field inside it. Write the field's id in for, or take for off a label that is around its field.".into(),
+            ));
+        }
         for (name, loses) in REFERENCES {
-            let Some(a) = value(node, name).filter(|a| a.non_empty_value().is_some()) else {
+            let Some((a, v)) = value(node, name).and_then(|a| a.non_empty_value().map(|v| (a, v)))
+            else {
                 continue;
             };
-            let v = a.value.as_ref().unwrap();
+            if !reads(node, name) {
+                continue;
+            }
             // The dialog of a session timeout is described by a part the
             // builder functions give, `description`, since 0.52.0, and
             // markup from before has the attribute without the part.
             let session = *name == "aria-describedby" && session_dialog(&nodes, n);
-            for (offset, target) in targets(node, name, v) {
+            for (offset, target, id) in read_targets(node, name, v) {
                 let at = a.value_start + offset;
-                match ids.get(&decode(target)) {
-                    None if session && session_description(&nodes, n, v, target) => out.push(findings(
+                match ids.get(&id) {
+                    None if session && session_description(&nodes, n, v, &id) => out.push(findings(
                         "id-not-found",
                         at,
                         at + target.len(),
@@ -1078,6 +1590,8 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                                 "The <output> is then not tied to the field it shows the result of".to_string()
                             } else if *name == "popovertarget" {
                                 "The browser then opens nothing when the button is pressed".to_string()
+                            } else if *name == "commandfor" {
+                                "The browser then does nothing when the button is pressed".to_string()
                             } else {
                                 format!("The screen reader loses {loses}")
                             },
@@ -1091,13 +1605,16 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                                 "aria-describedby" => " Write that id on the text that describes this element, or take it out of aria-describedby.".into(),
                                 "aria-labelledby" => " Write that id on the element that names this one, or take it out of aria-labelledby.".into(),
                                 "popovertarget" => " Write that id on the panel.".into(),
+                                "commandfor" => " Write that id on the element the command is for, such as the <dialog>.".into(),
                                 _ => String::new(),
                             }
                         ),
                     )),
                     Some(&found) => {
-                        let f = &nodes[found].name;
-                        if *name == "for" && node.name == "label" && !LABELABLE.contains(&f.as_str()) && !f.contains('-') && !is_component(f) {
+                        if let Some(f) = (*name == "for" && node.name == "label")
+                            .then(|| unlabelable(&nodes[found], &ours))
+                            .flatten()
+                        {
                             out.push(findings(
                     "for-points-nowhere",
                                 at,
@@ -1105,7 +1622,7 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                                 Severity::Error,
                                 LINK,
                                 format!(
-                                    "for=\"{}\" points at a <{f}>, which cannot have a label. for must point at the field itself: <input>, <select>, <textarea> or a button. {HOW}",
+                                    "for=\"{}\" points at {f}, which cannot have a label. for must point at the field itself: <input>, <select>, <textarea> or a button. {HOW}",
                                     lossy(v)
                                 ),
                             ));
@@ -1127,7 +1644,10 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
                 } else {
                     &[][..]
                 };
-                if !target.is_empty() && !ids.contains_key(&fragment(target)) {
+                if !target.is_empty()
+                    && !ids.contains_key(&fragment(target))
+                    && !anchors.contains(&fragment(target))
+                {
                     out.push(findings(
                     "summary-points-nowhere",
                         href.value_start + 1,
@@ -1171,14 +1691,19 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
         } else {
             None
         };
-        let role = value(node, "role")
-            .and_then(|a| a.value.as_deref())
-            .unwrap_or(&[]);
-        let live =
-            equals(role, "status") || equals(role, "alert") || value(node, "aria-live").is_some();
-        // An error text without text says nothing yet, and <lt-field> does
-        // not wire it either, as a container that data-text fills later.
-        let silent = has_class(node, |c| equals(c, "lt-error-text")) && !has_text[n];
+        let live = in_live_region(&nodes, n);
+        // An error text or a help text without text says nothing yet, and
+        // <lt-field> does not wire it either, as a container that data-text
+        // fills later.
+        // An image with a text alternative in it is not empty.
+        let image = (n + 1..=node.last.min(nodes.len() - 1)).any(|m| {
+            nodes[m].name == "img"
+                && non_empty(&nodes[m], "alt").is_some_and(|alt| !trimmed(alt).is_empty())
+        });
+        let silent = has_class(node, |c| {
+            equals(c, "lt-error-text") || equals(c, "lt-help-text")
+        }) && !has_text[n]
+            && !image;
         // A text in the first <legend> of a <fieldset> is already read as
         // the group's name. A text in a <label> is part of the field's name,
         // which text-in-label reports.
@@ -1201,8 +1726,8 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
             && !is_hidden(&nodes, n)
             && !may_be_hidden(&nodes, n)
         {
-            let fields: Vec<&Node> = non_empty(node, "id")
-                .and_then(|id| invalid_by.get(&decode(id)))
+            let fields: Vec<&Node> = first_id(node)
+                .and_then(|id| invalid_by.get(&id))
                 .map(|fields| fields.iter().map(|&f| &nodes[f]).collect())
                 .unwrap_or_default();
             if let Some(first) = fields
@@ -1225,7 +1750,10 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
         if let Some((kind, typescript, kotlin)) = kind {
             if !live && !silent && !is_hidden(&nodes, n) && !in_name() {
                 let id = non_empty(node, "id");
-                if id.is_none_or(|id| !described_by.contains(&decode(id))) {
+                let error_text = has_class(node, |c| equals(c, "lt-error-text"));
+                if first_id(node).is_none_or(|id| {
+                    !described_by.contains(&id) && !(error_text && error_message.contains(&id))
+                }) {
                     // Beside a button alone in its parent the advice is for
                     // the button: <lt-field> and lt.field() wire fields.
                     let button = node.parent.and_then(|p| {
@@ -1303,4 +1831,349 @@ pub fn check_references(page: &[u16]) -> Vec<Finding> {
 
     out.sort_by_key(|f| f.start);
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn attribute(t: &str) -> String {
+        lossy(&decode(&utf16(t)))
+    }
+
+    fn text(t: &str) -> String {
+        lossy(&decode_text(&utf16(t)))
+    }
+
+    #[test]
+    fn the_table_is_the_whole_list_in_html() {
+        assert_eq!(crate::entities::STARTS.len(), 2231);
+        assert_eq!(entity(&utf16("copy;")), Some("\u{a9}"));
+        assert_eq!(entity(&utf16("copy")), Some("\u{a9}"));
+        // Only the old names are written without a `;`.
+        assert_eq!(entity(&utf16("hellip")), None);
+        assert_eq!(entity(&utf16("hellip;")), Some("\u{2026}"));
+        assert_eq!(entity(&utf16("NBSP;")), None);
+        assert_eq!(entity(&utf16("AElig")), Some("\u{c6}"));
+        assert_eq!(entity(&utf16("zwnj;")), Some("\u{200c}"));
+        assert_eq!(entity(&utf16("")), None);
+    }
+
+    #[test]
+    fn a_name_without_a_semicolon_is_kept_in_an_attribute_before_a_letter_a_digit_or_equals() {
+        assert_eq!(attribute("?a=1&not=2"), "?a=1&not=2");
+        assert_eq!(attribute("&notit;"), "&notit;");
+        assert_eq!(attribute("&not1"), "&not1");
+        assert_eq!(attribute("&not;it"), "\u{ac}it");
+        assert_eq!(attribute("&not it"), "\u{ac} it");
+        assert_eq!(attribute("&not"), "\u{ac}");
+        // In a text it is read.
+        assert_eq!(text("&notit;"), "\u{ac}it;");
+        assert_eq!(text("&not=2"), "\u{ac}=2");
+    }
+
+    #[test]
+    fn a_number_is_read_with_or_without_a_semicolon() {
+        assert_eq!(attribute("&#65"), "A");
+        assert_eq!(attribute("&#65;"), "A");
+        assert_eq!(attribute("&#x41z"), "Az");
+        assert_eq!(attribute("&#65x"), "Ax");
+        // Without digits it is text.
+        assert_eq!(attribute("&#;"), "&#;");
+        assert_eq!(attribute("&#x;"), "&#x;");
+        assert_eq!(attribute("&#xg"), "&#xg");
+    }
+
+    #[test]
+    fn an_ampersand_before_anything_else_is_text() {
+        assert_eq!(attribute("a & b"), "a & b");
+        assert_eq!(attribute("&&amp;"), "&&");
+        assert_eq!(attribute("&nosuchname;"), "&nosuchname;");
+        assert_eq!(attribute("&"), "&");
+    }
+
+    #[test]
+    fn line_breaks_and_nul_are_read_as_the_browser_reads_them() {
+        assert_eq!(attribute("a\r\nb\rc"), "a\nb\nc");
+        assert_eq!(attribute("a\u{0}"), "a\u{fffd}");
+        assert_eq!(text("a\u{0}b"), "ab");
+    }
+
+    /// The rules among `of` that a whole page with `body` gives, sorted.
+    fn page_rules(body: &str, of: &[&str]) -> Vec<&'static str> {
+        let mut out: Vec<&'static str> =
+            crate::diagnose_page(&utf16(body), &crate::manifest::for_tests())
+                .into_iter()
+                .map(|f| f.rule)
+                .filter(|r| of.contains(r))
+                .collect();
+        out.sort_unstable();
+        out
+    }
+
+    fn expect(of: &[&str], cases: &[(&str, &[&str])]) {
+        let wrong: Vec<String> = cases
+            .iter()
+            .filter_map(|(body, expected)| {
+                let got = page_rules(body, of);
+                (got != *expected).then(|| format!("{body}: expected {expected:?}, got {got:?}"))
+            })
+            .collect();
+        assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
+    }
+
+    /// Whether a text shows, as Chromium's `checkVisibility()` answered for
+    /// each `style` here (2026-12-29): the declarations are read as CSS
+    /// reads them, the last valid one wins unless an earlier one is
+    /// `!important`, and a `display` that is not `none` shows an element
+    /// `hidden` or a closed popover would hide.
+    #[test]
+    fn a_text_hidden_by_its_style_or_in_a_closed_popover_needs_no_wiring() {
+        let help = |attributes: &str| format!(r#"<p class="lt-help-text" {attributes}>Help</p>"#);
+        let shown: &[&str] = &["text-not-wired"];
+        expect(
+            &["text-not-wired"],
+            &[
+                (&help(r#"style="display:none""#), &[]),
+                (&help(r#"style="DISPLAY : NONE !important""#), &[]),
+                (&help(r#"style="display:/* x */none""#), &[]),
+                (&help(r#"style="display:\6e one""#), &[]),
+                (&help(r#"style="visibility:hidden""#), &[]),
+                (&help(r#"style="visibility: collapse""#), &[]),
+                (&help(r#"style="display:block;display:none""#), &[]),
+                (
+                    &help(r#"style="display:none !important;display:block""#),
+                    &[],
+                ),
+                (&help(r#"style="display:none;display:nonsense""#), &[]),
+                (&help("popover"), &[]),
+                (&help(r#"popover="manual""#), &[]),
+                (&help(r#"hidden style="display:nonsense""#), &[]),
+                // Not in display's grammar, or a value Chromium 153 does
+                // not take: the declaration is dropped, and hidden hides
+                // (`vis.mjs` in the third disproof, 2026-12-29).
+                (&help(r#"hidden style="display:block block""#), &[]),
+                (&help(r#"hidden style="display:inline inline""#), &[]),
+                (&help(r#"hidden style="display:contents block""#), &[]),
+                (&help(r#"hidden style="display:table flex""#), &[]),
+                (&help(r#"hidden style="display:run-in""#), &[]),
+                (&help(r#"hidden style="display:ruby-base-container""#), &[]),
+                (&help(r#"hidden style="display:block math list-item""#), &[]),
+                // `revert-layer` goes back to what the page gives without
+                // the style, and `revert` to the browser's own style sheet,
+                // which hides a popover and a closed <dialog>. Chromium and
+                // WebKit hide for `hidden` with a presentational hint, which
+                // `revert` undoes and `revert-layer` keeps (`revert.mjs` in
+                // cf-fix/probe, Chromium 153 and WebKit 26.6, 2026-12-29).
+                (&help(r#"hidden style="display:revert-layer""#), &[]),
+                (&help(r#"popover style="display:revert""#), &[]),
+                (&help(r#"popover style="display:revert-layer""#), &[]),
+                (&help(r#"hidden popover style="display:revert""#), &[]),
+                (
+                    r#"<dialog style="display:revert"><p class="lt-help-text">Help</p></dialog>"#,
+                    &[],
+                ),
+                (
+                    r#"<div style="display:none"><p class="lt-help-text">Help</p></div>"#,
+                    &[],
+                ),
+                (
+                    r#"<div style="visibility:hidden"><p class="lt-help-text">Help</p></div>"#,
+                    &[],
+                ),
+                (
+                    r#"<div popover><p class="lt-help-text">Help</p></div>"#,
+                    &[],
+                ),
+                (&help(r#"hidden style="display:block""#), shown),
+                (&help(r#"hidden style="display:revert""#), shown),
+                (&help(r#"popover style="display:block""#), shown),
+                (
+                    r#"<dialog popover open><p class="lt-help-text">Help</p></dialog>"#,
+                    shown,
+                ),
+                (&help(r#"style="display:none;display:block""#), shown),
+                (&help(r#"style="display:none;display:revert-layer""#), shown),
+                (&help(r#"style="display:none;display:revert""#), shown),
+                (&help(r#"hidden style="display:block flow""#), shown),
+                (
+                    &help(r#"hidden style="display:list-item inline flow-root""#),
+                    shown,
+                ),
+                (&help(r#"hidden style="display:math""#), shown),
+                (&help(r#"hidden style="display:inherit""#), shown),
+                // A `}` makes the declaration invalid, and it is dropped.
+                (&help(r#"style="display:none}""#), shown),
+                (&help(r#"style="content:'display:none'""#), shown),
+                (&help(r#"style="--display:none""#), shown),
+                (
+                    r#"<div style="visibility:hidden"><p class="lt-help-text" style="visibility:visible">Help</p></div>"#,
+                    shown,
+                ),
+            ],
+        );
+    }
+
+    /// A style is read for the declarations it has, not searched for words:
+    /// `display:none` in a string hides nothing, and the error text shows.
+    #[test]
+    fn an_error_text_shows_though_its_style_has_the_words_display_none_in_a_string() {
+        expect(
+            &["error-without-invalid"],
+            &[
+                (
+                    r#"<input class="lt-input" aria-label="Email" aria-describedby="e"><p class="lt-error-text" id="e" style="content:'display:none'">Wrong</p>"#,
+                    &["error-without-invalid"],
+                ),
+                (
+                    r#"<input class="lt-input" aria-label="Email" aria-describedby="e"><p class="lt-error-text" id="e" style="display: var(--shown)">Wrong</p>"#,
+                    &[],
+                ),
+            ],
+        );
+    }
+
+    /// WAI-ARIA 1.2, `aria-live`: an element in a live region is announced
+    /// with it, at the politeness of the nearest element that sets
+    /// `aria-live`, or has a role that does (alert, log and status are
+    /// live, marquee and timer are off). Documented:
+    /// www.w3.org/TR/wai-aria-1.2/#aria-live, read 2026-12-29.
+    #[test]
+    fn a_text_in_a_live_region_needs_no_wiring() {
+        let wired: &[&str] = &["text-not-wired"];
+        expect(
+            &["text-not-wired"],
+            &[
+                (
+                    r#"<div role="status"><p class="lt-help-text">Help</p></div>"#,
+                    &[],
+                ),
+                (
+                    r#"<div aria-live="polite"><p class="lt-error-text">Wrong</p></div>"#,
+                    &[],
+                ),
+                (
+                    r#"<div role="alert"><div><p class="lt-error-text">Wrong</p></div></div>"#,
+                    &[],
+                ),
+                (
+                    r#"<output><span class="lt-help-text">Help</span></output>"#,
+                    &[],
+                ),
+                (
+                    r#"<div aria-live="off"><p class="lt-help-text" role="status">Help</p></div>"#,
+                    &[],
+                ),
+                (
+                    r#"<div aria-live="assertive"><div aria-live="off"><p class="lt-error-text">Wrong</p></div></div>"#,
+                    wired,
+                ),
+                (
+                    r#"<div role="status"><div role="timer"><p class="lt-help-text">Help</p></div></div>"#,
+                    wired,
+                ),
+                (
+                    r#"<div role="status" aria-live="off"><p class="lt-help-text">Help</p></div>"#,
+                    wired,
+                ),
+            ],
+        );
+    }
+
+    /// `popovertarget` is read on a button, as `<button>` or an `<input>` of
+    /// a button's type, and `commandfor` on a `<button>` only: Chromium has
+    /// `commandForElement` on no `<input>`, and opened nothing from a text
+    /// field with `popovertarget` (2026-12-29). Anywhere else the browser
+    /// ignores them, and an id they name is not a broken reference.
+    #[test]
+    fn popovertarget_and_commandfor_are_read_only_where_the_browser_reads_them() {
+        let missing: &[&str] = &["id-not-found"];
+        expect(
+            &["id-not-found"],
+            &[
+                (
+                    r#"<button commandfor="d" command="show-modal">Open</button>"#,
+                    missing,
+                ),
+                (r#"<button popovertarget="p">Open</button>"#, missing),
+                (r#"<BUTTON POPOVERTARGET="p">Open</BUTTON>"#, missing),
+                (
+                    r#"<input type="button" popovertarget="p" value="Open">"#,
+                    missing,
+                ),
+                (
+                    r#"<input type="IMAGE" popovertarget="p" alt="Open">"#,
+                    missing,
+                ),
+                (r#"<div commandfor="d">Open</div>"#, &[]),
+                (r#"<input type="button" commandfor="d" value="Open">"#, &[]),
+                (r#"<a href="/x" popovertarget="p">Open</a>"#, &[]),
+                (
+                    r#"<input type="text" aria-label="Name" popovertarget="p">"#,
+                    &[],
+                ),
+                (r#"<input aria-label="Name" popovertarget="p">"#, &[]),
+            ],
+        );
+    }
+
+    /// HTML: a label with `for` labels the element with that id, and with
+    /// `for=""` nothing, not even the field inside it (Chromium: no
+    /// `labels`, and `control` is null). No element of LO-TEK's is
+    /// form-associated, so `for` at one labels nothing either.
+    #[test]
+    fn a_label_for_nothing_or_for_a_component_of_lo_tek_is_reported() {
+        expect(
+            &["for-points-nowhere", "id-not-found", "without-name"],
+            &[
+                (
+                    r#"<label for="">Name</label><input class="lt-input" aria-label="Name">"#,
+                    &["for-points-nowhere"],
+                ),
+                (
+                    r#"<label for="">Name <input class="lt-input"></label>"#,
+                    &["for-points-nowhere", "without-name"],
+                ),
+                (
+                    r#"<label for="f">Email</label><lt-field id="f"><label for="e">Email</label><input class="lt-input" id="e"></lt-field>"#,
+                    &["for-points-nowhere"],
+                ),
+                (
+                    r#"<label for="a">Name</label><my-field id="a"></my-field>"#,
+                    &[],
+                ),
+            ],
+        );
+    }
+
+    /// HTML, "find a potential indicated element": a fragment goes to the
+    /// element with that id, or else to an `<a>` with that `name`. Chromium
+    /// matched `:target` on `<a name="e">`, and not on `<p name="e">` or an
+    /// `<a name>` in SVG (2026-12-29).
+    #[test]
+    fn a_summary_link_can_go_to_an_anchor_with_a_name() {
+        let summary = |after: &str| {
+            format!(
+                r##"<lt-error-summary><h2>There is a problem</h2><ul><li><a href="#e">Enter an email</a></li></ul></lt-error-summary>{after}"##
+            )
+        };
+        let nowhere: &[&str] = &["summary-points-nowhere"];
+        expect(
+            &["summary-points-nowhere"],
+            &[
+                (&summary(r#"<a name="e"></a>"#), &[]),
+                (&summary(r#"<A NAME="e"></A>"#), &[]),
+                (&summary(r#"<p name="e"></p>"#), nowhere),
+                (&summary(r#"<a name="E"></a>"#), nowhere),
+                (&summary(r#"<svg><a name="e"></a></svg>"#), nowhere),
+            ],
+        );
+    }
+
+    #[test]
+    fn each_unit_knows_where_it_was_written() {
+        let (read, starts) = decode_with_starts(&utf16("h&#9;e&NotEqualTilde;x"));
+        assert_eq!(lossy(&read), "h\te\u{2242}\u{338}x");
+        assert_eq!(starts, vec![0, 1, 5, 6, 6, 21, 22]);
+    }
 }

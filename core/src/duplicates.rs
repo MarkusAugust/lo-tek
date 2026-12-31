@@ -74,7 +74,12 @@ pub(crate) fn check_duplicates(source: &[u16], nodes: &[Node], reading: Reading)
         return out;
     }
     for node in nodes {
-        if is_component(&node.name) || decided_by_template(&node.attributes) {
+        // A copy the browser makes has the attributes of the one written,
+        // which is read already.
+        if node.copy_of.is_some()
+            || is_component(&node.name)
+            || decided_by_template(&node.attributes)
+        {
             continue;
         }
         let mut finding = |a: &ReadAttribute, link: &str, message: String| {
