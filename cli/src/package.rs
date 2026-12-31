@@ -241,10 +241,7 @@ pub fn as_written(folder: &str) -> String {
     use std::path::Component;
     // Unchanged without a `.` or `..`, and with the separator it was
     // written with: the output names the folder as it was given, and on
-    // Windows the programs must name it alike. A path with a drive or a
-    // share is left to Windows, which takes `..` away as written itself:
-    // no separator goes after the drive, and `C:x\..\y` is relative to the
-    // drive's own folder.
+    // Windows the programs must name it alike.
     let parts: Vec<Component> = Path::new(folder).components().collect();
     let dotted = parts
         .iter()
@@ -257,6 +254,24 @@ pub fn as_written(folder: &str) -> String {
         }
         _ => false,
     };
+    // The WASI hosts on Windows give `C:\x\..` as `/c/x/..`, where the drive
+    // is a folder that a `..` must not take away, as it would end on
+    // another drive. A path from the root of the current drive, `\x\..`,
+    // they give as `/x/..`, which is no drive: it is left as written, and
+    // the module cannot reach it.
+    let windows_wasi =
+        cfg!(target_os = "wasi") && std::env::var("LOTEK_WINDOWS").as_deref() == Ok("1");
+    let drive = |c: Option<&Component>| {
+        matches!(c, Some(Component::Normal(name))
+            if name.len() == 1 && name.to_string_lossy().chars().all(|c| c.is_ascii_alphabetic()))
+    };
+    let mut floor = 0;
+    if windows_wasi && matches!(parts.first(), Some(Component::RootDir)) {
+        if !drive(parts.get(1)) {
+            return folder.to_string();
+        }
+        floor = 2;
+    }
     if !dotted || left {
         return folder.to_string();
     }
@@ -264,6 +279,7 @@ pub fn as_written(folder: &str) -> String {
     for part in Path::new(folder).components() {
         match part {
             Component::CurDir => {}
+            Component::ParentDir if floor > 0 && out.len() <= floor => {}
             Component::ParentDir if matches!(out.last(), Some(Component::Normal(_))) => {
                 out.pop();
             }
