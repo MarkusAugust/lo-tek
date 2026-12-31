@@ -1114,7 +1114,8 @@ pub fn run(arguments: &[String]) {
         ));
     };
 
-    let base = parsed.flag("out").unwrap_or("src/lotek");
+    let base = crate::package::as_written(parsed.flag("out").unwrap_or("src/lotek"));
+    let base = base.as_str();
     let target = std::path::Path::new(base).join(&component.name);
     let shown = shown(&target.display().to_string());
     if target.exists() && !overwrite {
@@ -1170,8 +1171,8 @@ pub fn run(arguments: &[String]) {
             ));
         }
     };
-    // The folder the copy goes to, as Node resolves from it, for every part
-    // of the advice: each read the path as written before.
+    // The folder the copy goes to, as a whole path, for every part of the
+    // advice: each read `--out` from the working directory before.
     let copy_at = crate::package::copy_folder(&target);
     let uses = crate::package::used_at(&copy_at);
     let written_as = |under: &str| -> Vec<String> {

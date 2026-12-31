@@ -212,19 +212,60 @@ pub fn used_at(folder: &Path) -> Uses {
 }
 
 /// The folder a copy in `folder`, relative to the working directory, is
-/// read from, as a whole path with `.` and `..` taken away as written.
-/// `--out=../web/ui` from an app went through the app itself. Not through
-/// the file system: node's WASI follows a link where it reads and not where
-/// it writes, and the jar's cannot, so the three programs would part on a
-/// link, where they now answer alike.
+/// read from: a whole path with `.` and `..` taken away as written, as the
+/// copy is written there (see [`as_written`]). `--out=../web/ui` from an app
+/// went through the app itself. A link is read through, but not a `..`
+/// after one.
 pub fn copy_folder(folder: &Path) -> PathBuf {
     std::env::current_dir()
         .map_or_else(|_| folder.to_path_buf(), |here| lexical(&here.join(folder)))
 }
 
-/// The path with `.` and `..` followed, as Node follows them: `ancestors()`
-/// goes through each part as written, and `--out=../web/ui` from an app went
-/// through the app itself.
+/// `--out` with `.` and `..` taken away as written, still relative where
+/// it was: `link/../x` is `x`, and `../web/ui` stays. node's WASI and the jar
+/// write there, as `cd` and Node's `path.resolve` read it, and the
+/// executable wrote through the link into another folder than the one the
+/// advice was for.
+pub fn as_written(folder: &str) -> String {
+    use std::path::Component;
+    // Unchanged without a `.` or `..`, and with the separator it was
+    // written with: the output names the folder as it was given, and on
+    // Windows the programs must name it alike.
+    let dotted = Path::new(folder)
+        .components()
+        .any(|c| matches!(c, Component::CurDir | Component::ParentDir));
+    if !dotted {
+        return folder.to_string();
+    }
+    let mut out: Vec<Component> = Vec::new();
+    for part in Path::new(folder).components() {
+        match part {
+            Component::CurDir => {}
+            Component::ParentDir if matches!(out.last(), Some(Component::Normal(_))) => {
+                out.pop();
+            }
+            Component::ParentDir if matches!(out.last(), Some(Component::RootDir)) => {}
+            other => out.push(other),
+        }
+    }
+    let separator = if folder.contains('\\') { "\\" } else { "/" };
+    let mut text = String::new();
+    for (n, part) in out.iter().enumerate() {
+        if n > 0 && !text.ends_with(['/', '\\']) {
+            text.push_str(separator);
+        }
+        text.push_str(&part.as_os_str().to_string_lossy());
+    }
+    if text.is_empty() {
+        ".".into()
+    } else {
+        text
+    }
+}
+
+/// The path with `.` and `..` taken away as written, as `path.resolve`
+/// does: `ancestors()` goes through each part as written, and
+/// `--out=../web/ui` from an app went through the app itself.
 fn lexical(path: &Path) -> PathBuf {
     use std::path::Component;
     let mut out = PathBuf::new();
@@ -351,6 +392,24 @@ pub fn load_contract() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn as_written_takes_dots_away_and_keeps_the_rest() {
+        for (given, wanted) in [
+            ("src/ui", "src/ui"),
+            ("./src/ui", "src/ui"),
+            ("link/../x", "x"),
+            ("../web/ui", "../web/ui"),
+            ("a/../../b", "../b"),
+            ("/a/../b", "/b"),
+            ("/../b", "/b"),
+            (".", "."),
+            ("a/..", "."),
+            ("src\\ui", "src\\ui"),
+        ] {
+            assert_eq!(as_written(given), wanted, "{given}");
+        }
+    }
 
     #[test]
     fn finds_the_nearest_installed_package_and_nothing_without_one() {

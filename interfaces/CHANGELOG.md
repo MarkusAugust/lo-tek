@@ -165,6 +165,9 @@ look generated. What to do is said in each.
   `"ui": "npm:@lo-tek/interfaces@1"` installs it in `node_modules/ui`. It
   said the package was not found, while `npx lotek` ran it from there, and
   `lotek lsp` from `cargo install` checked nothing.
+- **`lotek takeover --out` with `..` is read as `cd` reads it, in every
+  program.** The executable wrote `--out=link/../x` through the link, where
+  `npx` and the jar wrote beside it, and its advice was for another folder.
 - **`lotek takeover` says when the project has another version installed**
   than the package it copies from, as the jar's and the editors' own, so
   the copy and the imports it is built on can come from two versions. The

@@ -611,3 +611,36 @@ fn every_part_of_the_advice_reads_the_folder_the_copy_is_written_to() {
     assert!(!said.contains("LotekWebJar"), "{said}");
     std::fs::remove_dir_all(&servers).unwrap();
 }
+
+/// Through a link the copy is written where it is read from, in every
+/// program: `..` is taken away as written, as node's WASI and the jar take
+/// it, and as `cd` and Node's `path.resolve` do. The executable wrote
+/// `--out=link/../x` through the link, into another project, and gave it
+/// the advice for the folder beside the link (disproof 2026-12-31). A link
+/// without `..` is read through.
+#[cfg(unix)]
+#[test]
+fn through_a_link_the_copy_is_written_where_it_is_read_from() {
+    let root = project(
+        "through-a-link",
+        &[
+            ("app/package.json", r#"{"name": "app"}"#),
+            (
+                "target/package.json",
+                r#"{"dependencies": {"@lo-tek/interfaces": "1"}}"#,
+            ),
+        ],
+    );
+    std::os::unix::fs::symlink("../target", root.join("app/link")).unwrap();
+    let app = root.join("app");
+    let said = takeover_with(&app, "search", "link/../x", &package());
+    assert!(app.join("x/search/search.css").is_file(), "{said}");
+    assert!(!root.join("x").exists(), "{said}");
+    assert!(said.contains("Copied search to x/search/"), "{said}");
+    assert!(said.contains("Link lotek.css"), "{said}");
+
+    let said = takeover_with(&app, "search", "link/ui", &package());
+    assert!(root.join("target/ui/search/search.css").is_file(), "{said}");
+    assert!(!said.contains("Link lotek.css"), "{said}");
+    std::fs::remove_dir_all(&root).unwrap();
+}
