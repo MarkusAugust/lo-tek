@@ -1841,6 +1841,21 @@ fn a_field_round_such_an_element_finds_its_control() {
     }
 }
 
+/// In template code a `<` and a letter is often a comparison, and a script
+/// after it stays hidden: passing every `<` and letter as a tag swallowed
+/// the script, which was then read as markup (3342e052, taken back).
+#[test]
+fn a_script_after_a_comparison_in_template_code_stays_hidden() {
+    let script = r#"<script>document.body.innerHTML = '<p class="lt-buton">x</p>'; for (let i = 0; i < 3; i++) {}</script>"#;
+    for (file, before, after) in [
+        ("a.html", "{% if rows|length<limit %}", "{% endif %}"),
+        ("a.php", "<?php if ($a<max($b)) { ?>", "<?php } ?>"),
+        ("a.cshtml", "@if (count<max) {", "}"),
+    ] {
+        clean(file, &format!("<main>{before}\n{script}\n{after}</main>"));
+    }
+}
+
 /// A NUL in a `<textarea>` is U+FFFD there, as in a `<title>`, where a text
 /// drops it: the field's value names a link round it, as the browser
 /// names it (blind tester c, 2026-12-17).
