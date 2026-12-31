@@ -1,7 +1,9 @@
 //! `lotek lsp` run as the executable, as `cargo install` gives it, without
 //! `LOTEK_PACKAGE`, which the editors set.
 
-// The helpers unwrap too, as the tests may (see clippy.toml).
+// The helpers unwrap too, as the tests may (see clippy.toml). Every test
+// makes links, which Windows gives only to an administrator.
+#![cfg(unix)]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::io::Write;
@@ -68,7 +70,6 @@ fn opened_in(
 /// Under an npm alias the server checked nothing, while `lotek check` in
 /// the same folder found the package (disproof 2026-12-30): it read only
 /// the package the host gives, and the executable has none.
-#[cfg(unix)]
 #[test]
 fn the_server_reads_the_package_installed_under_an_alias() {
     let root = std::env::temp_dir().join(format!("lotek-lsp-alias-{}", std::process::id()));
@@ -92,7 +93,6 @@ fn the_server_reads_the_package_installed_under_an_alias() {
 /// A package above the workspace is not the project's, by name or under an
 /// alias, wherever the editor starts the server: the server checked against
 /// one when it looked from its working directory (disproof 2026-12-31).
-#[cfg(unix)]
 #[test]
 fn a_package_above_the_workspace_is_not_the_projects() {
     let package = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../interfaces"));
@@ -132,7 +132,6 @@ fn a_package_above_the_workspace_is_not_the_projects() {
 /// And with an app's folder as a root inside another root, an alias hoisted
 /// to the outer root was not found, where the package by name is (disproof
 /// 2026-12-31).
-#[cfg(unix)]
 #[test]
 fn the_alias_is_looked_for_in_the_workspace_and_not_the_working_directory() {
     let package = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../interfaces"));

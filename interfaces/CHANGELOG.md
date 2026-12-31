@@ -168,6 +168,9 @@ look generated. What to do is said in each.
 - **`lotek takeover --out` with `..` is read as `cd` reads it, in every
   program.** The executable wrote `--out=link/../x` through the link, where
   `npx` and the jar wrote beside it, and its advice was for another folder.
+  Through a folder that did not exist, as `--out=new/../ui`, it found no copy
+  there, wrote over one you had changed without `--overwrite`, and left the
+  empty folder behind.
 - **`lotek takeover` says when the project has another version installed**
   than the package it copies from, as the jar's and the editors' own, so
   the copy and the imports it is built on can come from two versions. The

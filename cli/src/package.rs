@@ -231,7 +231,8 @@ pub fn copy_folder(folder: &Path) -> PathBuf {
         .map_or_else(|_| folder.to_path_buf(), |here| lexical(&here.join(folder)))
 }
 
-/// `--out` with `..`, and a `.` at its start, taken away as written: `link/../x` is `x`,
+/// `--out` with `..`, and a `.` at its start, taken away as written, on
+/// Windows after a drive and its root too: `link/../x` is `x`,
 /// `/a/b/../c` is `/a/c`, and `../web/ui` stays. node's WASI and the jar
 /// write there, as `cd` and Node's `path.resolve` read it. The executable
 /// wrote through the link into another folder than the one the advice was
@@ -248,8 +249,15 @@ pub fn as_written(folder: &str) -> String {
     let dotted = parts
         .iter()
         .any(|c| matches!(c, Component::CurDir | Component::ParentDir));
-    let prefixed = matches!(parts.first(), Some(Component::Prefix(_)));
-    if !dotted || prefixed {
+    // A drive without its root, as `C:x\..\y`, is relative to the drive's
+    // own folder, and `\\?\` reads `..` as a name: both are left to Windows.
+    let left = match parts.first() {
+        Some(Component::Prefix(prefix)) => {
+            prefix.kind().is_verbatim() || !matches!(parts.get(1), Some(Component::RootDir))
+        }
+        _ => false,
+    };
+    if !dotted || left {
         return folder.to_string();
     }
     let mut out: Vec<Component> = Vec::new();
@@ -266,7 +274,8 @@ pub fn as_written(folder: &str) -> String {
     let separator = if folder.contains('\\') { "\\" } else { "/" };
     let mut text = String::new();
     for (n, part) in out.iter().enumerate() {
-        if n > 0 && !text.ends_with(['/', '\\']) {
+        // The root after a drive is a separator itself: `C:` and `\`.
+        if n > 0 && *part != Component::RootDir && !text.ends_with(['/', '\\']) {
             text.push_str(separator);
         }
         text.push_str(&part.as_os_str().to_string_lossy());
@@ -424,6 +433,21 @@ mod tests {
             (".", "."),
             ("a/..", "."),
             ("src\\ui", "src\\ui"),
+        ] {
+            assert_eq!(as_written(given), wanted, "{given}");
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn as_written_on_windows_names_a_drive_once() {
+        for (given, wanted) in [
+            (r"C:\a\..\b", r"C:\b"),
+            (r"C:\a\nothere\..\ui", r"C:\a\ui"),
+            (r"\\server\share\a\..\b", r"\\server\share\b"),
+            (r"C:x\..\y", r"C:x\..\y"),
+            (r"C:..\ui", r"C:..\ui"),
+            (r"\\?\C:\a\..\b", r"\\?\C:\a\..\b"),
         ] {
             assert_eq!(as_written(given), wanted, "{given}");
         }
