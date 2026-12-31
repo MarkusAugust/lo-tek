@@ -81,6 +81,17 @@ intellijPlatform {
         // Shown on the Marketplace and in the IDE on update, and must be in
         // English like the description. Write a new line for each version.
         changeNotes = """
+            <b>0.15.0</b>: The checker and the vocabulary from <code>@lo-tek/interfaces</code>
+            1.0.0-rc.2. A condition or a loop in a template no longer silences a whole
+            component: it decides only whether its markup is there, and <code>for</code> is
+            compared with the id that <code>asp-for</code> and <code>th:field</code> write.
+            New findings: a field without a label, tabs without tabs, an id repeated in a
+            loop, a tag that begins inside another tag, the word in
+            <code>&lt;lt-term&gt;</code> without <code>aria-expanded</code>, and
+            <code>&lt;lt-suggestion&gt;</code> without a field. Fewer findings on valid
+            HTML, as implied end tags and an empty help text nothing points at. The
+            vocabulary follows the package, as <code>data-color="info"</code> on a badge.
+            <br><br>
             <b>0.14.0</b>: The checker and the vocabulary from <code>@lo-tek/interfaces</code>
             0.51.0. The <code>&lt;lt-…&gt;</code> elements and their attributes are completed,
             and Quick Documentation says what they are, in HTML files and in HTML in a string,
