@@ -309,8 +309,16 @@ const cases: Case[] = [
   },
   {
     name: "two parts behind a condition in a template are not two parts",
-    html: `<lt-field><label>Answer</label>{{if .Long}}<textarea name="s"></textarea>{{else}}<input name="s">{{end}}</lt-field>`,
+    html: `<lt-field><label for="s">Answer</label>{{if .Long}}<textarea name="s" id="s"></textarea>{{else}}<input name="s" id="s">{{end}}</lt-field>`,
     count: 0,
+  },
+  {
+    // A condition only decides whether a part is there: one written out
+    // and one in a condition are two when it holds (the owner, 2026-12-29).
+    name: "a part written out and one behind a condition are two parts",
+    html: `<lt-field><label for="s">Answer</label><input name="s" id="s">{{if .E}}<p class="lt-error-text">One</p>{{end}}<p class="lt-error-text">Two</p></lt-field>`,
+    count: 1,
+    rule: "part-repeated",
   },
   {
     name: "an extra part can be suppressed",
@@ -897,10 +905,73 @@ const cases: Case[] = [
     count: 0,
   },
   {
-    name: "an unterminated control does not read the rest as its attributes",
+    // HTML reads `it's` as the value: a quote opens one only after `=`.
+    name: "a quote in a value without quotes is part of it, and the control is found",
     html: `<lt-field><input placeholder=it's><span aria-label="x"></span></lt-field>`,
+    count: 0,
+  },
+  {
+    name: "a marked field that only ASP.NET's validation requires is told to say so to a screen reader",
+    html: `<label class="lt-label" data-required for="Name">Name</label><input class="lt-input" type="text" data-val="true" data-val-required="The Name field is required." id="Name" name="Name" value="">`,
+    page: true,
     count: 1,
-    mentions: ["found no"],
+    rule: "marker-without-required",
+    mentions: ["beside asp-for"],
+  },
+  {
+    name: "an error text that aria-errormessage on an invalid field names is wired",
+    html: `<label class="lt-label" for="f">F</label><input class="lt-input" id="f" aria-invalid="true" aria-errormessage="e"><p class="lt-error-text" id="e">Write a date</p>`,
+    page: true,
+    count: 0,
+  },
+  {
+    name: "aria-errormessage on a field that is not invalid wires nothing",
+    html: `<label class="lt-label" for="f">F</label><input class="lt-input" id="f" aria-errormessage="e"><p class="lt-error-text" id="e">Write a date</p>`,
+    page: true,
+    count: 1,
+    rule: "text-not-wired",
+  },
+  {
+    name: "a field whose label is empty is told so, and not that it has no label",
+    html: `<label class="lt-label" for="x"></label><input class="lt-input" id="x">`,
+    page: true,
+    count: 1,
+    rule: "without-name",
+    mentions: ["that gives it no name"],
+    noFix: true,
+  },
+  {
+    name: "a field whose label's text is hidden is told the label gives it no name",
+    html: `<label class="lt-label" for="x"><span aria-hidden="true">Email</span></label><input class="lt-input" id="x">`,
+    page: true,
+    count: 1,
+    rule: "without-name",
+    mentions: ["or its text is hidden"],
+    noFix: true,
+  },
+  {
+    name: "a label names a field whose id has a <, written as a reference in for",
+    html: `<label class="lt-label" for="a&lt;b">F</label><input class="lt-input" id="a<b">`,
+    page: true,
+    count: 0,
+  },
+  {
+    name: "a Go condition right after a value, with a > in a string, does not end the tag",
+    html: `<option value="gt"{{if eq .Op ">"}} selected{{end}} class="lt-buton">x</option>`,
+    count: 1,
+    rule: "unknown-class",
+  },
+  {
+    name: 'a value without quotes with =" in it ends at the >',
+    html: `<input class="lt-input" aria-label=a="b><p class="lt-buton">x</p>`,
+    count: 1,
+    rule: "unknown-class",
+  },
+  {
+    name: "a quote in a name hides no tag after it",
+    html: `<lt-field><label class="lt-label" for="b">F</label><input class="lt-input" "id"=a id=b></lt-field>`,
+    page: true,
+    count: 0,
   },
   {
     name: "numbers as the components read them",
@@ -1318,6 +1389,104 @@ cases.push(
       'popovertarget="menu" points at the id "menu", which does not exist on the page. The browser then opens nothing when the button is pressed. Write that id on the panel.',
     ],
     notMentions: ["screen reader", "lt.field("],
+  },
+  /*
+   * The browser reads popovertarget on a button and commandfor on a
+   * <button>, and ignores them elsewhere: an id they name there is no
+   * broken reference.
+   */
+  {
+    name: "page: commandfor on a button points at an id that does not exist",
+    html: `<button class="lt-button" type="button" commandfor="confirm" command="show-modal">Delete</button>`,
+    count: 1,
+    page: true,
+    rule: "id-not-found",
+    mentions: [
+      'commandfor="confirm"',
+      "Write that id on the element the command is for",
+    ],
+  },
+  {
+    name: "page: popovertarget and commandfor where the browser ignores them",
+    html: `<a class="lt-link" href="/menu" popovertarget="menu">Menu</a><div commandfor="confirm">Delete</div><input type="button" commandfor="confirm" value="Delete">`,
+    count: 0,
+    page: true,
+  },
+  {
+    name: "page: an empty for labels nothing",
+    html: `<label class="lt-label" for="">Name <input class="lt-input" aria-label="Name"></label>`,
+    count: 1,
+    page: true,
+    rule: "for-points-nowhere",
+    mentions: ["for on the <label> is empty"],
+  },
+  {
+    name: "page: for at an lt-field, which cannot have a label",
+    html: `<label class="lt-label" for="f">Name</label><lt-field id="f"><label for="n">Name</label><input class="lt-input" id="n"></lt-field>`,
+    count: 1,
+    page: true,
+    rule: "for-points-nowhere",
+    mentions: ["points at a <lt-field>, which cannot have a label"],
+  },
+  {
+    name: "page: a link in the error summary to an anchor with a name",
+    html: `<lt-error-summary aria-labelledby="t"><h2 id="t">There is a problem</h2><ul><li><a href="#email">Enter an email</a></li></ul></lt-error-summary><a name="email"></a>`,
+    count: 0,
+    page: true,
+  },
+  /*
+   * Hidden by a style attribute, in a closed popover or in a live region,
+   * a text needs no wiring. hidden with a display from the style is shown.
+   * The style is read as CSS reads it, not searched for words.
+   */
+  {
+    name: "page: texts hidden by their style, in a closed popover and in live regions",
+    html: `<p class="lt-help-text" style="DISPLAY: none !important">Help</p><p class="lt-help-text" style="visibility:hidden">Help</p><div popover><p class="lt-help-text">Help</p></div><div role="status"><p class="lt-help-text">Help</p></div><div aria-live="polite"><p class="lt-error-text">Wrong</p></div>`,
+    count: 0,
+    page: true,
+  },
+  {
+    name: "page: a hidden text that its style shows, and display:none in a string",
+    html: `<p class="lt-help-text" hidden style="display:block">Help</p><p class="lt-help-text" style="content:'display:none'">Help</p><div aria-live="assertive"><div aria-live="off"><p class="lt-error-text">Wrong</p></div></div>`,
+    count: 3,
+    page: true,
+    rule: "text-not-wired",
+  },
+  /*
+   * A custom data attribute can give text only to an element with nothing
+   * in it, as data-i18n; beside an icon, as Bootstrap's data-bs-toggle, it
+   * gives no name.
+   */
+  {
+    name: "a data attribute beside an icon gives no name",
+    html: `<button class="lt-button" data-bs-toggle="dropdown"><svg class="lt-icon" aria-hidden="true"></svg></button>`,
+    count: 1,
+    rule: "without-name",
+  },
+  {
+    name: "a data attribute on an empty element can give its text",
+    html: `<button class="lt-button" data-i18n="save"></button><button class="lt-button"><svg class="lt-icon" aria-hidden="true"></svg><span data-i18n="delete"></span></button>`,
+    count: 0,
+  },
+  {
+    name: "page: an empty text area and select need their label",
+    html: `<textarea class="lt-textarea"></textarea><select class="lt-select"></select>`,
+    count: 2,
+    page: true,
+    rule: "without-name",
+  },
+  {
+    name: "page: a link with only an object is not named by its fallback",
+    html: `<a class="lt-link" href="/map"><object data="map.svg">Map</object></a><a class="lt-link" href="/map"><object data="map.svg" title="Map"></object></a>`,
+    count: 1,
+    page: true,
+    rule: "without-name",
+  },
+  {
+    name: "a field in a foreignObject in a button",
+    html: `<button class="lt-button"><svg><foreignObject><input aria-label="Name"></foreignObject></svg>Send</button>`,
+    count: 1,
+    rule: "invalid-nesting",
   },
   /*
    * `for` on an `<output>` names the fields its result is worked out from.
@@ -1796,8 +1965,16 @@ cases.push(
     mentions: ["The error text is not wired"],
   },
   {
-    name: "page: a help text without text is still reported",
+    // The owner's choice (2026-12-29), as for an error text: <lt-field> does
+    // not wire an empty help text either.
+    name: "page: a help text without text is not reported",
     html: `<label class="lt-label" for="a">A</label><input class="lt-input" id="a"><p class="lt-help-text"></p>`,
+    count: 0,
+    page: true,
+  },
+  {
+    name: "page: a help text with text is reported",
+    html: `<label class="lt-label" for="a">A</label><input class="lt-input" id="a"><p class="lt-help-text">Help</p>`,
     count: 1,
     page: true,
     rule: "text-not-wired",
@@ -2600,9 +2777,186 @@ cases.push(
     count: 0,
   },
   {
-    name: "a label with v-if is up to the server",
+    // `v-if` decides whether the label is there, and when it is, it is not
+    // wired to the field (the owner, 2026-12-29).
+    name: "a label with v-if is judged as it is written",
     html: `<lt-field><label class="lt-label" v-if="show">Target</label><input class="lt-input" name="target"></lt-field>`,
+    count: 1,
+    rule: "control-without-wiring",
+  },
+  {
+    name: "a label with v-if wired to the field",
+    html: `<lt-field><label class="lt-label" v-if="show" for="t">Target</label><input class="lt-input" id="t" name="target"></lt-field>`,
     count: 0,
+  },
+  {
+    // The component warns "found no <label>"; a placeholder gives a name,
+    // but no label (blind tester, 2026-12-18).
+    name: "a field with a placeholder and no label on a page",
+    html: `<lt-field><input class="lt-input" name="client" placeholder="Client"></lt-field>`,
+    page: true,
+    count: 1,
+    rule: "field-without-label",
+    mentions: ["found no <label>"],
+  },
+  {
+    name: "a field with no label in a form in a template",
+    html: `<form><lt-field><input class="lt-input" name="client"></lt-field></form>`,
+    count: 1,
+    rule: "field-without-label",
+  },
+  {
+    name: "a field alone in a template can get its label from another file",
+    html: `<lt-field><input class="lt-input" name="client"></lt-field>`,
+    count: 0,
+  },
+  {
+    name: "a field whose id a label in another file can point at",
+    html: `<form><lt-field><input class="lt-input" id="client" name="client"></lt-field></form>`,
+    count: 0,
+  },
+  {
+    name: "tabs without a tab list",
+    html: `<lt-tabs><section class="lt-tabs__panel" id="brief">The brief</section></lt-tabs>`,
+    count: 1,
+    rule: "tabs-without-tabs",
+    mentions: ["found no tabs"],
+  },
+  {
+    name: "tabs whose links the template writes",
+    html: `<lt-tabs><ul class="lt-tabs__list" aria-label="Case"><li th:each="t : \${tabs}"><a th:href="'#' + \${t.id}" th:text="\${t.name}">Tab</a></li></ul><section class="lt-tabs__panel" th:each="t : \${tabs}" th:id="\${t.id}">P</section></lt-tabs>`,
+    count: 0,
+  },
+  {
+    name: "a label round its field with for at another id",
+    html: `<lt-field><label class="lt-label" for="client-name">Client <input class="lt-input" id="client"></label></lt-field>`,
+    count: 1,
+    rule: "control-without-wiring",
+    mentions: ["wraps the field", "for wins"],
+  },
+  {
+    name: "a label for the id asp-for does not write",
+    html: `<lt-field><label class="lt-label" for="Address.Street">Street</label><input class="lt-input" asp-for="Address.Street" /></lt-field>`,
+    count: 1,
+    rule: "control-without-wiring",
+    mentions: ['id="Address_Street"'],
+  },
+  {
+    name: "a label for the id th:field writes on a checkbox",
+    html: `<lt-field><label class="lt-label" for="newsletter1">News</label><input class="lt-checkbox" type="checkbox" th:field="*{newsletter}"></lt-field>`,
+    count: 0,
+  },
+  {
+    name: "an id written in a loop",
+    html: `{{range .Items}}<lt-field><label class="lt-label" for="qty">Qty</label><input class="lt-input" id="qty"></lt-field>{{end}}`,
+    count: 1,
+    rule: "duplicate-id",
+    mentions: ["in a loop"],
+  },
+  {
+    name: "an id in a condition in a loop can be written once",
+    html: `{{range .Fields}}{{if eq .Name "qty"}}<lt-field><label class="lt-label" for="qty">Qty</label><input class="lt-input" id="qty"></lt-field>{{end}}{{end}}`,
+    count: 0,
+  },
+  {
+    name: "a condition round a help text does not hide a label with the wrong for",
+    html: `<lt-field><label class="lt-label" for="a">N</label><input class="lt-input" id="b"><p class="lt-help-text" th:if="\${hint}">Hint</p></lt-field>`,
+    count: 1,
+    rule: "control-without-wiring",
+  },
+  {
+    name: "the else of a loop is written once",
+    html: `<ul>{{range .Items}}<li>{{.}}</li>{{else}}<li><input class="lt-input" aria-label="Item" id="first-item"></li>{{end}}</ul>`,
+    count: 0,
+  },
+  {
+    name: "a mock-up th:remove takes away is not a second error text",
+    html: `<lt-field><label class="lt-label" for="a">N</label><input class="lt-input" id="a"><p class="lt-error-text" th:errors="*{a}">E</p><p class="lt-error-text" th:remove="all">Mock</p></lt-field>`,
+    count: 0,
+  },
+  {
+    name: "an error text in a condition in a branch is on the page with the branch",
+    html: `<lt-field><label class="lt-label" for="a">N</label><input class="lt-input" id="a">{{if .A}}<p class="lt-error-text">One</p>{{if .B}}<p class="lt-error-text">Two</p>{{end}}{{end}}</lt-field>`,
+    count: 1,
+    rule: "part-repeated",
+  },
+  {
+    name: "a label whose asp-for is another field's",
+    html: `<lt-field><label class="lt-label" asp-for="Name">Name</label><input class="lt-input" asp-for="Email" /></lt-field>`,
+    count: 1,
+    rule: "control-without-wiring",
+  },
+  {
+    name: "a tag from a library can give the label",
+    html: `<form><lt-field><form:label path="email">Email</form:label><input class="lt-input"></lt-field></form>`,
+    count: 0,
+  },
+  {
+    // Only Razor and Svelte read an expression inside a value. A text
+    // without a file name, as here, can be either, and is left to the
+    // template; a page, Vue, Astro and JSX are not
+    // (core/tests/what_a_template_writes.rs).
+    name: "without a file name, an @ inside a value can be Razor's, a class in it is not checked, the others are",
+    html: `<div class="lt-card lt-@x lt-buton"></div>`,
+    count: 1,
+    mentions: ['"lt-buton"'],
+  },
+  {
+    name: "without a file name, a tab link to #{tab} can be Svelte's, and points at a panel the template names",
+    html: `<lt-tabs><ul class="lt-tabs__list" aria-label="Parts"><li><a href="#{tab}">Tab</a></li></ul><section id="a" class="lt-tabs__panel">A</section></lt-tabs>`,
+    count: 0,
+  },
+  {
+    name: "on a page, a tab link to #@Model.Tab is text, and no panel has it",
+    html: `<!doctype html><html lang="en"><head><title>T</title></head><body><main><lt-tabs><ul class="lt-tabs__list" aria-label="Parts"><li><a href="#@Model.Tab">Tab</a></li></ul><section id="a" class="lt-tabs__panel">A</section></lt-tabs></main></body></html>`,
+    page: true,
+    count: 1,
+    rule: "tab-link-without-panel",
+  },
+  {
+    name: "without a file name, a tab link to #@Model.Tab can be Razor's, and points at a panel the template names",
+    html: `<lt-tabs><ul class="lt-tabs__list" aria-label="Parts"><li><a href="#@Model.Tab">Tab</a></li></ul><section id="a" class="lt-tabs__panel">A</section></lt-tabs>`,
+    count: 0,
+  },
+  {
+    name: "a tab link to an e-mail address is no expression of Razor's",
+    html: `<lt-tabs><ul class="lt-tabs__list" aria-label="Parts"><li><a href="#b@c">Tab</a></li></ul><section id="a" class="lt-tabs__panel">A</section></lt-tabs>`,
+    count: 1,
+    rule: "tab-link-without-panel",
+  },
+  {
+    name: "an include in a list item of the tab list can be the tab",
+    html: `<lt-tabs><ul class="lt-tabs__list" aria-label="Parts">{% for t in tabs %}<li>{% include "tab.html" %}</li>{% endfor %}</ul><section id="a" class="lt-tabs__panel">A</section></lt-tabs>`,
+    count: 0,
+  },
+  {
+    name: "htmx loading the tab list can give the tabs",
+    html: `<lt-tabs><ul class="lt-tabs__list" aria-label="Parts"><li hx-get="/tabs" hx-trigger="load" hx-swap="outerHTML"></li></ul><section id="a" class="lt-tabs__panel">A</section></lt-tabs>`,
+    count: 0,
+  },
+  {
+    name: "a tab list with only a text in it has no tabs",
+    html: `<lt-tabs><ul class="lt-tabs__list" aria-label="Parts"><li>Parts</li></ul><section id="a" class="lt-tabs__panel">A</section></lt-tabs>`,
+    count: 1,
+    rule: "tabs-without-tabs",
+  },
+  {
+    name: "a label in an <ng-container> is directly in the field, as label.css styles it",
+    html: `<lt-field><ng-container *ngIf="showLabel"><label for="name">Name</label></ng-container><input id="name" class="lt-input"></lt-field>`,
+    count: 0,
+  },
+  {
+    name: "a label in a <div> is further in than label.css styles",
+    html: `<lt-field><div><label for="name">Name</label></div><input id="name" class="lt-input"></lt-field>`,
+    count: 1,
+    rule: "label-without-class",
+  },
+  {
+    name: "a label the template writes in a paragraph cannot reach a control without an id",
+    html: `<div><lt-field><p>{{ form.email.label_tag }}</p><input class="lt-input" name="email"></lt-field></div>`,
+    count: 1,
+    rule: "control-without-wiring",
+    mentions: ["has no id"],
   },
 )
 

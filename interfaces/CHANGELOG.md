@@ -140,6 +140,64 @@ look generated. What to do is said in each.
   and the line under it mark it, and its weight is that of the others.
   The row no longer moves at registration either, when the address points
   into a panel and no tab is marked until then.
+- **`lotek check` reads what a condition or a loop holds in a template.**
+  A condition, a loop or a Thymeleaf attribute anywhere in a component,
+  `th:text` and `th:if` too, turned off every finding for it, and an
+  include of one part, as `th:replace`, hid the faults in the parts written
+  out beside it. Now a condition or a loop only decides whether its markup
+  is there: a label with the wrong `for` is found inside it and beside it,
+  and two error texts are two unless they are in different branches, in
+  every language, JSX with `className` too. Razor's `@{ … }` silences only
+  what it can write. A label round its field with `for` at another id is
+  found, and so is a label whose `for` is not the id `asp-for` or
+  `th:field` writes, as `Address_Street` for `Address.Street`, or
+  `newsletter1` on a checkbox, also where `asp-for` on the label writes it.
+  The else of a loop, a mock-up `th:remove` takes away, an
+  `<ng-template>`, a macro, a snippet and `content_for` are not read as on
+  the page beside the rest, and the tags with a prefix, as
+  `<th:block th:if>`, `<c:when>` and `<form:label>`, are read as what they
+  do. `field-without-label` and
+  `tabs-without-tabs` report an `<lt-field>` with no label and an
+  `<lt-tabs>` with no tabs, as the components warn, in a template only
+  where nothing can give the part, and `duplicate-id` an id written as it
+  is in the body of a loop.
+- **`lotek check` no longer reports some valid HTML.**
+  - A page ends a `<caption>`, a `<colgroup>` and the parts of a `<ruby>`
+    where the browser ends them.
+  - A quote in a tag opens a value only after `=`, so `<input "id"=a id=b>`
+    and `for=a"b` are read as HTML reads them.
+  - A `<script>`, a `<style>` or a `<title>` ends at its end tag also when
+    the tag has attributes.
+  - `for="a&lt;b"` names the field with `id="a<b"`.
+  - An error text that `aria-errormessage` on an invalid field names is
+    wired.
+  - An empty `.lt-help-text` that nothing points at is not reported, as an
+    empty error text was not. A help text or an error text holding only an
+    image is not empty.
+- **`lotek check` finds more faults on a whole page.**
+  - A text hidden by its `style` or in a closed popover is hidden, one
+    that its `style` shows is shown, and a text in a live region needs no
+    `aria-describedby`, since it is announced.
+  - `popovertarget` is read only on a `<button>` or an `<input>`, and
+    `commandfor` only on a `<button>`, where it is now checked.
+  - `for=""` labels nothing, and `for` at an `<lt-field>` is reported.
+  - A link in the error summary finds an `<a name>`.
+  - An unknown `data-*` attribute no longer gives a button its name unless
+    the button is empty. An empty `<textarea>` or `<select>` needs its
+    label, and a link with only an `<embed>` or an `<object>` is named as
+    Chromium names it.
+  - A field in a `<foreignObject>` in a button is reported as inside the
+    button.
+  - A field whose label is empty, also a self-closed `<label for/>` in Vue
+    or JSX, is told that the label is empty. A marked field that only
+    ASP.NET's validation requires is told to add `required` or
+    `aria-required` beside `asp-for`.
+  - On a whole page a `<script>` or a `<style>` in SVG or MathML holds
+    markup, as the browser reads it, and its classes are checked. A NUL in a
+    `<textarea>` is its value, as U+FFFD.
+- **`lotek check` reads a custom element whose name begins with
+  `script` or `style`, as `<style-guide>`, as markup.** It hid the rest
+  of a template up to the next `</style>` or `</script>`.
 - **`lotek check` judges an empty error text as `trim()` does.** An
   `.lt-error-text` holding only U+FEFF was taken as text, and one holding
   only U+0085 as empty, the other way round from the browser.

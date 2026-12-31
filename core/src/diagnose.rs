@@ -160,12 +160,81 @@ fn has_condition(body: &[u16], offset: usize, attributes: &[ReadAttribute]) -> b
     .any(|m| contains_str(&compact, m))
 }
 
-/// A value in braces is Astro or Svelte, and an expression: `/^\s*[@{]/`.
-pub fn is_templated_value(t: &[u16]) -> bool {
+/// Template syntax in the value, or a value that begins with an expression:
+/// `/^\s*[@{]/`. The class check reads the classes of a value that only
+/// has an expression further in one by one.
+fn begins_templated(t: &[u16]) -> bool {
     is_templated(t)
         || t.iter()
             .find(|&&c| !is_space(c))
             .is_some_and(|&c| c == b'@' as u16 || c == b'{' as u16)
+}
+
+/// Whether the value has an expression in it, so the template decides it:
+/// template syntax ([`is_templated`]), a value that begins with `@` or `{`
+/// (Razor, Astro, Svelte), and an expression further in, as Svelte and
+/// Razor read one, in any reading. The wiring, where a value that is only
+/// text is a fault the component warns of, asks [`expression_in_value`].
+///
+/// Svelte reads `{…}` wherever it stands in a value, as in `href="page/{p}"`
+/// (documented: svelte.dev/docs/svelte/basic-markup, "Attribute values can
+/// contain JavaScript expressions"). Razor reads `@` as code wherever it
+/// stands, except in an e-mail address, where a letter or a digit comes
+/// before it, and in `@@`, which writes an `@` (documented:
+/// learn.microsoft.com/aspnet/core/mvc/views/razor, "HTML attributes and
+/// content containing email addresses don't treat the @ symbol as a
+/// transition character", and `Age@joe.Age` "is treated as an email
+/// address").
+pub fn is_templated_value(t: &[u16]) -> bool {
+    begins_templated(t) || braces_inside(t) || razor_inside(t)
+}
+
+/// Whether the value has an expression in it in this reading. Only Svelte
+/// reads `{…}` inside a quoted value, and only Razor `@`: Vue's docs say
+/// "Mustaches cannot be used inside HTML attributes" (vuejs.org/guide/
+/// essentials/template-syntax), in Astro and JSX it is a string, and a page
+/// has no template. A text whose language the name does not say, as `.html`
+/// or a Blazor component (`.razor`), can be either, and is left to it.
+pub(crate) fn expression_in_value(t: &[u16], reading: Reading) -> bool {
+    begins_templated(t)
+        || match reading {
+            Reading::Svelte => braces_inside(t),
+            Reading::Razor => razor_inside(t),
+            Reading::Template | Reading::Blade => braces_inside(t) || razor_inside(t),
+            Reading::Page | Reading::Vue | Reading::Astro | Reading::Jsx => false,
+        }
+}
+
+/// `{…}` further in the value, as Svelte reads it.
+fn braces_inside(t: &[u16]) -> bool {
+    let last_close = t.iter().rposition(|&c| c == b'}' as u16);
+    t.iter()
+        .enumerate()
+        .any(|(i, &c)| c == b'{' as u16 && last_close.is_some_and(|close| i < close))
+}
+
+/// Razor's `@` further in the value: not after a letter or a digit, and
+/// not `@@`.
+fn razor_inside(t: &[u16]) -> bool {
+    let at = b'@' as u16;
+    let mut i = 0;
+    while i < t.len() {
+        if t[i] == at && t.get(i + 1) == Some(&at) {
+            i += 2;
+            continue;
+        }
+        if t[i] == at {
+            let after_word = i > 0 && t[i - 1] < 0x80 && (t[i - 1] as u8).is_ascii_alphanumeric();
+            let code = t
+                .get(i + 1)
+                .is_some_and(|&n| is_ascii_letter(n) || n == b'_' as u16 || n == b'(' as u16);
+            if code && !after_word {
+                return true;
+            }
+        }
+        i += 1;
+    }
+    false
 }
 
 /// Template syntax in the content, outside the values of its tags: an
@@ -190,6 +259,40 @@ pub(crate) struct Block {
     /// Whether it can leave out or repeat what is written out beside it: a
     /// condition, a loop, or code.
     pub decides: bool,
+    /// What it does to the markup after it, up to its end.
+    pub nest: Nest,
+}
+
+/// What a piece of template syntax does to the markup after it: a
+/// condition or a loop opens, and its end closes, with the branches of a
+/// condition between. Code opens too: it can leave out or repeat what comes
+/// after it, and only its end, when it has one, says how far. In `parts`
+/// these give the regions of a host whose markup may be left out or
+/// repeated; what is in them is still read as markup.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Nest {
+    /// Writes or does nothing to the markup around it.
+    Flat,
+    Open(Opens),
+    /// A branch after the first, as `{{else}}` or `{% elif %}`.
+    Mid,
+    Close,
+    /// Stands where the name of an element is, and decides the element.
+    Element,
+}
+
+/// What a piece of template syntax that opens does to what it holds.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Opens {
+    /// Writes it once or not at all.
+    Condition,
+    /// Writes it once for each pass, or not at all.
+    Loop,
+    /// Code, which can do either.
+    Code,
+    /// Keeps it to write somewhere else, as a macro, a snippet or Go's
+    /// `{{define}}`: it is not on the page where it is written.
+    Apart,
 }
 
 /// The template syntax in the content, outside the values of its tags, in
@@ -220,7 +323,7 @@ pub(crate) fn template_blocks(t: &[u16]) -> Vec<Block> {
             [0x3c, 0x3f] => ("?>", in_php),           // <?
             [0x24, 0x7b] => ("}", |_| (true, false)), // ${…}
             [0x40, 0x28] => (")", |_| (true, false)), // Razor's @(…)
-            [0x7b, 0x23] => ("}", |_| (true, true)),  // {#…}
+            [0x7b, 0x23] => ("}", in_hash),           // {#…}
             _ => {
                 i += 1;
                 continue;
@@ -233,15 +336,21 @@ pub(crate) fn template_blocks(t: &[u16]) -> Vec<Block> {
         } else {
             (true, true)
         };
-        let (adds, decides) = match tag_at(i) {
-            Some(name_end) if name_end == i && adds => (true, true),
-            Some(_) => (false, false),
-            None => (adds, decides),
+        let nest = if end.is_some() {
+            nest_of([v[i], v[i + 1]], &inner)
+        } else {
+            Nest::Open(Opens::Code)
+        };
+        let (adds, decides, nest) = match tag_at(i) {
+            Some(name_end) if name_end == i && adds => (true, true, Nest::Element),
+            Some(_) => (false, false, Nest::Flat),
+            None => (adds, decides, if decides { nest } else { Nest::Flat }),
         };
         out.push(Block {
             at: i,
             adds,
             decides,
+            nest,
         });
         match end {
             Some(end) => i = end + close.len(),
@@ -270,10 +379,16 @@ pub(crate) fn template_blocks(t: &[u16]) -> Vec<Block> {
                 .is_some_and(|&c| is_ascii_letter(c) || c == b'{' as u16)
         {
             let (adds, decides) = after_at(&v[i + 1..(i + 61).min(v.len())]);
+            let nest = if decides {
+                nest_after_at(&v[i + 1..(i + 61).min(v.len())])
+            } else {
+                Nest::Flat
+            };
             out.push(Block {
                 at: i,
                 adds,
                 decides,
+                nest,
             });
         }
         blank_before = is_space(v[i]);
@@ -281,6 +396,149 @@ pub(crate) fn template_blocks(t: &[u16]) -> Vec<Block> {
     }
     out.sort_by_key(|b| b.at);
     out
+}
+
+/// What a piece of template syntax that begins with `open` does to the
+/// markup after it, from what is inside it. Read from the words the
+/// languages use: Go's `if`, `with`, `range` and `end`, Handlebars' `#`,
+/// `^`, `else` and `/`, Jinja's, Twig's, Django's and Liquid's `if`, `for`,
+/// `else` and `end…`, ERB's and JSP's `if`, `each … do`, `else`, `end` and
+/// `}`, PHP's `if`, `foreach`, `else`, `endif` and `}`, and Svelte's `{#if}`
+/// and `{#each}`. What it cannot tell is code.
+fn nest_of(open: [u16; 2], inner: &str) -> Nest {
+    let loop_or = |w: &str, condition: &[&str], loops: &[&str]| {
+        if loops.contains(&w) {
+            Nest::Open(Opens::Loop)
+        } else if condition.contains(&w) {
+            Nest::Open(Opens::Condition)
+        } else {
+            Nest::Open(Opens::Code)
+        }
+    };
+    match open {
+        [0x7b, 0x7b] => {
+            let text = inner
+                .trim_start()
+                .trim_start_matches(['-', '~'])
+                .trim_start();
+            if let Some(rest) = text.strip_prefix('#') {
+                // `{{#*inline "x"}}` keeps a partial to write elsewhere.
+                if rest.starts_with('*') {
+                    return Nest::Open(Opens::Apart);
+                }
+                return loop_or(&first_word(rest, &[]), &["if", "unless", "with"], &["each"]);
+            }
+            if text.starts_with('/') {
+                return Nest::Close;
+            }
+            if let Some(rest) = text.strip_prefix('^') {
+                return if rest
+                    .trim_end()
+                    .trim_end_matches(['-', '~'])
+                    .trim()
+                    .is_empty()
+                {
+                    Nest::Mid
+                } else {
+                    Nest::Open(Opens::Condition)
+                };
+            }
+            match first_word(text, &[]).as_str() {
+                "if" | "with" => Nest::Open(Opens::Condition),
+                "range" => Nest::Open(Opens::Loop),
+                "define" => Nest::Open(Opens::Apart),
+                "else" => Nest::Mid,
+                "end" => Nest::Close,
+                "break" | "continue" => Nest::Flat,
+                _ => Nest::Open(Opens::Code),
+            }
+        }
+        [0x7b, 0x25] => match first_word(inner, &['-', '+', '~']).as_str() {
+            "elif" | "elsif" | "else" | "empty" | "when" => Nest::Mid,
+            w if w.starts_with("end") => Nest::Close,
+            // A macro, or what `capture` and a `set` with a body keep, is
+            // written where it is called.
+            "macro" | "capture" => Nest::Open(Opens::Apart),
+            "set" if !inner.contains('=') => Nest::Open(Opens::Apart),
+            w => loop_or(
+                w,
+                &["if", "unless", "case", "with", "ifchanged"],
+                &["for", "tablerow"],
+            ),
+        },
+        [0x3c, 0x25] | [0x3c, 0x3f] => {
+            // ERB's `<%- … -%>` trims the blanks round it.
+            let code = inner
+                .strip_prefix("php")
+                .unwrap_or(inner)
+                .trim()
+                .trim_matches('-')
+                .trim();
+            if let Some(rest) = code.strip_prefix('}') {
+                return if first_word(rest, &[]).starts_with("else") {
+                    Nest::Mid
+                } else {
+                    Nest::Close
+                };
+            }
+            match first_word(code, &[]).as_str() {
+                "else" | "elsif" | "elseif" | "when" | "case" | "default" => Nest::Mid,
+                w if w.starts_with("end") => Nest::Close,
+                "if" | "unless" | "switch" => Nest::Open(Opens::Condition),
+                "for" | "foreach" | "while" | "until" | "do" => Nest::Open(Opens::Loop),
+                // A block in Ruby: a loop when it is one of the methods that
+                // loop, kept for elsewhere with `content_for`, and code
+                // otherwise, as `form_with … do |f|`.
+                _ if ruby_block(code) => {
+                    if [
+                        ".each", ".times", ".map", ".upto", ".downto", ".step", "loop do",
+                    ]
+                    .iter()
+                    .any(|w| code.contains(w))
+                    {
+                        Nest::Open(Opens::Loop)
+                    } else if ["content_for", "capture", "provide"]
+                        .contains(&first_word(code, &[]).as_str())
+                    {
+                        Nest::Open(Opens::Apart)
+                    } else {
+                        Nest::Open(Opens::Code)
+                    }
+                }
+                _ if code.contains(".each") => Nest::Open(Opens::Loop),
+                _ => Nest::Open(Opens::Code),
+            }
+        }
+        [0x7b, 0x23] => {
+            // A Jinja comment, `{# … #}`, ends with `#`.
+            if inner.trim_end().ends_with('#') {
+                return Nest::Flat;
+            }
+            if first_word(inner, &[]) == "snippet" {
+                return Nest::Open(Opens::Apart);
+            }
+            loop_or(&first_word(inner, &[]), &["if", "await", "key"], &["each"])
+        }
+        _ => Nest::Flat,
+    }
+}
+
+/// What follows an `@` in Razor, Blade and JTE does to the markup after it,
+/// as [`nest_of`] does for the others. Razor's own blocks are in braces,
+/// which `parts` reads; here is only the word.
+fn nest_after_at(after: &[u16]) -> Nest {
+    if after.first() == Some(&(b'{' as u16)) {
+        return Nest::Open(Opens::Code);
+    }
+    match first_word(&lossy(after), &[]).as_str() {
+        "else" | "elseif" | "elif" | "case" | "default" | "break" | "continue" | "catch"
+        | "finally" | "empty" => Nest::Mid,
+        w if w.starts_with("end") => Nest::Close,
+        "for" | "foreach" | "forelse" | "while" | "do" => Nest::Open(Opens::Loop),
+        "if" | "switch" | "unless" | "isset" | "auth" | "guest" | "can" | "cannot" | "env"
+        | "production" | "once" | "error" => Nest::Open(Opens::Condition),
+        _ => Nest::Open(Opens::Code),
+    }
 }
 
 /// The content with the value of every attribute blanked, in the tags that
@@ -339,13 +597,22 @@ fn in_braces(inner: &str) -> (bool, bool) {
     if text.starts_with("/*") || text.starts_with('!') {
         return (false, false);
     }
-    if text.starts_with('#') || text.starts_with('/') || text.starts_with('^') {
-        return (true, true);
+    // A condition, a loop and their ends write nothing, nor what keeps
+    // markup for elsewhere; another block, as a partial block `{{#> x}}`
+    // or a helper of the app's own, can write.
+    if let Some(rest) = text.strip_prefix('#') {
+        let word = first_word(rest, &[]);
+        let writes =
+            !rest.starts_with('*') && !["if", "unless", "each", "with"].contains(&word.as_str());
+        return (writes, true);
+    }
+    if text.starts_with('/') || text.starts_with('^') {
+        return (false, true);
     }
     match first_word(text, &[]).as_str() {
-        "if" | "else" | "end" | "range" | "with" | "block" | "define" | "break" | "continue" => {
-            (false, true)
-        }
+        "if" | "else" | "end" | "range" | "with" | "define" | "break" | "continue" => (false, true),
+        // Go's `{{block "x" .}}` writes the template of that name.
+        "block" => (true, true),
         _ => (true, false),
     }
 }
@@ -359,9 +626,11 @@ fn in_statement(inner: &str) -> (bool, bool) {
         "include" | "render" | "csrf_token" | "static" | "url" | "trans" | "translate" => {
             (true, false)
         }
+        "set" if !inner.contains('=') => (false, true),
         "set" | "import" | "from" | "do" | "comment" | "endcomment" => (false, false),
-        "if" | "elif" | "elsif" | "else" | "endif" | "unless" | "endunless" | "for" | "endfor"
-        | "empty" | "case" | "when" | "endcase" => (false, true),
+        "if" | "elif" | "elsif" | "else" | "unless" | "for" | "empty" | "case" | "when"
+        | "macro" | "capture" => (false, true),
+        w if w.starts_with("end") => (false, true),
         _ => (true, true),
     }
 }
@@ -371,15 +640,78 @@ fn in_statement(inner: &str) -> (bool, bool) {
 /// `<%@ include %>` writes another file and its other directives nothing,
 /// and anything else is code, which can do both.
 fn in_scriptlet(inner: &str) -> (bool, bool) {
-    if inner.starts_with('=') || inner.starts_with('-') {
+    if inner.starts_with('-') && controls(inner.trim_matches('-')) {
+        (false, true)
+    } else if inner.starts_with('=') || inner.starts_with('-') {
         (true, false)
     } else if inner.starts_with('#') {
         (false, false)
     } else if let Some(directive) = inner.strip_prefix('@') {
         (first_word(directive, &[]) == "include", false)
+    } else if controls(inner) {
+        (false, true)
     } else {
         (true, true)
     }
+}
+
+/// Whether code in `<% … %>` or `<?php … ?>` is a condition, a loop, a
+/// branch or an end, which writes nothing itself: ERB's `if`, `each … do`
+/// and `end`, JSP's `if (x) {` and `}`, PHP's `if (…):` and `endif`. ERB's
+/// `<%- if a -%>` trims the blanks round it, and EJS' `<%-` writes, but
+/// never an `if`.
+fn controls(code: &str) -> bool {
+    let code = code.trim().trim_matches('-').trim();
+    let word = first_word(code, &[]);
+    let opener = matches!(
+        word.as_str(),
+        "if" | "unless"
+            | "else"
+            | "elsif"
+            | "elseif"
+            | "for"
+            | "foreach"
+            | "while"
+            | "until"
+            | "switch"
+            | "case"
+            | "when"
+            | "default"
+    );
+    // Only what opens, branches or ends, and no statement that writes as
+    // well, as `if ($l) { echo $label; }` or `if l then concat(label) end`.
+    let bare_end = matches!(
+        code.trim_end_matches(';').trim(),
+        "end" | "endif" | "endforeach" | "endfor" | "endwhile" | "endswitch" | "}"
+    );
+    let opens = code.ends_with('{') || code.ends_with(':');
+    bare_end
+        || ruby_block(code)
+        || (code.starts_with('}') && (opens || code.trim_start_matches('}').trim().is_empty()))
+        || (opener && opens)
+        || (opener
+            && !code.contains(';')
+            && !code.contains('{')
+            && !code.contains(" then ")
+            && !code.ends_with(" end"))
+}
+
+/// Whether Ruby's code opens a block, as `items.each do |item|`.
+fn ruby_block(code: &str) -> bool {
+    let code = code.trim().trim_matches('-').trim();
+    code.ends_with(" do") || code.contains(" do |")
+}
+
+/// What `{#…}` does: Svelte's `{#if}`, `{#each}`, `{#await}` and `{#key}`
+/// decide, and `{#snippet}` keeps markup for elsewhere, all of them writing
+/// nothing; a Jinja comment, `{# … #}`, does nothing.
+fn in_hash(inner: &str) -> (bool, bool) {
+    if inner.trim_end().ends_with('#') {
+        return (false, false);
+    }
+    let writes =
+        !["if", "each", "await", "key", "snippet"].contains(&first_word(inner, &[]).as_str());
+    (writes, true)
 }
 
 /// What `<? … ?>` does: `<?=` writes an expression, as do PHP's `include`,
@@ -391,6 +723,7 @@ fn in_php(inner: &str) -> (bool, bool) {
     let code = inner.strip_prefix("php").unwrap_or(inner);
     match first_word(code, &[]).as_str() {
         "include" | "include_once" | "require" | "require_once" | "echo" | "print" => (true, false),
+        _ if controls(code) => (false, true),
         _ => (true, true),
     }
 }
@@ -504,26 +837,34 @@ fn blank_range(out: &mut [u16], from: usize, to: usize) {
     blank(&mut out[from..to]);
 }
 
-/// `<script\b` and `<style\b`: the name ignoring case, and no word
-/// character after it.
+/// `<script` and `<style`: the name ignoring case, and after it no
+/// character a custom element's name can go on with: an ASCII letter, a
+/// digit, `_`, `-`, `.`, or any character outside ASCII.
+/// `<style-guide>` is a custom element, and hid the text up to the next
+/// `</style>`. Not the tokenizer's end of a name, which is only a blank,
+/// `/` or `>`: in a template `<script{{ .Attrs }}>` is still a script.
 fn opens(t: &[u16], i: usize, name: &str) -> bool {
     starts_at(t, i, "<")
         && starts_at_ci(t, i + 1, name)
-        && t.get(i + 1 + name.len()).is_none_or(|&c| !is_word(c))
+        && t.get(i + 1 + name.len())
+            .is_none_or(|&c| c < 0x80 && !is_word(c) && c != b'-' as u16 && c != b'.' as u16)
 }
 
-/// The first `</name\s*>` from `from`, with the index where it ends.
+/// The first end tag `</name` from `from`, followed by a blank, `/` or `>`
+/// as the tokenizer reads one, with the index after its `>`. It can have
+/// attributes: `</style x>` ends a style sheet, and the check read only
+/// `</name\s*>`, which hid the rest of the text.
 fn closer(t: &[u16], from: usize, name: &str) -> Option<(usize, usize)> {
     let mut i = from;
     while i < t.len() {
-        if t[i] == LT && starts_at(t, i + 1, "/") && starts_at_ci(t, i + 2, name) {
-            let mut j = i + 2 + name.len();
-            while j < t.len() && is_space(t[j]) {
-                j += 1;
-            }
-            if j < t.len() && t[j] == GT {
-                return Some((i, j + 1));
-            }
+        if t[i] == LT
+            && starts_at(t, i + 1, "/")
+            && starts_at_ci(t, i + 2, name)
+            && t.get(i + 2 + name.len())
+                .is_some_and(|&c| is_space(c) || c == SLASH || c == GT)
+        {
+            let end = tag_end(t, i + 2 + name.len()).unwrap_or(t.len().saturating_sub(1));
+            return Some((i, end + 1));
         }
         i += 1;
     }
@@ -769,11 +1110,45 @@ pub fn without_hidden(text: &[u16], reading: Reading) -> Utf16 {
             i = end;
         }
     }
+    // In SVG and MathML a `<script>` or a `<style>` holds markup, as the
+    // page reads it, unless it stands where they let HTML in: the page's
+    // reading, which follows the foreign elements, has left its content
+    // there. Only on a whole page: in a template the `<svg>` can be in a
+    // template comment, in one branch of a condition or in another file, so
+    // a template keeps every script as text, as it did.
+    let page = reading.page().then(|| crate::references::page_source(text));
+    let holds_markup = |from: usize, to: usize| {
+        page.as_ref().is_some_and(|page| {
+            (from..to.min(page.len())).any(|k| !is_space(page[k]) && page[k] == text[k])
+        })
+    };
     for name in ["script", "style"] {
         let mut i = 0;
+        // The closing tag found last, and where its search began: the first
+        // one after a later start is the same while it lies at or after that
+        // start, and none stays none. A script kept in SVG goes on from its
+        // content, and each `<script/>` there searched to the end again.
+        let mut found: Option<(usize, Option<(usize, usize)>)> = None;
         while i < out.len() {
             if opens(&out, i, name) {
-                let end = closer(&out, i + 1 + name.len(), name).map_or(out.len(), |(_, e)| e);
+                let from = i + 1 + name.len();
+                let closing = match found {
+                    Some((at, closing)) if at <= from && closing.is_none_or(|(c, _)| c >= from) => {
+                        closing
+                    }
+                    _ => {
+                        let closing = closer(&out, from, name);
+                        found = Some((from, closing));
+                        closing
+                    }
+                };
+                let end = closing.map_or(out.len(), |(_, e)| e);
+                let content = tag_end(&out, i).map_or(end, |e| e + 1);
+                let close = closing.map_or(out.len(), |(c, _)| c);
+                if holds_markup(content, close) {
+                    i = content.max(i + 1);
+                    continue;
+                }
                 blank_range(&mut out, i, end);
                 i = end.max(i + 1);
             } else {
@@ -812,6 +1187,38 @@ enum Forward {
     Slow,
 }
 
+/// Whether the quote at `i` in a tag opens a value: the nearest character
+/// before it that is not a blank is `=`, and that `=` is not in a value
+/// without quotes, as in `aria-label=a="b`. Anywhere else HTML reads a quote
+/// as part of a name or of a value without quotes, as `"id"=a` and `for=a"b`
+/// (13.2.5.33 and 13.2.5.38), and the check opened a quote there that hid
+/// the `>` of the tag, and the tags after it. Read without the states of the
+/// tokenizer: `a="x" ="y"` and `a=b ="y"` open a quote here, where the
+/// browser reads a name `="y"`. Both are parse errors.
+pub(crate) fn opens_value(t: &[u16], i: usize) -> bool {
+    let mut j = i;
+    while j > 0 && is_space(t[j - 1]) {
+        j -= 1;
+    }
+    if j == 0 || t[j - 1] != EQUALS {
+        return false;
+    }
+    // The name before the `=`, back to a blank, a quote or the end of an
+    // expression: another `=` there makes this one part of a value.
+    let mut k = j - 1;
+    while k > 0 {
+        let c = t[k - 1];
+        if c == EQUALS {
+            return false;
+        }
+        if is_space(c) || matches!(c, DOUBLE_QUOTE | SINGLE_QUOTE | LT | GT) || c == b'}' as u16 {
+            break;
+        }
+        k -= 1;
+    }
+    true
+}
+
 fn forward(t: &[u16], from: usize) -> Forward {
     let mut quote: Option<u16> = None;
     let mut i = from;
@@ -824,7 +1231,7 @@ fn forward(t: &[u16], from: usize) -> Forward {
             i += 1;
             continue;
         }
-        if c == DOUBLE_QUOTE || c == SINGLE_QUOTE {
+        if (c == DOUBLE_QUOTE || c == SINGLE_QUOTE) && opens_value(t, i) {
             quote = Some(c);
         } else if c == LT && (starts_at(t, i + 1, "?") || starts_at(t, i + 1, "%")) {
             let close = [t[i + 1], GT];
@@ -962,9 +1369,17 @@ impl TagEnds {
 }
 
 /// Whether the brace at `i` in a tag begins an expression, as `{...props}`
-/// or `onClick={…}`, and not a brace in a value or a name.
+/// or `onClick={…}`, and not a brace in a value or a name. `{{`, `{%` and
+/// `${` are a template's wherever they stand, also right after a value, as
+/// in `value="gt"{{if eq .Op ">"}} selected{{end}}`: a quote in them opens
+/// no value of the tag.
 fn opens_expression(t: &[u16], i: usize) -> bool {
-    t[i] == b'{' as u16 && i > 0 && (is_space(t[i - 1]) || t[i - 1] == EQUALS)
+    t[i] == b'{' as u16
+        && i > 0
+        && (is_space(t[i - 1])
+            || t[i - 1] == EQUALS
+            || t[i - 1] == b'$' as u16
+            || matches!(t.get(i + 1), Some(&c) if c == b'{' as u16 || c == b'%' as u16))
 }
 
 /// [`tag_end`] and [`braces_close`] for every place in a text from `from`,
@@ -1033,7 +1448,9 @@ impl Ends {
                 level[p + 1 - from]
             };
             let next = tag[p + 1 - from];
-            tag[p - from] = if let (DOUBLE_QUOTE | SINGLE_QUOTE, Some(k)) = (c, quote(c)) {
+            tag[p - from] = if let (DOUBLE_QUOTE | SINGLE_QUOTE, Some(k), true) =
+                (c, quote(c), opens_value(t, p))
+            {
                 at(&tag, after(k))
             } else if c == LT
                 && matches!(t.get(p + 1), Some(&m) if m == b'?' as u16 || m == b'%' as u16)
@@ -1129,13 +1546,10 @@ pub fn read_attributes(body: &[u16], offset: usize) -> Vec<ReadAttribute> {
         if let Some(end) = expression_end(body, i) {
             i = end;
         }
-        while i < body.len()
-            && !is_space(body[i])
-            && !matches!(
-                body[i],
-                DOUBLE_QUOTE | SINGLE_QUOTE | EQUALS | LT | GT | SLASH
-            )
-        {
+        // A quote is part of the name, as HTML reads it. A `<` ends it here,
+        // where HTML goes on: `<div <lt-field>` is a tag in a tag for
+        // `tag-in-tag`, and JSX's `render={() => <b />}` a tag in a value.
+        while i < body.len() && !is_space(body[i]) && !matches!(body[i], EQUALS | LT | GT | SLASH) {
             i += 1;
         }
         if i == name_start {
@@ -1162,14 +1576,11 @@ pub fn read_attributes(body: &[u16], offset: usize) -> Vec<ReadAttribute> {
                 i = braces_end(body, i);
                 value = Some(body[value_start..i].to_vec());
             } else {
+                // Without quotes a value ends at a blank or `>`: a quote, `=`
+                // and a backtick are part of it, as `href=?q=1&p=2`. A `<`
+                // ends it here, as it ends a name.
                 value_start = i;
-                while i < body.len()
-                    && !is_space(body[i])
-                    && !matches!(
-                        body[i],
-                        DOUBLE_QUOTE | SINGLE_QUOTE | EQUALS | LT | GT | BACKTICK
-                    )
-                {
+                while i < body.len() && !is_space(body[i]) && !matches!(body[i], LT | GT) {
                     i += 1;
                 }
                 value = Some(body[value_start..i].to_vec());
@@ -1547,7 +1958,8 @@ fn has_tag(t: &[u16], name: &str) -> bool {
 /// Razor also `<component type=… />`, and in any template what
 /// [`crate::parts::fills_from_elsewhere`] knows, as Razor's `<partial>`.
 /// Where a compiler reads the tags, an expression, as
-/// `{children}`, is one too. An expression in a `<label>` is its text. On the
+/// `{children}`, is one too, but not Svelte's blocks, which only decide. An
+/// expression in a `<label>` is its text. On the
 /// page the server sent, an element is what it is.
 fn has_unknown_markup(content: &[u16], reading: Reading) -> bool {
     let mut ends = TagEnds::default();
@@ -1596,7 +2008,12 @@ fn has_unknown_markup(content: &[u16], reading: Reading) -> bool {
             i = tag_end.map_or(end.max(i + 1), |e| e + 1);
             continue;
         }
-        if c == b'{' as u16 && reading.compiled() && !label {
+        // Svelte's `{#if}`, `{:else}` and `{/if}`, and a comment in JSX,
+        // `{/* … */}`, write nothing themselves.
+        let control = content
+            .get(i + 1)
+            .is_some_and(|&n| n == b'#' as u16 || n == b':' as u16 || n == SLASH);
+        if c == b'{' as u16 && reading.compiled() && !label && !control {
             return true;
         }
         i += 1;
@@ -1725,7 +2142,7 @@ fn check_classes(
     let Some(value) = class_attribute.non_empty_value() else {
         return findings;
     };
-    if is_templated_value(value) {
+    if begins_templated(value) {
         return findings;
     }
     let name: Vec<&str> = vocabulary.classes.iter().map(|k| k.name.as_str()).collect();
@@ -1736,6 +2153,7 @@ fn check_classes(
         let end = class_attribute.value_start + to;
         if !checked_class(vocabulary, token)
             || token.iter().any(|&c| c == b'{' as u16 || c == b'}' as u16)
+            || is_templated_value(token)
         {
             continue;
         }
@@ -2253,11 +2671,15 @@ pub(crate) fn flag_as_written(name: &[u16], value: &[u16]) -> bool {
 /// Not `th:attr`, which names what it writes, nor `{{if .R}} required{{end}}`,
 /// nor `{value}`, Svelte's shorthand for one attribute, nor a JSX comment.
 pub(crate) fn is_spread(a: &ReadAttribute) -> bool {
-    braced(&a.name).is_some_and(|inner| inner.starts_with("..."))
+    is_spread_name(&a.name) || writes(&a.name, a.value.as_deref()) == Some(Writes::Any)
+}
+
+/// Whether an attribute is a spread by its name alone, whatever its value.
+pub(crate) fn is_spread_name(name: &[u16]) -> bool {
+    braced(name).is_some_and(|inner| inner.starts_with("..."))
         || ["v-bind", "x-bind", "@attributes", "data-attr"]
             .iter()
-            .any(|n| equals(&a.name, n))
-        || writes(&a.name, a.value.as_deref()) == Some(Writes::Any)
+            .any(|n| equals(name, n))
 }
 
 /// What an attribute can write in place of itself.
@@ -2296,6 +2718,9 @@ pub(crate) fn writes(name: &[u16], value: Option<&[u16]>) -> Option<Writes> {
             Some(v) => thymeleaf_names(&lossy(v)),
             None => Writes::Any,
         });
+    }
+    if link_helper(&text) {
+        return Some(Writes::Names(vec!["href".into()]));
     }
     // Razor's `@Html.Raw(…)` writes anything; `@click` in Vue and Alpine,
     // and Blazor's `@onclick`, are not template syntax that writes.
@@ -2567,10 +2992,6 @@ fn check_own_text(
                     vec![(node.end + 1, node.close.max(node.end + 1))],
                 )
             });
-        let content: Utf16 = text
-            .iter()
-            .flat_map(|&(a, b)| source[a..b].iter().copied())
-            .collect();
         // What the template puts in where the part can stand, and not in a
         // help text or a paragraph, can be it.
         let parsed: Vec<_> = element
@@ -2578,14 +2999,29 @@ fn check_own_text(
             .iter()
             .map(|p| crate::parts::parse(&p.selector))
             .collect();
-        let filled = crate::parts::templated_host(
+        let template = crate::parts::templated_host(
             source,
             nodes,
             &own,
             &text,
             &crate::parts::is_any_part(nodes, h, &parsed),
-        )
-        .can_give_a_part();
+            reading.page(),
+        );
+        let filled = template.can_give_a_part();
+        // What another file or `th:text` takes the place of is not on the
+        // page: a control written there is not the field's.
+        let mut content: Utf16 = Vec::new();
+        for &(a, b) in &text {
+            let at = content.len();
+            content.extend_from_slice(&source[a..b]);
+            for &(p, q) in &template.placeholders {
+                let from = nodes[p].name_start.saturating_sub(1).max(a);
+                let to = (p..=q).map(|m| nodes[m].after).max().unwrap_or(from).min(b);
+                if from < to {
+                    blank(&mut content[at + from - a..at + to - a]);
+                }
+            }
+        }
         let check = if timeout {
             check_session_timeout
         } else {
@@ -2611,10 +3047,10 @@ fn check_own_text(
 /// of them. Then only the page says whether the node is the part. Template
 /// syntax in another value, as `th:text="${hint}"`, gives none of them, and
 /// once silenced the rule for the whole host (blind tester, 2026-12-17).
-fn may_be_given(node: &crate::references::Node, names: &[&str]) -> bool {
+pub(crate) fn may_be_given(node: &crate::references::Node, names: &[&str]) -> bool {
     spread(&node.attributes)
         || node.attributes.iter().any(|a| {
-            names.iter().any(|&name| may_write(a, name))
+            names.iter().any(|&name| may_write_on(node, a, name))
                 || names.iter().any(|&name| {
                     binds(a, name)
                         || (equals(&a.name, name)
@@ -2635,8 +3071,49 @@ fn seconds(value: &[u16]) -> Option<f64> {
     (n.is_finite() && n >= 0.0).then_some(n)
 }
 
-/// What `<lt-dialog>`, `<lt-popover>` and `<lt-suggestion>` cannot work
-/// without, a field and a list in a suggestion among them, found in the
+/// Whether the attribute is Angular's router or an ASP.NET anchor tag
+/// helper, which write the `href` of a link, `<a>` or `<area>`, and nothing
+/// on another element: on a `<button>` or a `<form>` the tag helpers are
+/// the form's and write `formaction` or `action`.
+/// Documented: "Represents an `href` attribute value applied to a host
+/// element, when a host element is an `<a>`/`<area>` tag or a compatible
+/// custom element. For other tags, the value is `null`."
+/// (packages/router/src/directives/router_link.ts in angular/angular), and
+/// "The rendered anchor element's `href` attribute value is determined by
+/// the values of the `asp-` attributes."
+/// (learn.microsoft.com/aspnet/core/mvc/views/tag-helpers/built-in/anchor-tag-helper).
+pub(crate) fn link_helper(name: &str) -> bool {
+    matches!(name, "routerlink" | "[routerlink]")
+        || name.strip_prefix("asp-").is_some_and(|rest| {
+            matches!(
+                rest,
+                "action"
+                    | "controller"
+                    | "area"
+                    | "page"
+                    | "page-handler"
+                    | "fragment"
+                    | "host"
+                    | "protocol"
+                    | "route"
+                    | "all-route-data"
+            ) || rest.starts_with("route-")
+        })
+}
+
+/// Whether the attribute may write `name` on the node: [`may_write`], but
+/// a link helper on anything but a link writes no `href`.
+pub(crate) fn may_write_on(node: &crate::references::Node, a: &ReadAttribute, name: &str) -> bool {
+    may_write(a, name)
+        && !(name == "href"
+            && node.name != "a"
+            && node.name != "area"
+            && link_helper(&lossy(&a.name).to_ascii_lowercase()))
+}
+
+/// What `<lt-dialog>`, `<lt-popover>`, `<lt-suggestion>` and `<lt-tabs>`
+/// cannot work without, a field and a list in a suggestion and the tabs
+/// among them, found in the
 /// host's own nodes as the component finds its parts,
 /// and a `<lt-session-timeout>` whose warning cannot come before the session
 /// ends. Each component says the same in the console: these are the faults
@@ -2669,6 +3146,7 @@ fn check_needed_parts(
             "lt-popover",
             "lt-suggestion",
             "lt-session-timeout",
+            "lt-tabs",
         ]
         .contains(&tag)
         {
@@ -2734,8 +3212,16 @@ fn check_needed_parts(
         let parsed: Vec<_> = element.parts.iter().map(|p| parse(&p.selector)).collect();
         if own.is_empty()
             || (tag != "lt-suggestion" && to_come.in_host(nodes, h))
-            || templated_host(source, nodes, &own, &text, &is_any_part(nodes, h, &parsed))
-                .can_give_a_part()
+            || templated_host(
+                source,
+                nodes,
+                &own,
+                &text,
+                &is_any_part(nodes, h, &parsed),
+                reading.page(),
+            )
+            .can_give_a_part()
+            || own.iter().any(|&n| crate::parts::loads_markup(&nodes[n]))
             || has_unknown_markup(&content, reading)
         {
             continue;
@@ -2771,6 +3257,18 @@ fn check_needed_parts(
                         "suggestion-without-list",
                         format!(
                             "<{tag}> found no list: neither a [role=\"listbox\"] nor a .lt-suggestion__list. The options cannot be shown, filtered or chosen with the keyboard. Write the list in the field, as lt.suggestion() gives it."
+                        ),
+                    ));
+                }
+            }
+            "lt-tabs" => {
+                // As the component finds its tabs: links to a panel in the
+                // tab list, or links with role="tab".
+                if part("tab").is_empty() && !unsure(&["role", "class", "href"]) {
+                    findings.push(warn(
+                        "tabs-without-tabs",
+                        format!(
+                            "<{tag}> found no tabs. The tab list needs a .lt-tabs__list with links to the panels, such as <a href=\"#attachments\">; without them a screen reader says \"link\" where it should say \"tab, 2 of 3, selected\", and the arrow keys do nothing. Write the tab list in <{tag}>, as lt.tabs() gives it."
                         ),
                     ));
                 }
@@ -3035,21 +3533,26 @@ pub fn diagnose_visible(
         findings.extend(crate::duplicates::check_duplicates(
             &source, &nodes, reading,
         ));
+        if !reading.page() {
+            findings.extend(crate::wiring::loop_ids(&source, &nodes, reading));
+        }
         if ours {
-            findings.extend(crate::parts::check_parts(&source, vocabulary, &nodes));
-            findings.extend(crate::parts::check_part_values(
-                &source, vocabulary, &nodes, styles,
-            ));
-            findings.extend(crate::wiring::check_wiring(
+            findings.extend(crate::parts::check_parts(
                 &source,
                 vocabulary,
                 &nodes,
                 reading.page(),
             ));
+            findings.extend(crate::parts::check_part_values(
+                &source, vocabulary, &nodes, styles,
+            ));
+            findings.extend(crate::wiring::check_wiring(
+                &source, vocabulary, &nodes, reading,
+            ));
             findings.extend(crate::texts::check_texts(&nodes, vocabulary));
         }
         findings.extend(crate::names::check_names(
-            &source, vocabulary, &nodes, reading,
+            &source, original, vocabulary, &nodes, reading,
         ));
     }
     findings.sort_by_key(|f| f.start);
@@ -3229,7 +3732,7 @@ mod tests {
                 i += 1;
                 continue;
             }
-            if c == DOUBLE_QUOTE || c == SINGLE_QUOTE {
+            if (c == DOUBLE_QUOTE || c == SINGLE_QUOTE) && opens_value(t, i) {
                 quote = Some(c);
             } else if c == LT && (starts_at(t, i + 1, "?") || starts_at(t, i + 1, "%")) {
                 let close = [t[i + 1], GT];
@@ -3253,12 +3756,77 @@ mod tests {
         None
     }
 
+    /// The attributes of a tag, as name and value.
+    fn pairs(body: &str) -> Vec<(String, Option<String>)> {
+        read_attributes(&utf16(body), 0)
+            .into_iter()
+            .map(|a| (lossy(&a.name), a.value.map(|v| lossy(&v))))
+            .collect()
+    }
+
+    #[test]
+    fn a_quote_opens_a_value_only_after_equals() {
+        // As Chromium reads them: in a name and in a value without quotes a
+        // quote is a character like any other (13.2.5.33 and 13.2.5.38).
+        let pair = |n: &str, v: &str| (n.to_string(), Some(v.to_string()));
+        assert_eq!(
+            pairs(r#" "id"=a id=b"#),
+            [pair("\"id\"", "a"), pair("id", "b")]
+        );
+        assert_eq!(pairs(r#" for=a"b"#), [pair("for", "a\"b")]);
+        assert_eq!(
+            pairs(" title=it's for=x"),
+            [pair("title", "it's"), pair("for", "x")]
+        );
+        assert_eq!(
+            pairs(" for=a=b title=?q=1&p=2"),
+            [pair("for", "a=b"), pair("title", "?q=1&p=2")]
+        );
+        assert_eq!(pairs(" for=a`b"), [pair("for", "a`b")]);
+        assert_eq!(
+            pairs(r#" id="a""b"=c"#),
+            [pair("id", "a"), pair("\"b\"", "c")]
+        );
+        assert_eq!(pairs(r#" id = "a b""#), [pair("id", "a b")]);
+        // A quote that opens no value does not hide the `>` after it.
+        let t = utf16("<label title=it's for=x>F</label><input id=y title='z'>");
+        assert_eq!(tag_end(&t, 6), Some(23));
+        let t = utf16(r#"<label for=a"b>F</label><input id="c">"#);
+        assert_eq!(tag_end(&t, 6), Some(14));
+    }
+
+    #[test]
+    fn a_quote_in_a_value_without_quotes_opens_nothing_after_equals_there() {
+        // Chromium: `aria-label=a="b` has the value `a="b`, and the tag
+        // ends at the `>` after it. After a quoted value, `b="y"` is an
+        // attribute of its own.
+        let pair = |n: &str, v: &str| (n.to_string(), Some(v.to_string()));
+        assert_eq!(pairs(r#" aria-label=a="b"#), [pair("aria-label", "a=\"b")]);
+        assert_eq!(pairs(r#" a="x"b="y""#), [pair("a", "x"), pair("b", "y")]);
+        let t = utf16(r#"<input aria-label=a="b><p class="x">"#);
+        assert_eq!(tag_end(&t, 6), Some(22));
+    }
+
+    #[test]
+    fn template_syntax_right_after_a_value_is_an_expression() {
+        // `{{`, `{%` and `${` are a template's wherever they stand in a tag,
+        // and a quote in them opens no value of the tag.
+        for text in [
+            r#"<option value="gt"{{if eq .Op ">"}} selected{{end}} class="x">"#,
+            r#"<option value="gt"{% if op == ">" %} selected{% endif %} class="x">"#,
+            r#"<input ${fn:contains(v, ">") ? "checked" : ""} class="x">"#,
+        ] {
+            let t = utf16(text);
+            assert_eq!(tag_end(&t, 6), Some(t.len() - 1), "{text}");
+        }
+    }
+
     #[test]
     fn the_ends_worked_out_backwards_are_those_read_forwards() {
         // Texts of the characters that decide an end, with a fixed seed.
         const PIECES: &[&str] = &[
             "<", ">", "{", "}", "\"", "'", "`", " ", "=", "@", "(", ")", "?", "%", "a", "<?", "?>",
-            "%>", "@if(", "{{", "}}",
+            "%>", "@if(", "{{", "}}", "=\"", "= '", "${", "{%", "%}", "a=b=\"",
         ];
         let mut seed: u64 = 0x2079_0112;
         let mut next = |n: usize| {

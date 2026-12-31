@@ -376,3 +376,60 @@ fn the_components_read_a_value_with_a_less_than_sign_too() {
     }
     assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
 }
+
+/// A page that gives no finding at all, for each of `bodies`.
+fn no_findings(bodies: &[&str]) {
+    let mut wrong = Vec::new();
+    for body in bodies {
+        let rules = all_rules(body);
+        if !rules.is_empty() {
+            wrong.push(format!("{body}: {rules:?}"));
+        }
+    }
+    assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
+}
+
+#[test]
+fn a_quote_opens_a_value_only_after_equals() {
+    // Chromium: `"id"=a` is an attribute named `"id"`, `for=a"b` has the
+    // value `a"b`, and `title=it's` the value `it's`.
+    no_findings(&[
+        r#"<label class="lt-label" for="b">F</label><input class="lt-input" "id"=a id=b>"#,
+        r#"<label class="lt-label" for=a"b>F</label><input class="lt-input" id='a"b'>"#,
+        r#"<label class="lt-label" for=f title=it's>F</label><input class="lt-input" id=f aria-invalid=true aria-describedby=e><p class="lt-error-text" id=e>It's wrong</p>"#,
+        r#"<label class="lt-label" for=a=b>F</label><input class="lt-input" id="a=b">"#,
+    ]);
+}
+
+#[test]
+fn a_label_names_a_field_whose_id_has_a_less_than_sign() {
+    // Chromium: `label.control` is the input in each.
+    no_findings(&[
+        r#"<label class="lt-label" for="a&lt;b">F</label><input class="lt-input" id="a<b">"#,
+        r#"<label class="lt-label" for="a<b">F</label><input class="lt-input" id="a&lt;b">"#,
+        r#"<label class="lt-label" for="a<b">F</label><input class="lt-input" id="a<b">"#,
+    ]);
+}
+
+#[test]
+fn an_error_text_is_wired_by_aria_errormessage_on_an_invalid_field() {
+    // Chromium (148) relates the field to the text by aria-errormessage
+    // while aria-invalid is true, and not when it is false.
+    let field = |attributes: &str| {
+        format!(
+            r#"<label class="lt-label" for="f">F</label><input class="lt-input" id="f" {attributes}><p class="lt-error-text" id="e">Write a date</p>"#
+        )
+    };
+    let cases = [
+        field(r#"aria-invalid="true" aria-errormessage="e""#),
+        field(r#"aria-invalid="true" aria-errormessage="x e""#),
+        field(r#"aria-invalid="false" aria-errormessage="e""#),
+        field(r#"aria-errormessage="e""#),
+    ];
+    check(&[
+        ("invalid", &cases[0], &[]),
+        ("one of two ids", &cases[1], &[]),
+        ("not invalid", &cases[2], &["text-not-wired"]),
+        ("without aria-invalid", &cases[3], &["text-not-wired"]),
+    ]);
+}

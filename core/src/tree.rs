@@ -14,6 +14,10 @@
 //! - `<form>` in a `<form>`, and `<select>` in a `<select>`, are left out.
 //! - In SVG and MathML a `<p>` or a `<div>` ends the SVG, and a `<title>` or
 //!   a `<foreignObject>` holds HTML.
+//! - `<table><caption class="lt-error-text"><tr><td>x`: the `<tr>` closes
+//!   the caption, as it closes a column group, and an `<rt>` closes an
+//!   `<rb>`. Each end tag the browser implies was asked of Chromium on
+//!   2026-12-29, in `tests/as_the_browser_builds.rs`.
 //!
 //! What is not built: the insertion modes of a table (a misplaced element is
 //! moved before the table there), `<head>` and `<frameset>`. An element is
@@ -758,6 +762,24 @@ impl Builder<'_> {
         if CLOSES_P.contains(&name) && !(name == "table" && self.quirks) {
             self.close_p(lt);
         }
+        // A tag of the table closes a caption, and anything but a <col> a
+        // column group (13.2.6.4.11 and 13.2.6.4.12).
+        if matches!(
+            name,
+            "caption" | "col" | "colgroup" | "tbody" | "td" | "tfoot" | "th" | "thead" | "tr"
+        ) {
+            if let Some(k) = self.open(&["caption"], Scope::Table) {
+                self.close_from(k, lt, lt);
+            }
+        }
+        if !matches!(name, "col" | "template")
+            && self
+                .stack
+                .last()
+                .is_some_and(|&top| self.html(top, &["colgroup"]))
+        {
+            self.close_from(self.stack.len() - 1, lt, lt);
+        }
         match name {
             "html" | "body" if self.any_open(&[name]) => return false,
             "head" if self.any_open(&["body"]) => return false,
@@ -834,6 +856,25 @@ impl Builder<'_> {
                     .stack
                     .last()
                     .is_some_and(|&top| self.html(top, &["option"]))
+                {
+                    self.close_from(self.stack.len() - 1, lt, lt);
+                }
+            }
+            // In a <ruby>, the end tags HTML implies (13.2.6.3), and that of
+            // an <rtc> only before an <rb> or another <rtc>.
+            "rb" | "rtc" | "rp" | "rt" if self.open(&["ruby"], Scope::Default).is_some() => {
+                const IMPLIED: &[&str] = &[
+                    "dd", "dt", "li", "optgroup", "option", "p", "rb", "rp", "rt", "rtc",
+                ];
+                let implied = if matches!(name, "rb" | "rtc") {
+                    IMPLIED
+                } else {
+                    &IMPLIED[..IMPLIED.len() - 1]
+                };
+                while self
+                    .stack
+                    .last()
+                    .is_some_and(|&top| self.html(top, implied))
                 {
                     self.close_from(self.stack.len() - 1, lt, lt);
                 }
@@ -1064,10 +1105,15 @@ fn build(
             },
             name_end,
         );
+        // React writes `htmlFor` as `for` and `className` as `class`: the
+        // parts are found by their class, and two error texts written with
+        // `className` were not two (blind tester, 2026-12-18).
         if reading == Reading::Jsx {
             for a in &mut attributes {
                 if equals(&a.name, "htmlfor") {
                     a.name = utf16("for");
+                } else if equals(&a.name, "classname") {
+                    a.name = utf16("class");
                 }
             }
         }
@@ -1100,7 +1146,9 @@ fn build(
             }
             foreign
         } else {
-            name == "svg" || name == "math" || b.stack.last().is_some_and(|&p| b.nodes[p].foreign)
+            // A `<foreignObject>`, or another element that lets HTML in,
+            // holds HTML in a template too: an `<input>` there is a field.
+            name == "svg" || name == "math" || b.in_foreign(&name)
         };
         let parent = b.stack.last().copied();
         let in_template = parent.is_some_and(|p| {

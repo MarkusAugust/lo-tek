@@ -2,8 +2,8 @@
 <form action="{{ route('soknad.send') }}" method="post" novalidate>
   @csrf
   <lt-field @if($soknad->frivillig()) optional @endif>
-    <label class="lt-label" data-required="text">E-postadresse</label>
-    <input class="lt-input" type="email" name="epost" value="{{ old('epost') }}" @class(['feil' => $errors->has('epost')])>
+    <label class="lt-label" for="epost" data-required="text">E-postadresse</label>
+    <input class="lt-input" type="email" id="epost" name="epost" value="{{ old('epost') }}" @class(['feil' => $errors->has('epost')])>
     @error('epost')
       <p class="lt-error-text">{{ $message }}</p>
     @enderror
