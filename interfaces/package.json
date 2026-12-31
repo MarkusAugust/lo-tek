@@ -431,7 +431,7 @@
     "remark-parse": "11.0.0",
     "tailwindcss": "4.3.0",
     "unified": "11.0.5",
-    "vite": "7.3.7",
+    "vite": "7.3.8",
     "vitest": "4.1.12"
   }
 }
