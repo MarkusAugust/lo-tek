@@ -16,7 +16,10 @@
 //!    installed version of the package;
 //!
 //! and then the manifest in the package the host has given with
-//! `LOTEK_PACKAGE`, as the VS Code extension does. If none of them exists,
+//! `LOTEK_PACKAGE`, as the VS Code extension does. Without one, as from
+//! `cargo install`, the package installed under an npm alias in the same
+//! folders, as `"ui": "npm:@lo-tek/interfaces@1"` installs it in
+//! `node_modules/ui`. If none of them exists,
 //! nothing is checked, and the server says so once. The file is read again
 //! when it changes, so a new build or an upgrade reaches the editor without a
 //! restart.
@@ -351,8 +354,17 @@ impl Server {
         let mut candidates: Vec<String> = self.preferred.iter().cloned().collect();
         let file = uri.and_then(path_of);
         candidates.extend(crate::lookup::candidates(file.as_deref(), &self.roots));
-        // Last, the package the host has given, which the extension points to.
-        candidates.extend(self.package_manifest.clone());
+        // Last, the package the host has given, which the extension points
+        // to. Without one, as from `cargo install`, the package installed
+        // under an npm alias in the workspace, which the executable found
+        // for `lotek check` and the server did not.
+        match &self.package_manifest {
+            Some(given) => candidates.push(given.clone()),
+            None => candidates.extend(crate::lookup::alias_candidates(
+                file.as_deref(),
+                &self.roots,
+            )),
+        }
         let found = crate::lookup::first_file(candidates);
         let (path, modified) = match found {
             Some((path, modified)) => (Some(path), modified),

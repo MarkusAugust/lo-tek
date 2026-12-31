@@ -214,6 +214,37 @@ look generated. What to do is said in each.
   to remove.** Without `node_modules` it said that the copy needed a build
   step, as it says to an app that does not import the package. A
   `package.json` that depends on `@lo-tek/interfaces` now counts too.
+- **`lotek takeover` says what to do with a copy without npm, and less in
+  a project with it.** Without npm it says to link the copy's stylesheet,
+  and to compile the copy's TypeScript, a builder function's where code
+  calls it, and prints an import map that
+  loads its imports of `@lo-tek/interfaces` from the package's `dist/` on
+  jsDelivr. In a Gradle or Maven project the map points to
+  `LotekWebJar.ROOT`, and `lotek.css` is named as `LotekWebJar.CSS`. With
+  npm, of the imports that load the original it names those the project's
+  sources have, where it named them all. It still names them all on
+  Windows. It also says which names keep `lt-` inside the copy: the file
+  of the web component, its variables, its events and the ids it
+  generates.
+- **`--help` after a command shows the help for that command.**
+  `lotek takeover --help` showed the help for every command.
+- **The executable finds a package installed under an npm alias,** as
+  `"ui": "npm:@lo-tek/interfaces@1"` installs it in `node_modules/ui`. It
+  said the package was not found, while `npx lotek` ran it from there, and
+  `lotek lsp` from `cargo install` checked nothing.
+- **`lotek takeover --out` with `..` is read as `cd` reads it, in every
+  program.** The executable wrote `--out=link/../x` through the link, where
+  `npx` and the jar wrote beside it, and its advice was for another folder.
+  Through a folder that did not exist, as `--out=new/../ui`, it found no copy
+  there, wrote over one you had changed without `--overwrite`, and left the
+  empty folder behind.
+- **`lotek takeover` says when the project has another version installed**
+  than the package it copies from, as the jar's and the editors' own, so
+  the copy and the imports it is built on can come from two versions. The
+  project is the `package.json` nearest the copy that names the package.
+- **`lotek check --css` asks for a copy's own style sheet.** A class of a
+  taken-over component that no style sheet styled was answered with "Is
+  lotek.css loaded?", and `lotek.css` has only the original.
 - **`lotek check` reads more character references as HTML does.**
   `&emsp13;` and `&emsp14;` stayed text, since a name with a digit was not
   read, and `&ThickSpace;` was missing, so an error text of those spaces

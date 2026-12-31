@@ -337,3 +337,38 @@ fn a_part_of_a_copy_from_the_package_is_known_and_a_misspelt_one_is_not() {
         ["app-dialog__titel"]
     );
 }
+
+/// `lotek check --css` asked of a copy's class whether lotek.css was loaded.
+/// lotek.css has only the original: the copy is styled by its own
+/// stylesheet, or by nothing.
+#[test]
+fn an_unstyled_class_of_a_copy_asks_for_the_copy_s_style_sheet() {
+    let manifest = parse(SMALL).unwrap();
+    let own = own_names(&manifest, "box");
+    let written = fragment(&manifest, "box", &own).to_pretty();
+    let vocabulary = with_fragments(SMALL, &[&written]).unwrap();
+    let styles = lotek_core::styles::read_styles(".lt-other {}");
+    let message = |html: &str| {
+        lotek_core::diagnose(
+            &utf16(html),
+            &vocabulary,
+            Some(&styles),
+            lotek_core::types::Reading::Template,
+        )
+        .into_iter()
+        .find(|finding| finding.rule == "unstyled-class")
+        .map(|finding| finding.message)
+        .unwrap()
+    };
+    let copy = message(r#"<div class="app-box">x</div>"#);
+    assert!(!copy.contains("lotek.css"), "{copy}");
+    assert!(
+        copy.ends_with("Is the copy's style sheet for box loaded?"),
+        "{copy}"
+    );
+    let original = message(r#"<div class="lt-box">x</div>"#);
+    assert!(
+        original.ends_with("Is lotek.css, or the style sheet for box, loaded?"),
+        "{original}"
+    );
+}
