@@ -221,8 +221,8 @@ pub fn copy_folder(folder: &Path) -> PathBuf {
         .map_or_else(|_| folder.to_path_buf(), |here| lexical(&here.join(folder)))
 }
 
-/// `--out` with `.` and `..` taken away as written, still relative where
-/// it was: `link/../x` is `x`, and `../web/ui` stays. node's WASI and the jar
+/// A relative `--out` with `..` taken away as written: `link/../x` is `x`,
+/// and `../web/ui` stays. node's WASI and the jar
 /// write there, as `cd` and Node's `path.resolve` read it, and the
 /// executable wrote through the link into another folder than the one the
 /// advice was for.
@@ -231,10 +231,17 @@ pub fn as_written(folder: &str) -> String {
     // Unchanged without a `.` or `..`, and with the separator it was
     // written with: the output names the folder as it was given, and on
     // Windows the programs must name it alike.
-    let dotted = Path::new(folder)
-        .components()
+    // A whole path is left as it is too: a drive, a share or the root is no
+    // part to put a separator after, and `C:x\\..\\y` is relative to the
+    // drive's own folder.
+    let parts: Vec<Component> = Path::new(folder).components().collect();
+    let dotted = parts
+        .iter()
         .any(|c| matches!(c, Component::CurDir | Component::ParentDir));
-    if !dotted {
+    let whole = parts
+        .iter()
+        .any(|c| matches!(c, Component::Prefix(_) | Component::RootDir));
+    if !dotted || whole {
         return folder.to_string();
     }
     let mut out: Vec<Component> = Vec::new();
@@ -401,8 +408,7 @@ mod tests {
             ("link/../x", "x"),
             ("../web/ui", "../web/ui"),
             ("a/../../b", "../b"),
-            ("/a/../b", "/b"),
-            ("/../b", "/b"),
+            ("/a/../b", "/a/../b"),
             (".", "."),
             ("a/..", "."),
             ("src\\ui", "src\\ui"),
