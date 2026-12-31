@@ -48,10 +48,10 @@ import { given } from "./given.js"
   const w21: $badge.BadgeOptions = { color: "info" }
   const w22: $badge.BadgeOptions = {  }
 }
-/* type NonInfoBadgeColor */ {
-  const w23: $badge.NonInfoBadgeColor = "neutral"
-  const w24: $badge.NonInfoBadgeColor = "danger"
-  const w25: $badge.NonInfoBadgeColor = "warning"
-  const w26: $badge.NonInfoBadgeColor = "success"
-  const v27: string = given<$badge.NonInfoBadgeColor>()
+/* type NonNeutralBadgeColor */ {
+  const w23: $badge.NonNeutralBadgeColor = "danger"
+  const w24: $badge.NonNeutralBadgeColor = "warning"
+  const w25: $badge.NonNeutralBadgeColor = "success"
+  const w26: $badge.NonNeutralBadgeColor = "info"
+  const v27: string = given<$badge.NonNeutralBadgeColor>()
 }

@@ -485,7 +485,7 @@ export function read_index_BadgeAttributes(v: $index.BadgeAttributes): void {
   const v25: undefined | string = v["data-color"]
   if (v25 != null) {
   }
-  v["data-color"] = "neutral"
+  v["data-color"] = "danger"
 }
 
 export function read_index_BreadcrumbsAttributes(v: $index.BreadcrumbsAttributes): void {

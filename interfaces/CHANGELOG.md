@@ -40,6 +40,8 @@ something until the version itself is out, and says so the same way.
 
 ## Unreleased
 
+## 1.0.0-rc.2 (2026-12-31)
+
 ### Breaking
 
 These change how a page looks, so that a page built with LO-TEK does not
