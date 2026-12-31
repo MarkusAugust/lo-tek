@@ -283,7 +283,7 @@ fn as_written_in(folder: &str, windows_wasi: bool) -> String {
         return folder.to_string();
     }
     let mut out: Vec<Component> = Vec::new();
-    for part in Path::new(folder).components() {
+    for part in parts {
         match part {
             Component::CurDir => {}
             Component::ParentDir if floor > 0 && out.len() <= floor => {}
@@ -294,7 +294,13 @@ fn as_written_in(folder: &str, windows_wasi: bool) -> String {
             other => out.push(other),
         }
     }
-    let separator = if folder.contains('\\') { "\\" } else { "/" };
+    // `\\` is a separator on Windows only, and a character of a name
+    // elsewhere, also under WASI on Windows, whose hosts give `/`.
+    let separator = if cfg!(windows) && folder.contains('\\') {
+        "\\"
+    } else {
+        "/"
+    };
     let mut text = String::new();
     for (n, part) in out.iter().enumerate() {
         // The root after a drive is a separator itself: `C:` and `\`.
@@ -455,6 +461,9 @@ mod tests {
             ("a/./b", "a/./b"),
             (".", "."),
             ("a/..", "."),
+            // A name with a backslash, outside Windows.
+            #[cfg(unix)]
+            ("x\\y/z/../w", "x\\y/w"),
             ("src\\ui", "src\\ui"),
         ] {
             assert_eq!(as_written(given), wanted, "{given}");
