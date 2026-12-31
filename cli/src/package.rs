@@ -213,35 +213,43 @@ pub fn used_at(folder: &Path) -> Uses {
 
 /// The folder a copy in `folder`, relative to the working directory, is
 /// read from: a whole path with `.` and `..` taken away as written, as the
-/// copy is written there (see [`as_written`]). `--out=../web/ui` from an app
+/// copy is written there after [`as_written`]. `--out=../web/ui` from an app
 /// went through the app itself. A link is read through, but not a `..`
 /// after one.
 pub fn copy_folder(folder: &Path) -> PathBuf {
+    // A path with a drive or a share is Windows' to read, as it writes it:
+    // `C:..\ui` is above the drive's own folder, which a join with the
+    // working directory loses.
+    #[cfg(windows)]
+    if matches!(
+        folder.components().next(),
+        Some(std::path::Component::Prefix(_))
+    ) {
+        return std::path::absolute(folder).unwrap_or_else(|_| folder.to_path_buf());
+    }
     std::env::current_dir()
         .map_or_else(|_| folder.to_path_buf(), |here| lexical(&here.join(folder)))
 }
 
-/// A relative `--out` with `..` taken away as written: `link/../x` is `x`,
-/// and `../web/ui` stays. node's WASI and the jar
-/// write there, as `cd` and Node's `path.resolve` read it, and the
-/// executable wrote through the link into another folder than the one the
-/// advice was for.
+/// `--out` with `..`, and a `.` at its start, taken away as written: `link/../x` is `x`,
+/// `/a/b/../c` is `/a/c`, and `../web/ui` stays. node's WASI and the jar
+/// write there, as `cd` and Node's `path.resolve` read it. The executable
+/// wrote through the link into another folder than the one the advice was
+/// for, and through a folder that does not exist it found no copy to keep.
 pub fn as_written(folder: &str) -> String {
     use std::path::Component;
     // Unchanged without a `.` or `..`, and with the separator it was
     // written with: the output names the folder as it was given, and on
-    // Windows the programs must name it alike.
-    // A whole path is left as it is too: a drive, a share or the root is no
-    // part to put a separator after, and `C:x\\..\\y` is relative to the
+    // Windows the programs must name it alike. A path with a drive or a
+    // share is left to Windows, which takes `..` away as written itself:
+    // no separator goes after the drive, and `C:x\..\y` is relative to the
     // drive's own folder.
     let parts: Vec<Component> = Path::new(folder).components().collect();
     let dotted = parts
         .iter()
         .any(|c| matches!(c, Component::CurDir | Component::ParentDir));
-    let whole = parts
-        .iter()
-        .any(|c| matches!(c, Component::Prefix(_) | Component::RootDir));
-    if !dotted || whole {
+    let prefixed = matches!(parts.first(), Some(Component::Prefix(_)));
+    if !dotted || prefixed {
         return folder.to_string();
     }
     let mut out: Vec<Component> = Vec::new();
@@ -408,7 +416,11 @@ mod tests {
             ("link/../x", "x"),
             ("../web/ui", "../web/ui"),
             ("a/../../b", "../b"),
-            ("/a/../b", "/a/../b"),
+            ("/a/../b", "/b"),
+            ("/../b", "/b"),
+            // Rust reads a `.` inside a path as no part, and every file
+            // system reads it so too.
+            ("a/./b", "a/./b"),
             (".", "."),
             ("a/..", "."),
             ("src\\ui", "src\\ui"),

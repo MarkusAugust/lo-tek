@@ -644,3 +644,36 @@ fn through_a_link_the_copy_is_written_where_it_is_read_from() {
     assert!(!said.contains("Link lotek.css"), "{said}");
     std::fs::remove_dir_all(&root).unwrap();
 }
+
+/// An absolute `--out` has `..` taken away too: through a folder that does
+/// not exist, the executable found no copy there and wrote over one the
+/// user had changed, without `--overwrite`, where `npx` and the jar refused
+/// (disproof 2026-12-31).
+#[test]
+fn an_absolute_out_with_dots_does_not_write_over_a_copy() {
+    let root = project(
+        "absolute-dots",
+        &[("app/package.json", r#"{"name": "app"}"#)],
+    );
+    let app = root.join("app");
+    takeover_with(&app, "field", "ui", &package());
+    let copied = app.join("ui/field/lt-field.ts");
+    let changed = format!(
+        "{}// my change\n",
+        std::fs::read_to_string(&copied).unwrap()
+    );
+    std::fs::write(&copied, &changed).unwrap();
+    let run = std::process::Command::new(env!("CARGO_BIN_EXE_lotek"))
+        .args(["takeover", "field"])
+        .arg(format!("--out={}/nothere/../ui", app.display()))
+        .env("LOTEK_PACKAGE", package())
+        .current_dir(&app)
+        .output()
+        .unwrap();
+    let said = String::from_utf8_lossy(&run.stderr).into_owned();
+    assert!(!run.status.success(), "{said}");
+    assert!(said.contains("already exists"), "{said}");
+    assert_eq!(std::fs::read_to_string(&copied).unwrap(), changed);
+    assert!(!app.join("nothere").exists(), "{said}");
+    std::fs::remove_dir_all(&root).unwrap();
+}
