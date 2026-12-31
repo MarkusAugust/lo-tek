@@ -238,6 +238,14 @@ pub fn copy_folder(folder: &Path) -> PathBuf {
 /// wrote through the link into another folder than the one the advice was
 /// for, and through a folder that does not exist it found no copy to keep.
 pub fn as_written(folder: &str) -> String {
+    let windows_wasi =
+        cfg!(target_os = "wasi") && std::env::var("LOTEK_WINDOWS").as_deref() == Ok("1");
+    as_written_in(folder, windows_wasi)
+}
+
+/// [`as_written`], told whether the WASI module runs on Windows, so the
+/// tests can read a path as it would there.
+fn as_written_in(folder: &str, windows_wasi: bool) -> String {
     use std::path::Component;
     // Unchanged without a `.` or `..`, and with the separator it was
     // written with: the output names the folder as it was given, and on
@@ -256,11 +264,10 @@ pub fn as_written(folder: &str) -> String {
     };
     // The WASI hosts on Windows give `C:\x\..` as `/c/x/..`, where the drive
     // is a folder that a `..` must not take away, as it would end on
-    // another drive. A path from the root of the current drive, `\x\..`,
-    // they give as `/x/..`, which is no drive: it is left as written, and
-    // the module cannot reach it.
-    let windows_wasi =
-        cfg!(target_os = "wasi") && std::env::var("LOTEK_WINDOWS").as_deref() == Ok("1");
+    // another drive. They read a first folder of one letter as a drive
+    // everywhere, as `\x\d` is `X:\d` there; any other path from the root
+    // of the current drive, as `\xy\..`, they give as `/xy/..`, which the
+    // module cannot reach: it is left as written.
     let drive = |c: Option<&Component>| {
         matches!(c, Some(Component::Normal(name))
             if name.len() == 1 && name.to_string_lossy().chars().all(|c| c.is_ascii_alphabetic()))
@@ -452,6 +459,22 @@ mod tests {
         ] {
             assert_eq!(as_written(given), wanted, "{given}");
         }
+    }
+
+    /// The WASI hosts give `C:\x\..\..\d\ui` as `/c/x/../../d/ui`, and the
+    /// module wrote onto drive D: (disproof 2026-12-31).
+    #[test]
+    fn under_wasi_on_windows_a_dot_dot_keeps_the_drive() {
+        for (given, wanted) in [
+            ("/c/x/../../d/ui", "/c/d/ui"),
+            ("/c/../ui", "/c/ui"),
+            ("/c/work/app/new/../ui", "/c/work/app/ui"),
+            ("/xy/../d/ui", "/xy/../d/ui"),
+            ("../web/ui", "../web/ui"),
+        ] {
+            assert_eq!(as_written_in(given, true), wanted, "{given}");
+        }
+        assert_eq!(as_written_in("/c/x/../../d/ui", false), "/d/ui");
     }
 
     #[cfg(windows)]
